@@ -3,9 +3,14 @@
  * and a maskable icon.
  * - theme_color is the light --primary and background_color the light
  *   --background, both as hex (within one 8-bit step of the tokens)
- * - the icons include the SVG, the 192 and 512 PNGs, and a maskable 512,
- *   and every listed file exists, in public/ or as a Next metadata file in
- *   app/ (app/icon.svg serves /icon.svg; a public/icon.svg would clash with it)
+ * - the icons are the 192 and 512 PNGs and a maskable 512 (the Rizal
+ *   portrait since plan 013 E), and every listed file exists, in public/ or
+ *   as a Next metadata file in app/. No SVG entry: Chrome prefers an "any"
+ *   SVG for the install icon, which would put the sun favicon
+ *   (app/icon.svg) over the portrait on the home screen
+ * - plan 013 E: each PNG icon's pixel size matches its declared sizes, and
+ *   the service worker's shell cache moves to v4 and holds the header
+ *   portrait (both densities) so the tree header paints offline
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -40,16 +45,36 @@ describe("manifest.json", () => {
     hexRgb255(hex).forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(1));
   });
 
-  it("lists the svg, the 192 and 512 PNGs and a maskable 512, all present", () => {
+  it("lists the 192 and 512 PNGs and a maskable 512, all present, and no svg", () => {
     const find = (sizes: string, purpose?: string) =>
       manifest.icons.find((i) => i.sizes === sizes && (purpose ? i.purpose === purpose : i.purpose !== "maskable"));
-    expect(manifest.icons.find((i) => i.type === "image/svg+xml")).toBeDefined();
+    expect(manifest.icons.find((i) => i.type === "image/svg+xml")).toBeUndefined();
     expect(find("192x192")).toBeDefined();
     expect(find("512x512")).toBeDefined();
     expect(find("512x512", "maskable")).toBeDefined();
     for (const icon of manifest.icons) {
       const served = existsSync(path.join(WEB, "public", icon.src)) || existsSync(path.join(WEB, "app", icon.src));
       expect(served, icon.src).toBe(true);
+    }
+  });
+
+  it("declares each PNG at its real pixel size", () => {
+    for (const icon of manifest.icons.filter((i) => i.type === "image/png")) {
+      const b = readFileSync(path.join(WEB, "public", icon.src));
+      expect(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, icon.src).toBe(icon.sizes);
+    }
+  });
+});
+
+describe("sw.js", () => {
+  const sw = readFileSync(path.join(WEB, "public/sw.js"), "utf8");
+  it("bumps the shell cache and holds the header portrait", () => {
+    expect(sw).toMatch(/const CACHE = "rizalai-shell-v4";/);
+    const shell = sw.match(/const SHELL = (\[[^\]]*\]);/)?.[1] ?? "[]";
+    const list = JSON.parse(shell) as string[];
+    expect(list).toEqual(expect.arrayContaining(["/", "/manifest.json", "/rizal/portrait-64.png", "/rizal/portrait-128.png"]));
+    for (const f of list.filter((x) => x !== "/")) {
+      expect(existsSync(path.join(WEB, "public", f)) || existsSync(path.join(WEB, "app", f)), f).toBe(true);
     }
   });
 });

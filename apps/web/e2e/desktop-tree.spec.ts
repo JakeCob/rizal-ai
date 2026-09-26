@@ -60,21 +60,27 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   test.setTimeout(60_000);
   await page.goto("/");
 
-  // Crossing into xl (1280) never narrows the path column, and from xl the
-  // header row carries a bottom rule.
+  // Crossing into xl (1280) never narrows the path column, and the header row
+  // carries the red brand stripe (2px, the --danger token) at every width (plan 013).
   const headerRule = () =>
-    page
-      .getByRole("heading", { name: "RizalAI" })
-      .evaluate((h) => getComputedStyle(h.parentElement as Element).borderBottomWidth);
+    page.getByRole("heading", { name: "RizalAI" }).evaluate((h) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--danger)";
+      document.body.appendChild(probe);
+      const danger = getComputedStyle(probe).color;
+      probe.remove();
+      const s = getComputedStyle(h.parentElement as Element);
+      return `${s.borderBottomWidth} ${s.borderBottomColor === danger ? "danger" : s.borderBottomColor}`;
+    });
   await page.setViewportSize({ width: 1279, height: 800 });
   await expect(page.getByRole("main")).toBeVisible();
   const mainAt1279 = (await box(page, ["main"])).width;
-  expect(await headerRule()).toBe("0px");
+  expect(await headerRule()).toBe("2px danger");
   await page.setViewportSize({ width: 1280, height: 800 });
   const mainAt1280 = (await box(page, ["main"])).width;
   console.log(`main width: 1279 -> ${mainAt1279}px, 1280 -> ${mainAt1280}px`);
   expect(mainAt1280).toBeGreaterThanOrEqual(mainAt1279);
-  expect(await headerRule()).toBe("1px");
+  expect(await headerRule()).toBe("2px danger");
 
   const nav = page.getByRole("navigation", { name: "Units" });
   const main = page.getByRole("main");
@@ -95,18 +101,21 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   await expect(page.getByLabel("Streak")).toBeHidden();
   await expect(page.getByLabel("Total XP")).toBeHidden();
 
-  // The nav's text lines up with the wordmark's (text, not boxes: padding
-  // would hide an offset).
+  // The nav's text lines up with the header's first ink (text, not boxes:
+  // padding would hide an offset). Since plan 013 E that ink is the round
+  // Rizal portrait before the wordmark.
   const textLeft = (el: Element) => {
     const range = document.createRange();
     range.selectNodeContents(el);
     return range.getBoundingClientRect().left;
   };
-  const brand = await page.getByRole("heading", { name: "RizalAI" }).evaluate(textLeft);
+  const brand = (await page.locator("header img").first().boundingBox())!.x;
   const unitsLabel = await nav.getByText("Units", { exact: true }).evaluate(textLeft);
-  const unitTitle = await nav.getByText("Noli Me Tangere: Ibarra's return").evaluate(textLeft);
+  // The unit title's row starts with its badge (plan 013), so the badge's
+  // left edge is the row's first ink.
+  const unitBadge = (await nav.locator('[data-motif="unit-badge"]').first().boundingBox())!.x;
   expect(Math.abs(unitsLabel - brand)).toBeLessThanOrEqual(1);
-  expect(Math.abs(unitTitle - brand)).toBeLessThanOrEqual(1);
+  expect(Math.abs(unitBadge - brand)).toBeLessThanOrEqual(1);
 
   // The current unit is marked, and its progress bar has a visible track.
   await expect(nav.getByRole("link", { name: /Ibarra's return/ })).toHaveAttribute("aria-current", "true");
@@ -168,6 +177,10 @@ test("tablet: units nav and path, the aside hidden, the header stats kept", asyn
   await expect(page.getByLabel("Streak")).toBeVisible();
   await expect(page.getByLabel("Total XP")).toBeVisible();
   await expect(page.getByLabel("Hearts")).toBeVisible();
+  // From md the stripe under the header clears the unit banner and the nav.
+  const headerBottom = await page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..").evaluate((h) => h.getBoundingClientRect().bottom);
+  const bannerTop = await page.locator("section > header").first().evaluate((b) => b.getBoundingClientRect().top);
+  expect(bannerTop - headerBottom).toBeGreaterThanOrEqual(16);
 
   const n = await box(page, ["navigation", { name: "Units" }]);
   const m = await box(page, ["main"]);

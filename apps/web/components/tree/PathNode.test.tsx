@@ -16,7 +16,7 @@ describe("PathNode icons", () => {
   it("draws the sun in accent gold on the active node, not the star", () => {
     render(<PathNode lesson={lesson("active")} />);
     const node = screen.getByRole("button", { name: /Lesson active/ });
-    const sun = node.querySelector("svg[data-motif]");
+    const sun = node.querySelector('svg[data-motif="sun"]');
     expect(sun).not.toBeNull();
     expect(sun).toHaveClass("text-accent");
     expect(node.querySelector("svg.lucide-star")).toBeNull();
@@ -31,7 +31,7 @@ describe("PathNode icons", () => {
     );
     expect(container.querySelector("svg.lucide-check")).not.toBeNull();
     expect(container.querySelector("svg.lucide-lock")).not.toBeNull();
-    expect(container.querySelector("svg[data-motif]")).toBeNull();
+    expect(container.querySelector('svg[data-motif="sun"]')).toBeNull();
   });
 });
 
@@ -39,6 +39,6 @@ describe("PathNode halo", () => {
   it("rings the active node in primary in light and in accent gold in dark (3:1 on the navy page)", () => {
     render(<PathNode lesson={lesson("active")} />);
     const ring = screen.getByRole("button", { name: /Lesson active/ }).querySelector("span[aria-hidden]");
-    expect(ring).toHaveClass("border-primary/25", "dark:border-accent/60");
+    expect(ring).toHaveClass("border-primary/60", "dark:border-accent/60");
   });
 });

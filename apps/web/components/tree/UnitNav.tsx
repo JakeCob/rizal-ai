@@ -1,3 +1,4 @@
+import { UnitBadge } from "@/components/motif/UnitBadge";
 import { Progress } from "@/components/ui/progress";
 import { currentUnitId, unitProgress } from "@/lib/tree/summary";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ export function UnitNav({ units }: { units: TreeUnit[] }) {
   const current = currentUnitId(units);
   return (
     <nav aria-label="Units" className="flex flex-col gap-2">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Units</p>
+      <p className="rule-double pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">Units</p>
       <ul className="-mx-2 flex flex-col gap-1">
         {units.map((unit) => {
           const { done, total, fraction } = unitProgress(unit);
@@ -38,7 +39,10 @@ export function UnitNav({ units }: { units: TreeUnit[] }) {
                 )}
               >
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Unit {unit.order_index}</span>
-                <span className={cn("text-sm font-extrabold leading-snug", isCurrent && "text-primary-text")}>{unit.title}</span>
+                <span className={cn("flex items-start gap-2", isCurrent && "text-primary-text")}>
+                  <UnitBadge unit={unit.order_index} className="mt-0.5 size-6 shrink-0" />
+                  <span className="font-serif text-lg italic leading-tight">{unit.title}</span>
+                </span>
                 <Progress
                   value={fraction * 100}
                   aria-label={`${unit.title} progress`}

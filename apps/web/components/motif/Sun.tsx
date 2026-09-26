@@ -27,7 +27,7 @@ export function Sun(props: SVGProps<SVGSVGElement>) {
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
-      data-motif=""
+      data-motif="sun"
       {...props}
     >
       <circle cx="12" cy="12" r="5.75" />

@@ -19,7 +19,7 @@ describe("Sun", () => {
     const svg = container.querySelector("svg");
     expect(svg).not.toBeNull();
     expect(svg).toHaveAttribute("aria-hidden", "true");
-    expect(svg).toHaveAttribute("data-motif");
+    expect(svg).toHaveAttribute("data-motif", "sun");
     expect(svg).toHaveAttribute("width", "24");
     expect(svg).toHaveAttribute("height", "24");
     expect(svg).toHaveAttribute("viewBox", "0 0 24 24");

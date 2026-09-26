@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Source_Serif_4 } from "next/font/google";
+import { Nunito, Old_Standard_TT, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
+import { NO_FLASH_SCRIPT } from "@/components/theme/theme";
 import { Providers } from "./providers";
 
-// Nunito for UI and modern Tagalog, a serif for historical passage layers
-// (DECISIONS.md D28). Both are Open Font License.
+// Nunito for the controls and labels (D28); Old Standard TT, a nineteenth
+// century book face, for the reading text; Pinyon Script, an engraver's
+// copperplate, for the wordmark, the unit titles, the speaker names and the
+// "In Rizal's voice" header (plan 013, D40). All Open Font License, all
+// self-hosted by next/font.
 const nunito = Nunito({
   variable: "--font-sans",
   subsets: ["latin", "latin-ext"],
@@ -13,11 +17,18 @@ const nunito = Nunito({
   display: "swap",
 });
 
-const sourceSerif = Source_Serif_4({
+const oldStandard = Old_Standard_TT({
   variable: "--font-serif",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "600"],
+  subsets: ["latin"],
+  weight: ["400", "700"],
   style: ["normal", "italic"],
+  display: "swap",
+});
+
+const pinyonScript = Pinyon_Script({
+  variable: "--font-script",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -28,23 +39,41 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: "RizalAI" },
 };
 
+// The browser chrome color per scheme. Hex, because the browser reads it
+// before any CSS loads (allowlisted in lib/theme/no-hardcoded-colors.test.ts).
+// This is the only place the pair lives: the viewport renders one meta per
+// scheme, and <html> carries the pair as data attributes for the theme
+// button and the inline script (components/theme/theme.ts).
+const THEME_COLOR = {
+  light: { media: "(prefers-color-scheme: light)", color: "#0038a8" },
+  dark: { media: "(prefers-color-scheme: dark)", color: "#28190f" },
+};
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // The browser chrome follows the system scheme (plan 012, D39): the flag
-  // blue in light, the navy page in dark. Hex, because the browser reads it
-  // before any CSS loads (allowlisted in lib/theme/no-hardcoded-colors.test.ts).
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#03379a" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b152a" },
-  ],
+  // The flag blue in light, the lamplight brown page in dark (plan 013, D40);
+  // the theme button repoints both metas at a stored choice.
+  themeColor: [THEME_COLOR.light, THEME_COLOR.dark],
   colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${nunito.variable} ${sourceSerif.variable}`}>
+    // suppressHydrationWarning: the inline script may set data-theme on <html>
+    // before React hydrates, which is intended.
+    <html
+      lang="en"
+      className={`${nunito.variable} ${oldStandard.variable} ${pinyonScript.variable}`}
+      data-theme-color-light={THEME_COLOR.light.color}
+      data-theme-color-dark={THEME_COLOR.dark.color}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Applies a stored theme choice before the first paint (plan 013). */}
+        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+      </head>
       {/* Below md the classes are the phone layout, unchanged. From md up the
           column becomes a framed card on the desk background (plan 009), a
           720px reading column (plan 010, D38). A page that sets
@@ -53,7 +82,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           app background, the wrapper loses its border, corners and shadow,
           a wide page gets the full width (it caps itself), and every other
           page keeps the wrapper as its 720px reading column. */}
-      <body className="min-h-dvh bg-background text-foreground antialiased md:bg-desk md:bg-banig md:px-6 md:py-8 xl:bg-background xl:bg-none xl:py-0">
+      <body className="min-h-dvh bg-background text-foreground antialiased md:bg-desk md:bg-calado md:px-6 md:py-8 xl:bg-background xl:bg-none xl:py-0">
         <Providers>
           <div
             data-app-column

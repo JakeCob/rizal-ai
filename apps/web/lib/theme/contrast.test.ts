@@ -2,8 +2,12 @@
  * Behaviors (plan 012, D39):
  * - the color math is right: known sRGB conversions, contrast of black on
  *   white is 21, composite blends, an out-of-gamut oklch throws
- * - parseTokens reads both dark shapes (a .dark block and a
- *   prefers-color-scheme media block) as an overlay on the merged :root set
+ * - parseTokens reads every dark shape as an overlay on the merged :root
+ *   set: a .dark block, a prefers-color-scheme media block around :root or
+ *   :root:not([data-theme="light"]) (the system dark set), and a top-level
+ *   :root[data-theme="dark"] block (the stored dark set, plan 013)
+ * - the system and stored dark sets in globals.css declare the same tokens
+ *   with the same values
  * - in app/globals.css, every named text pair reaches 4.5:1 and every named
  *   non-text pair 3:1, in light and in dark
  * - every light color token has a dark value and vice versa
@@ -54,11 +58,21 @@ function tokenColor(name: string, scheme: Scheme, tokens: Tokens = TOKENS) {
   throw err;
 }
 
-/** "token" or "token@alpha"; an alpha (or a token's own alpha) composites over `base`. */
+/** The alpha after "@": none is 1, a number is itself, a name is that token's number in the scheme (for example "dim"). */
+function alphaOf(alphaText: string | undefined, scheme: Scheme, tokens: Tokens = TOKENS): number {
+  if (alphaText === undefined) return 1;
+  const n = Number(alphaText);
+  if (!Number.isNaN(n)) return n;
+  const raw = tokens[scheme].get(alphaText);
+  if (raw === undefined) throw new Error(`--${alphaText} is not defined in ${scheme}`);
+  return Number(resolveValue(raw, tokens[scheme]));
+}
+
+/** "token", "token@alpha" or "token@alphaToken"; an alpha (or a token's own alpha) composites over `base`. */
 function refColor(ref: string, scheme: Scheme, base: Rgb): Rgb {
   const [name, alphaText] = ref.split("@");
   const c = tokenColor(name, scheme);
-  const alpha = (alphaText === undefined ? 1 : Number(alphaText)) * c.a;
+  const alpha = alphaOf(alphaText, scheme) * c.a;
   return alpha >= 1 ? c : composite(c, alpha, base);
 }
 
@@ -77,7 +91,7 @@ function todayRatio(fg: string, bg: string, scheme: Scheme): string {
   const color = (ref: string, base: Rgb) => {
     const [name, alphaText] = ref.split("@");
     const c = tokenColor(name, scheme, withToday);
-    const alpha = (alphaText === undefined ? 1 : Number(alphaText)) * c.a;
+    const alpha = alphaOf(alphaText, scheme, withToday) * c.a;
     return alpha >= 1 ? c : composite(c, alpha, base);
   };
   const back = color(bg, tokenColor("background", scheme, withToday));
@@ -92,8 +106,7 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["foreground", "background", TEXT],
   ["foreground", "card", TEXT],
   ["foreground", "popover", TEXT],
-  ["primary-foreground", "primary", TEXT],
-  ["primary-foreground@0.9", "primary", TEXT], // the unit label at opacity-90 on the banner
+  ["primary-foreground", "primary", TEXT], // also the banner "Unit N" label, full opacity since 013 C2
   ["muted-foreground", "background", TEXT],
   ["muted-foreground", "card", TEXT],
   ["muted-foreground", "muted", TEXT],
@@ -118,10 +131,14 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["accent", "primary", NON_TEXT], // the sun on the active node
   ["progress", "muted", NON_TEXT], // progress fill on its track
   ["primary-text", "primary@0.1", NON_TEXT], // the chosen option's tint (ExerciseView)
+  ["primary", "card", NON_TEXT, "light"], // the chosen option's outline on its card
+  ["primary-text", "card", NON_TEXT, "dark"], // the chosen option's outline in dark (dark:border-primary-text)
+  ["primary@0.6", "background", NON_TEXT, "light"], // the active node's halo ring in light (border-primary/60)
   ["foreground", "primary-tint", TEXT], // the "Up next" and "In Rizal's voice" cards
   ["muted-foreground", "primary-tint", TEXT],
   ["primary-text", "primary-tint", TEXT], // the current unit's title, the play icon
   ["accent@0.6", "background", NON_TEXT, "dark"], // the active node's halo in dark
+  ["foreground@dim", "background", NON_TEXT], // the vignette's earlier lines at opacity --dim (tech debt 31)
 ];
 
 describe("color math", () => {
@@ -172,6 +189,25 @@ describe("parseTokens", () => {
     expect(t.themeColors.has("font-x")).toBe(false);
   });
 
+  it("reads the plan 013 shape: the system dark set in the media block and the stored dark set", () => {
+    const t = parseTokens(
+      ':root{--a:#fff;--b:#000}' +
+        '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--a:#111}}' +
+        ':root[data-theme="dark"]{--a:#111;color-scheme:dark}' +
+        ':root[data-theme="light"]{color-scheme:light}',
+    );
+    expect(t.light.get("a")).toBe("#fff");
+    expect(t.dark.get("a")).toBe("#111");
+    expect([...t.darkDeclared]).toEqual(["a"]);
+    expect([...t.systemDark]).toEqual([["a", "#111"]]);
+    expect([...t.storedDark]).toEqual([["a", "#111"]]);
+  });
+
+  it("uses the stored dark set as the dark overlay when no system set exists", () => {
+    const t = parseTokens(":root{--a:#fff}:root[data-theme='dark']{--a:#222}");
+    expect(t.dark.get("a")).toBe("#222");
+  });
+
   it("ignores a media block that is not the dark scheme, and comments", () => {
     const t = parseTokens(":root{--a:#fff}/* :root{--a:#000} */@media (min-width: 48rem){:root{--a:#123}}");
     expect(t.light.get("a")).toBe("#fff");
@@ -193,6 +229,50 @@ describe.each(["light", "dark"] as const)("globals.css contrast, %s", (scheme) =
   });
 });
 
+describe("the flag colors (plan 013, D40)", () => {
+  const FLAG: [string, string][] = [
+    ["primary", "#0038a8"], // the flag blue
+    ["danger", "#ce1126"], // the flag red
+    ["accent", "#fcd116"], // the flag yellow
+  ];
+
+  it.each(FLAG)("the light --%s is the flag's %s within one 8-bit step", (token, hex) => {
+    const c = toRgba(resolveValue(TOKENS.light.get(token) as string, TOKENS.light));
+    const want = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    [c.r, c.g, c.b].forEach((v, i) => expect(Math.abs(Math.round(v * 255) - want[i]), `${token} channel ${i}`).toBeLessThanOrEqual(1));
+  });
+
+  it("makes --primary-tint an ink-wash slate (low chroma) in both schemes", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const m = (TOKENS[scheme].get("primary-tint") ?? "").match(/^oklch\(\s*[\d.]+\s+([\d.]+)/);
+      expect(Number(m?.[1]), scheme).toBeLessThanOrEqual(0.025);
+    }
+  });
+
+  it("keeps the exact yellow in dark too", () => {
+    expect(TOKENS.dark.get("accent")).toBe(TOKENS.light.get("accent"));
+  });
+
+  it("puts no dark color token outside the sRGB gamut", () => {
+    const bad: string[] = [];
+    for (const [name, raw] of TOKENS.dark) {
+      let value: string;
+      try {
+        value = resolveValue(raw, TOKENS.dark);
+      } catch {
+        continue;
+      }
+      if (!isColorValue(value)) continue;
+      try {
+        toRgba(value);
+      } catch (e) {
+        bad.push(`--${name}: ${(e as Error).message}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
 describe("globals.css token coverage", () => {
   const colorTokens = (map: Map<string, string>) =>
     [...map.keys()].filter((k) => {
@@ -206,6 +286,11 @@ describe("globals.css token coverage", () => {
   it("gives every light color token a dark value", () => {
     const missing = colorTokens(TOKENS.light).filter((k) => !TOKENS.darkDeclared.has(k));
     expect(missing).toEqual([]);
+  });
+
+  it("declares the same tokens with the same values in the system and the stored dark sets", () => {
+    expect(TOKENS.storedDark.size).toBeGreaterThan(0);
+    expect(Object.fromEntries(TOKENS.storedDark)).toEqual(Object.fromEntries(TOKENS.systemDark));
   });
 
   it("defines every dark token in light too", () => {

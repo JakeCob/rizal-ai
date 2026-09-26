@@ -59,7 +59,7 @@ describe("end screen sun", () => {
     await user.click(screen.getByRole("button", { name: /continue/i }));
     await user.click(screen.getByRole("button", { name: /continue/i }));
     expect(await screen.findByRole("heading", { name: "Lesson complete" })).toBeInTheDocument();
-    const sun = container.querySelector("svg[data-motif]");
+    const sun = container.querySelector('svg[data-motif="sun"]');
     expect(sun).not.toBeNull();
     expect(sun).toHaveAttribute("aria-hidden", "true");
     expect(sun).toHaveClass("-z-10", "pointer-events-none", "text-accent", "dark:text-highlight");
@@ -77,7 +77,7 @@ describe("end screen sun", () => {
     const { container } = renderRunner(1);
     await playEx1(user, ["gabi"]);
     expect(await screen.findByRole("heading", { name: "Out of hearts" })).toBeInTheDocument();
-    expect(container.querySelector("svg[data-motif]")).toBeNull();
+    expect(container.querySelector('svg[data-motif="sun"]')).toBeNull();
   });
 
   it.each([

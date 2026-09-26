@@ -2,8 +2,20 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode follows the system setting (plan 012, D39). */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark mode (plan 013, D40): the theme button's stored choice on <html>
+   (data-theme="dark"), or the system setting when no choice is stored (a
+   stored "light" turns the system path off). An inline script in
+   app/layout.tsx sets the attribute before the first paint. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -52,58 +64,54 @@
   }
 }
 
-/* RizalAI tokens (D28, re-skinned by D39 in plan 012): a tempered Philippine
-   flag palette. Primary is the flag blue a shade darker than the old indigo,
-   accent the flag's golden yellow on fills (nodes, the sun, the highlight),
-   gold the darker page-text gold for XP and streak (the accent can never be
-   text on a light page), danger the flag red, success a leaf green that sits
-   with the yellow, on warm off-white pages. Each pressable color has a darker
-   lip for the 3D button. Every text pair reaches 4.5:1 and every non-text
-   pair 3:1 in both schemes, asserted by lib/theme/contrast.test.ts. */
+/* RizalAI tokens (D40, plan 013): the old book. Aged paper pages and sepia
+   ink text; the Philippine flag's exact colors for fills: primary the flag
+   blue #0038A8, danger (hearts, the brand stripe) the flag red #CE1126, and
+   the accent (nodes, the sun, the highlight) the flag yellow #FCD116, which
+   is never text and always carries its darker lip on a fill. Gold is the
+   darker page-text gold for XP and streak. --dim is the opacity of the
+   vignette's earlier lines, tuned per scheme (tech debt 31). Each pressable
+   color has a darker lip for the 3D button. Every text pair reaches 4.5:1
+   and every non-text pair 3:1 in both schemes, and the flag hexes are held
+   within one 8-bit step, asserted by lib/theme/contrast.test.ts. */
 :root {
   color-scheme: light dark;
-  --background: oklch(0.985 0.012 88);
-  --foreground: oklch(0.21 0.035 262);
-  --card: oklch(0.972 0.02 88);
-  --card-foreground: oklch(0.21 0.035 262);
-  --popover: oklch(0.995 0.006 88);
-  --popover-foreground: oklch(0.21 0.035 262);
-  --primary: oklch(0.38 0.17 262);
-  --primary-lip: oklch(0.28 0.13 262);
-  --primary-foreground: oklch(0.985 0.01 90);
-  --primary-text: oklch(0.38 0.17 262);
-  --accent: oklch(0.86 0.15 92);
-  --accent-lip: oklch(0.64 0.13 76);
-  --accent-foreground: oklch(0.36 0.07 70);
-  --gold: oklch(0.44 0.09 72);
-  --highlight: oklch(0.92 0.09 92);
-  --highlight-foreground: oklch(0.34 0.07 65);
-  --muted: oklch(0.945 0.014 88);
-  --muted-lip: oklch(0.86 0.016 88);
-  --muted-foreground: oklch(0.47 0.03 262);
-  --border: oklch(0.885 0.02 88);
-  --ring: oklch(0.55 0.15 262);
-  --success: oklch(0.5 0.13 142);
-  --success-lip: oklch(0.4 0.11 142);
-  --success-foreground: oklch(0.33 0.09 142);
-  --on-success: oklch(0.99 0.01 90);
-  --danger: oklch(0.53 0.2 26);
-  --danger-lip: oklch(0.42 0.17 26);
-  --danger-foreground: oklch(0.38 0.14 26);
-  --on-danger: oklch(0.99 0.01 90);
-  --progress: oklch(0.38 0.17 262);
-  /* A clean pale blue for the blue-tinted surfaces (the "Up next" and "In
-     Rizal's voice" cards, the current unit, the play tile): opaque, so it
-     reads as blue on the warm page rather than the grey a 5 to 10% blue
-     overlay gave (plan 012 review). */
-  --primary-tint: oklch(0.93 0.025 262);
-  --overlay: oklch(0.21 0.035 262 / 12%);
-  --bar-shadow: oklch(0.21 0.035 262 / 30%);
-  /* The page around the column on tablet and desktop (plan 009): a shade
-     deeper than the column's off-white, so the framed card reads as the app. */
-  --desk: oklch(0.935 0.022 88);
-  /* A fine banig (woven mat) tile for the desk, under 1.15:1 (Task C applies it). */
-  --banig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M0 1.5h6M0 4.5h6M6 7.5h6M6 10.5h6M7.5 0v6M10.5 0v6M1.5 6v6M4.5 6v6' fill='none' stroke='%235a4520' stroke-opacity='.08'/%3E%3C/svg%3E");
+  --background: oklch(0.94 0.035 85);
+  --foreground: oklch(0.3 0.045 55);
+  --card: oklch(0.915 0.04 82);
+  --card-foreground: oklch(0.3 0.045 55);
+  --popover: oklch(0.955 0.03 88);
+  --popover-foreground: oklch(0.3 0.045 55);
+  --primary: oklch(0.3957 0.1864 262.24);
+  --primary-lip: oklch(0.3 0.14 262);
+  --primary-foreground: oklch(0.97 0.02 88);
+  --primary-text: oklch(0.3957 0.1864 262.24);
+  --accent: oklch(0.8724 0.1757 93.47);
+  --accent-lip: oklch(0.58 0.11 78);
+  --accent-foreground: oklch(0.3 0.045 55);
+  --gold: oklch(0.47 0.095 75);
+  --highlight: oklch(0.93 0.08 92);
+  --highlight-foreground: oklch(0.34 0.06 60);
+  --muted: oklch(0.89 0.035 82);
+  --muted-lip: oklch(0.8 0.035 80);
+  --muted-foreground: oklch(0.47 0.04 55);
+  --border: oklch(0.8 0.04 80);
+  --ring: oklch(0.3957 0.1864 262.24);
+  --success: oklch(0.5 0.11 140);
+  --success-lip: oklch(0.4 0.09 140);
+  --success-foreground: oklch(0.34 0.09 140);
+  --on-success: oklch(0.97 0.02 88);
+  --danger: oklch(0.5412 0.2127 24.79);
+  --danger-lip: oklch(0.43 0.17 25);
+  --danger-foreground: oklch(0.4 0.15 25);
+  --on-danger: oklch(0.97 0.02 88);
+  --progress: oklch(0.3957 0.1864 262.24);
+  --primary-tint: oklch(0.9 0.018 250);
+  --dim: 0.62;
+  --overlay: oklch(0.3 0.045 55 / 12%);
+  --bar-shadow: oklch(0.3 0.045 55 / 30%);
+  --desk: oklch(0.9 0.04 82);
+  --calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7.1 6Q8.46 4.46 10 6Q8.46 7.54 7.1 6M6 7.1Q7.54 8.46 6 10Q4.46 8.46 6 7.1M4.9 6Q3.54 7.54 2 6Q3.54 4.46 4.9 6M6 4.9Q4.46 3.54 6 2Q7.54 3.54 6 4.9M7.84 7.84L9.25 9.25M4.16 7.84L2.75 9.25M4.16 4.16L2.75 2.75M7.84 4.16L9.25 2.75M5.3 6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0M19.1 18Q20.46 16.46 22 18Q20.46 19.54 19.1 18M18 19.1Q19.54 20.46 18 22Q16.46 20.46 18 19.1M16.9 18Q15.54 19.54 14 18Q15.54 16.46 16.9 18M18 16.9Q16.46 15.54 18 14Q19.54 15.54 18 16.9M19.84 19.84L21.25 21.25M16.16 19.84L14.75 21.25M16.16 16.16L14.75 14.75M19.84 16.16L21.25 14.75M17.3 18a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0' fill='none' stroke='%233f2717' stroke-opacity='.07' stroke-width='.75'/%3E%3C/svg%3E");
   --radius: 0.75rem;
   /* The reading frame's max width from md (plan 010, D38). The layout
      wrapper, the fixed footers and the bottom sheet all read it, so the
@@ -111,46 +119,94 @@
   --frame-w: 45rem;
 }
 
-/* The dark set: navy pages, warm paper-white text, gold accents. Progress
-   fills use the gold because the blue falls under 3:1 on the navy track. */
+/* The dark set, lamplight: deep brown pages, paper-cream text, the exact
+   flag yellow, and a lighter blue and red for fills (the flag's own fall
+   under 3:1 on the brown). Progress fills use the gold. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.2 0.045 264);
-    --foreground: oklch(0.95 0.015 90);
-    --card: oklch(0.265 0.05 264);
-    --card-foreground: oklch(0.95 0.015 90);
-    --popover: oklch(0.27 0.05 264);
-    --popover-foreground: oklch(0.95 0.015 90);
-    --primary: oklch(0.51 0.17 262);
-    --primary-lip: oklch(0.39 0.14 262);
-    --primary-foreground: oklch(0.99 0.005 90);
-    --primary-text: oklch(0.78 0.11 262);
-    --accent: oklch(0.83 0.14 88);
-    --accent-lip: oklch(0.66 0.13 78);
-    --accent-foreground: oklch(0.3 0.06 70);
-    --gold: oklch(0.85 0.13 88);
-    --highlight: oklch(0.42 0.08 80);
-    --highlight-foreground: oklch(0.96 0.04 90);
-    --muted: oklch(0.29 0.045 264);
-    --muted-lip: oklch(0.22 0.04 264);
-    --muted-foreground: oklch(0.76 0.03 264);
-    --border: oklch(0.36 0.045 264);
-    --ring: oklch(0.72 0.13 262);
-    --success: oklch(0.74 0.15 142);
-    --success-lip: oklch(0.58 0.14 142);
-    --success-foreground: oklch(0.9 0.08 142);
-    --on-success: oklch(0.2 0.045 264);
-    --danger: oklch(0.7 0.17 25);
-    --danger-lip: oklch(0.55 0.17 25);
-    --danger-foreground: oklch(0.9 0.05 25);
-    --on-danger: oklch(0.2 0.045 264);
-    --progress: oklch(0.83 0.14 88);
-    --primary-tint: oklch(0.27 0.06 262);
+  :root:not([data-theme="light"]) {
+    --background: oklch(0.23 0.03 55);
+    --foreground: oklch(0.95 0.025 88);
+    --card: oklch(0.28 0.035 55);
+    --card-foreground: oklch(0.95 0.025 88);
+    --popover: oklch(0.3 0.035 55);
+    --popover-foreground: oklch(0.95 0.025 88);
+    --primary: oklch(0.53 0.13 262);
+    --primary-lip: oklch(0.42 0.14 262);
+    --primary-foreground: oklch(0.985 0.01 90);
+    --primary-text: oklch(0.8 0.1 262);
+    --accent: oklch(0.8724 0.1757 93.47);
+    --accent-lip: oklch(0.7 0.12 85);
+    --accent-foreground: oklch(0.28 0.04 55);
+    --gold: oklch(0.86 0.15 90);
+    --highlight: oklch(0.45 0.08 75);
+    --highlight-foreground: oklch(0.96 0.03 90);
+    --muted: oklch(0.31 0.035 55);
+    --muted-lip: oklch(0.25 0.03 55);
+    --muted-foreground: oklch(0.76 0.03 80);
+    --border: oklch(0.4 0.04 60);
+    --ring: oklch(0.8 0.1 262);
+    --success: oklch(0.72 0.14 142);
+    --success-lip: oklch(0.58 0.12 142);
+    --success-foreground: oklch(0.88 0.1 142);
+    --on-success: oklch(0.22 0.05 142);
+    --danger: oklch(0.68 0.19 25);
+    --danger-lip: oklch(0.55 0.18 25);
+    --danger-foreground: oklch(0.86 0.07 25);
+    --on-danger: oklch(0.22 0.06 25);
+    --progress: oklch(0.86 0.15 90);
+    --primary-tint: oklch(0.33 0.022 245);
+    --dim: 0.5;
     --overlay: oklch(0 0 0 / 45%);
     --bar-shadow: oklch(0 0 0 / 60%);
-    --desk: oklch(0.16 0.04 264);
-    --banig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M0 1.5h6M0 4.5h6M6 7.5h6M6 10.5h6M7.5 0v6M10.5 0v6M1.5 6v6M4.5 6v6' fill='none' stroke='%23edc14d' stroke-opacity='.06'/%3E%3C/svg%3E");
+    --desk: oklch(0.19 0.03 55);
+    --calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7.1 6Q8.46 4.46 10 6Q8.46 7.54 7.1 6M6 7.1Q7.54 8.46 6 10Q4.46 8.46 6 7.1M4.9 6Q3.54 7.54 2 6Q3.54 4.46 4.9 6M6 4.9Q4.46 3.54 6 2Q7.54 3.54 6 4.9M7.84 7.84L9.25 9.25M4.16 7.84L2.75 9.25M4.16 4.16L2.75 2.75M7.84 4.16L9.25 2.75M5.3 6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0M19.1 18Q20.46 16.46 22 18Q20.46 19.54 19.1 18M18 19.1Q19.54 20.46 18 22Q16.46 20.46 18 19.1M16.9 18Q15.54 19.54 14 18Q15.54 16.46 16.9 18M18 16.9Q16.46 15.54 18 14Q19.54 15.54 18 16.9M19.84 19.84L21.25 21.25M16.16 19.84L14.75 21.25M16.16 16.16L14.75 14.75M19.84 16.16L21.25 14.75M17.3 18a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0' fill='none' stroke='%23f5eedc' stroke-opacity='.05' stroke-width='.75'/%3E%3C/svg%3E");
   }
+}
+
+/* The same dark set when the theme button stores dark (plan 013). Keep the
+   two blocks identical: lib/theme/contrast.test.ts asserts they match. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.23 0.03 55);
+  --foreground: oklch(0.95 0.025 88);
+  --card: oklch(0.28 0.035 55);
+  --card-foreground: oklch(0.95 0.025 88);
+  --popover: oklch(0.3 0.035 55);
+  --popover-foreground: oklch(0.95 0.025 88);
+  --primary: oklch(0.53 0.13 262);
+  --primary-lip: oklch(0.42 0.14 262);
+  --primary-foreground: oklch(0.985 0.01 90);
+  --primary-text: oklch(0.8 0.1 262);
+  --accent: oklch(0.8724 0.1757 93.47);
+  --accent-lip: oklch(0.7 0.12 85);
+  --accent-foreground: oklch(0.28 0.04 55);
+  --gold: oklch(0.86 0.15 90);
+  --highlight: oklch(0.45 0.08 75);
+  --highlight-foreground: oklch(0.96 0.03 90);
+  --muted: oklch(0.31 0.035 55);
+  --muted-lip: oklch(0.25 0.03 55);
+  --muted-foreground: oklch(0.76 0.03 80);
+  --border: oklch(0.4 0.04 60);
+  --ring: oklch(0.8 0.1 262);
+  --success: oklch(0.72 0.14 142);
+  --success-lip: oklch(0.58 0.12 142);
+  --success-foreground: oklch(0.88 0.1 142);
+  --on-success: oklch(0.22 0.05 142);
+  --danger: oklch(0.68 0.19 25);
+  --danger-lip: oklch(0.55 0.18 25);
+  --danger-foreground: oklch(0.86 0.07 25);
+  --on-danger: oklch(0.22 0.06 25);
+  --progress: oklch(0.86 0.15 90);
+  --primary-tint: oklch(0.33 0.022 245);
+  --dim: 0.5;
+  --overlay: oklch(0 0 0 / 45%);
+  --bar-shadow: oklch(0 0 0 / 60%);
+  --desk: oklch(0.19 0.03 55);
+  --calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7.1 6Q8.46 4.46 10 6Q8.46 7.54 7.1 6M6 7.1Q7.54 8.46 6 10Q4.46 8.46 6 7.1M4.9 6Q3.54 7.54 2 6Q3.54 4.46 4.9 6M6 4.9Q4.46 3.54 6 2Q7.54 3.54 6 4.9M7.84 7.84L9.25 9.25M4.16 7.84L2.75 9.25M4.16 4.16L2.75 2.75M7.84 4.16L9.25 2.75M5.3 6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0M19.1 18Q20.46 16.46 22 18Q20.46 19.54 19.1 18M18 19.1Q19.54 20.46 18 22Q16.46 20.46 18 19.1M16.9 18Q15.54 19.54 14 18Q15.54 16.46 16.9 18M18 16.9Q16.46 15.54 18 14Q19.54 15.54 18 16.9M19.84 19.84L21.25 21.25M16.16 19.84L14.75 21.25M16.16 16.16L14.75 14.75M19.84 16.16L21.25 14.75M17.3 18a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0' fill='none' stroke='%23f5eedc' stroke-opacity='.05' stroke-width='.75'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -159,6 +215,7 @@
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --font-serif: var(--font-serif);
+  --font-script: var(--font-script);
   --spacing-13: 3.25rem;
   --color-desk: var(--desk);
   --color-primary-text: var(--primary-text);
@@ -172,10 +229,39 @@
   --color-overlay: var(--overlay);
 }
 
-/* The banig texture as a utility (plan 012); Task C puts it on the body. */
-@utility bg-banig {
-  background-image: var(--banig);
-  background-size: 12px 12px;
+/* A two-line drop cap in the book face and the ink color, for the opening
+   line of a vignette (plan 013). ::first-letter takes a leading quotation
+   mark with the letter, as print does. */
+@utility drop-cap {
+  &::first-letter {
+    float: left;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 2.9em;
+    line-height: 0.85;
+    margin-top: 0.06em;
+    margin-right: 0.08em;
+    color: var(--foreground);
+  }
+}
+
+/* Printed double rules (plan 013): 3px double in the border token, under a
+   heading (rule-double) or above a line (rule-double-top). */
+@utility rule-double {
+  border-bottom: 3px double var(--border);
+}
+
+@utility rule-double-top {
+  border-top: 3px double var(--border);
+}
+
+/* The calado texture as a utility (plan 013, D40): the floral cutwork of a
+   barong's embroidered front, four-petal flowers with pierced centers in a
+   half-drop repeat (the tile is CALADO_TILE in components/motif/paths.ts). The
+   body carries it from md to xl, around the framed card. */
+@utility bg-calado {
+  background-image: var(--calado);
+  background-size: 24px 24px;
 }
 
 /* From md up the app is a framed reading column (plans 009 and 010). Bottom

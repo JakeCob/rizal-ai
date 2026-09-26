@@ -6,11 +6,14 @@
  * - light: every top-level `:root { ... }` block, merged in source order
  *   (later declarations win);
  * - dark: the light set overlaid with the dark declarations, in source
- *   order, from either shape the file may use: a top-level `.dark { ... }`
- *   block (the class variant, used until plan 012) or a `:root { ... }` rule
- *   inside `@media (prefers-color-scheme: dark) { ... }` (the system
- *   setting, from plan 012 on). Both shapes are read, so the same test is
- *   meaningful before and after the switch.
+ *   order, from any shape the file may use: a top-level `.dark { ... }`
+ *   block (the class variant, used until plan 012), or a `:root { ... }` or
+ *   `:root:not([data-theme="light"]) { ... }` rule inside
+ *   `@media (prefers-color-scheme: dark) { ... }` (the system dark set, plan
+ *   012 and 013). A top-level `:root[data-theme="dark"] { ... }` block is
+ *   the stored dark set (the theme button's choice, plan 013); it is the
+ *   overlay only when the file has no system dark set, and it is returned
+ *   on its own so a test can hold it equal to the system set.
  * It also collects the `--color-*` mappings of every `@theme` block.
  *
  * The color math follows CSS Color 4 (OKLCH to OKLab to linear sRGB) and
@@ -25,6 +28,10 @@ export type Tokens = {
   dark: Map<string, string>;
   /** Names declared in a dark block (not inherited from light). */
   darkDeclared: Set<string>;
+  /** The system dark set as declared (the media block), name to raw value. */
+  systemDark: Map<string, string>;
+  /** The stored dark set as declared (`:root[data-theme="dark"]`), name to raw value. */
+  storedDark: Map<string, string>;
   /** `--color-*` names from `@theme` blocks mapped to their raw values. */
   themeColors: Map<string, string>;
 };
@@ -68,29 +75,47 @@ function declarations(body: string): [string, string][] {
   return out;
 }
 
+/** A selector without spaces or quotes, so `[data-theme="dark"]` and `[data-theme='dark']` compare equal. */
+function norm(selector: string): string {
+  return selector.replace(/\s+/g, "").replace(/["']/g, "");
+}
+
 export function parseTokens(source: string): Tokens {
   const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
   const light = new Map<string, string>();
   const darkOwn: [string, string][] = [];
+  const stored: [string, string][] = [];
   const themeColors = new Map<string, string>();
 
   for (const { prelude, body } of blocks(css)) {
-    if (prelude === ":root") {
+    const sel = norm(prelude);
+    if (sel === ":root") {
       for (const [k, v] of declarations(body)) light.set(k, v);
-    } else if (prelude === ".dark") {
+    } else if (sel === ".dark") {
       darkOwn.push(...declarations(body));
+    } else if (sel === ":root[data-theme=dark]") {
+      stored.push(...declarations(body));
     } else if (/^@media\b/.test(prelude) && /prefers-color-scheme\s*:\s*dark/.test(prelude)) {
       for (const inner of blocks(body)) {
-        if (inner.prelude === ":root") darkOwn.push(...declarations(inner.body));
+        const innerSel = norm(inner.prelude);
+        if (innerSel === ":root" || innerSel === ":root:not([data-theme=light])") darkOwn.push(...declarations(inner.body));
       }
     } else if (/^@theme\b/.test(prelude)) {
       for (const [k, v] of declarations(body)) if (k.startsWith("color-")) themeColors.set(k, v);
     }
   }
 
+  const overlay = darkOwn.length > 0 ? darkOwn : stored;
   const dark = new Map(light);
-  for (const [k, v] of darkOwn) dark.set(k, v);
-  return { light, dark, darkDeclared: new Set(darkOwn.map(([k]) => k)), themeColors };
+  for (const [k, v] of overlay) dark.set(k, v);
+  return {
+    light,
+    dark,
+    darkDeclared: new Set(overlay.map(([k]) => k)),
+    systemDark: new Map(darkOwn),
+    storedDark: new Map(stored),
+    themeColors,
+  };
 }
 
 /** True for values that are colors rather than lengths, urls or numbers. */

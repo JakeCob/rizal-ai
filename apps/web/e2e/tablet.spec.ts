@@ -80,8 +80,8 @@ async function expectCard(page: Page) {
   expect(style.border).toBe("1px");
   expect(style.shadow).not.toBe("none");
   expect(style.body).not.toBe(style.column);
-  // The banig texture surrounds the card (plan 012).
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^url\(/);
+  // The calado texture surrounds the card (plan 013, in place of the banig).
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^url\("data:image\/svg\+xml,.*width='24' height='24'/);
 }
 
 test("the tree and a lesson sit in the card at 768 (below xl)", async ({ page }) => {
@@ -122,9 +122,10 @@ test("a lesson, its end screens and practice at 768x1024 keep the phone type ins
   await page.keyboard.press("Escape");
   await expect(gloss).toBeHidden();
 
-  // The speaker label on the second beat keeps its phone size (12px).
+  // The speaker name on the second beat keeps its phone size (the italic serif at
+  // text-xl, 20px, since plan 013; it grows only at lg).
   await cont(page);
-  expect(await fontSize(page.getByText("Tiya Isabel", { exact: true }))).toBe(12);
+  expect(await fontSize(page.getByText("Tiya Isabel", { exact: true }))).toBe(20);
 
   // The first exercise sits mid-card, and its feedback stays inside the frame.
   await cont(page);

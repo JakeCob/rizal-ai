@@ -1,6 +1,7 @@
 "use client";
 
 import type { Tree } from "@/lib/types.generated";
+import { UnitBadge } from "@/components/motif/UnitBadge";
 import { PathNode } from "./PathNode";
 
 /**
@@ -14,10 +15,13 @@ export function SkillTree({ tree }: { tree: Tree }) {
       {tree.units.map((unit) => (
         <section key={unit.id} aria-labelledby={`unit-${unit.id}`}>
           <header className="sticky top-0 z-10 -mx-4 bg-primary px-5 py-3 text-primary-foreground shadow-sm md:mx-0 md:rounded-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider opacity-90">Unit {unit.order_index}</p>
-            <h2 id={`unit-${unit.id}`} className="text-lg font-extrabold leading-tight md:scroll-mt-20">
-              {unit.title}
-            </h2>
+            <p className="text-xs font-bold uppercase tracking-wider">Unit {unit.order_index}</p>
+            <div className="flex items-start gap-2">
+              <UnitBadge unit={unit.order_index} className="mt-1 size-6 shrink-0" />
+              <h2 id={`unit-${unit.id}`} className="font-script text-2xl leading-tight md:scroll-mt-20">
+                {unit.title}
+              </h2>
+            </div>
           </header>
           <ol className="mt-6 flex flex-col items-center gap-6 md:gap-8">
             {unit.lessons.map((lesson, i) => (

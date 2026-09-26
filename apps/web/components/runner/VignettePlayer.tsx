@@ -47,10 +47,10 @@ export function VignettePlayer({
               ref={dimmed ? undefined : currentRef}
               data-dimmed={dimmed ? "true" : "false"}
               aria-current={dimmed ? undefined : "step"}
-              className={cn("flex scroll-mb-28 flex-col gap-1 transition-opacity duration-200 md:scroll-mb-36", dimmed ? "opacity-45" : "opacity-100")}
+              className={cn("flex scroll-mb-28 flex-col gap-1 transition-opacity duration-200 md:scroll-mb-36", dimmed ? "opacity-(--dim)" : "opacity-100")}
             >
               {beat.speaker && (
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground lg:text-sm">{beat.speaker}</p>
+                <p className="font-serif text-xl italic leading-tight text-muted-foreground lg:text-2xl">{beat.speaker}</p>
               )}
               <div className="flex items-start gap-3">
                 <button
@@ -63,7 +63,7 @@ export function VignettePlayer({
                   <Volume2 aria-hidden className="h-5 w-5" />
                 </button>
                 <div>
-                  <p lang="tl" className="text-lg font-bold leading-snug lg:text-2xl lg:leading-relaxed">
+                  <p lang="tl" className={cn("font-serif text-lg font-bold leading-snug lg:text-2xl lg:leading-relaxed", i === 0 && "drop-cap")}>
                     <Words text={beat.tl} glossary={glossary} onPick={setSelected} />
                   </p>
                   <p lang="en" className="text-sm text-muted-foreground lg:text-base lg:leading-relaxed">

@@ -1,6 +1,6 @@
 # RizalAI web
 
-Next.js 15 App Router, TypeScript, Tailwind v4, shadcn/ui (Base UI), TanStack Query. Mobile-first: the layout is a phone layout below 768px, a wider reading column from 768px, and a three-column tree from 1024px (D38). Colors come from the tempered Philippine flag palette in app/globals.css; dark mode follows the system setting (D39), and a Vitest parses the tokens to keep every text pair at 4.5:1 and non-text pair at 3:1 in both schemes.. Node 22 and pnpm 9.
+Next.js 15 App Router, TypeScript, Tailwind v4, shadcn/ui (Base UI), TanStack Query. Mobile-first: the layout is a phone layout below 768px, a wider reading column from 768px, and a three-column tree from 1024px (D38). Colors are the old book of D40: the flag's exact blue, red and yellow on aged paper with sepia ink in light, and a lamplight brown set in dark, all in app/globals.css; dark mode follows the system setting until the learner taps the sun and moon button in the header, which stores a per-device choice that an inline script applies before the first paint. A Vitest parses the tokens to keep every text pair at 4.5:1 and non-text pair at 3:1 in both schemes. Type is Old Standard TT for reading, Pinyon Script for the wordmark, unit titles and the reflection header, Nunito for controls, all self-hosted through next/font. The symbols under components/motif are single-color SVG line art; the Rizal portrait assets under public/rizal are rendered from the committed public domain photograph by scripts/render-rizal.cjs. Node 22 and pnpm 9.
 
 ## Run
 

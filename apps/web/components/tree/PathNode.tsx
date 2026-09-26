@@ -34,7 +34,7 @@ export function PathNode({ lesson }: { lesson: TreeLesson }) {
     >
       {lesson.status === "done" ? <Check aria-hidden /> : locked ? <Lock aria-hidden /> : <Sun className="text-accent" />}
       {lesson.status === "active" && (
-        <span aria-hidden className="absolute -inset-2 -z-10 rounded-[2rem] border-4 border-primary/25 md:-inset-3 dark:border-accent/60" />
+        <span aria-hidden className="absolute -inset-2 -z-10 rounded-[2rem] border-4 border-primary/60 md:-inset-3 dark:border-accent/60" />
       )}
     </button>
   );

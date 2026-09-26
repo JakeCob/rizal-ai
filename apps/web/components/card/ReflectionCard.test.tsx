@@ -6,6 +6,12 @@
  * - quoted spans are visually distinct and carry their passage id
  * - a fallback payload shows only the passages
  * - the header states that the reflection is generated from cited passages
+ * - plan 013 E: the header is stacked. Row one holds the title with its
+ *   caption on the left and the portrait plate on the right (alt "Jose
+ *   Rizal, 1890s", the decade the source records and no place, with that
+ *   printed caption under it, hidden from screen readers since the alt
+ *   already says it); row two holds the language tabs, on their own
+ *   full-width row
  */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -60,5 +66,28 @@ describe("ReflectionCard", () => {
     render(<ReflectionCard data={MOCK_REFLECTION_FALLBACK} />);
     expect(screen.queryByRole("region", { name: /in rizal's voice/i })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Spanish|Tagalog|English/ })).toHaveLength(3);
+  });
+
+  it("stacks the header: the title and the plate, then the tabs on their own row", () => {
+    render(<ReflectionCard data={MOCK_REFLECTION} />);
+    const card = screen.getByRole("region", { name: "In Rizal's voice" });
+    const title = within(card).getByRole("heading", { name: "In Rizal's voice" });
+    const plate = within(card).getByRole("img", { name: "Jose Rizal, 1890s" });
+    expect(plate).toHaveAttribute("src", "/rizal/plate-240.png");
+    expect(plate.getAttribute("srcset")).toMatch(/\/rizal\/plate-240\.png 1x,\s*\/rizal\/plate-480\.png 2x/);
+    const figure = plate.closest("figure")!;
+    expect(figure).not.toBeNull();
+    const caption = figure.querySelector("figcaption")!;
+    expect(caption).toHaveTextContent("Jose Rizal, 1890s");
+    expect(caption).toHaveAttribute("aria-hidden", "true");
+    expect(caption).toHaveClass("text-xs");
+    // Row one: the title's block and the plate share a row.
+    const row = figure.parentElement!;
+    expect(row.contains(title)).toBe(true);
+    // Row two: the tabs are not in that row, and come after it.
+    const tabs = within(card).getByRole("tablist", { name: "Reflection language" });
+    expect(row.contains(tabs)).toBe(false);
+    expect(row.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card).getAllByRole("img")).toHaveLength(1);
   });
 });

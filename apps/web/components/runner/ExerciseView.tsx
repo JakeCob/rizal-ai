@@ -181,7 +181,7 @@ function Options({
             "min-h-12 rounded-xl border-2 border-border bg-card px-4 py-3 text-left text-base font-semibold md:min-h-14 lg:text-lg",
             "shadow-[0_3px_0_0_var(--border)] active:translate-y-[3px] active:shadow-none",
             "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50",
-            chosen === index && "border-primary bg-primary/10 shadow-[0_3px_0_0_var(--primary-lip)]",
+            chosen === index && "border-primary bg-primary/10 shadow-[0_3px_0_0_var(--primary-lip)] dark:border-primary-text",
           )}
         >
           {label}

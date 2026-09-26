@@ -49,7 +49,7 @@ test("the tree is full-bleed: no frame, sticky side columns, a fluid path column
   expect(frame.shadow).toBe("none");
   expect(frame.radius).toBe("0px");
   expect(frame.body).toBe(frame.background);
-  // No banig texture on the full-bleed layout (plan 012: the banig is the tablet and desktop card's surround only).
+  // No calado texture on the full-bleed layout (plan 013: the calado is the tablet and desktop card's surround only).
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toBe("none");
 
   const nav = page.getByRole("navigation", { name: "Units" });
@@ -84,9 +84,18 @@ test("the tree is full-bleed: no frame, sticky side columns, a fluid path column
   expect(Math.abs(banner.x - m.x - (m.x + m.width - (banner.x + banner.width)))).toBeLessThanOrEqual(2);
   expect(Math.abs(list.x + list.width / 2 - (m.x + m.width / 2))).toBeLessThanOrEqual(2);
 
-  // The header row has a bottom rule spanning the layout, from the nav's left to the aside's right.
+  // The header row carries the red brand stripe (2px, the --danger token, plan 013),
+  // spanning the layout from the nav's left to the aside's right.
   const header = page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..");
-  expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe("1px");
+  const stripe = await header.evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--danger)";
+    document.body.appendChild(probe);
+    const danger = getComputedStyle(probe).color;
+    probe.remove();
+    return { width: getComputedStyle(el).borderBottomWidth, isDanger: getComputedStyle(el).borderBottomColor === danger };
+  });
+  expect(stripe).toEqual({ width: "2px", isDanger: true });
   const h = await boxOf(header);
   expect(Math.abs(h.x - n.x)).toBeLessThanOrEqual(2);
   expect(Math.abs(h.x + h.width - (a.x + a.width))).toBeLessThanOrEqual(2);

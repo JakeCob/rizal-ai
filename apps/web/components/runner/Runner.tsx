@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Flame, Heart, X } from "lucide-react";
 import { ReflectionCard } from "@/components/card/ReflectionCard";
+import { BarongPair } from "@/components/motif/BarongPair";
+import { Divider } from "@/components/motif/Divider";
 import { Sun } from "@/components/motif/Sun";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { getApiClient } from "@/lib/api";
@@ -130,7 +133,7 @@ export function Runner({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 px-4 md:h-16 md:px-8">
+      <header className="flex h-14 items-center gap-3 border-b-2 border-danger px-4 md:h-16 md:px-8">
         <Link href="/" aria-label="Close lesson" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
@@ -139,12 +142,15 @@ export function Runner({
           <Heart aria-hidden className="h-5 w-5 fill-current" />
           {state.hearts}
         </span>
+        <ThemeToggle />
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 pb-40 pt-2 md:flex md:flex-col md:px-10 md:pt-6">
         {state.phase === "vignette" && (
           <VignettePlayer beats={lesson.vignette} revealed={state.beatIndex} vocab={lesson.target_vocab} />
         )}
+        {/* The garland closes the story on its final beat, like a printed section end (plan 013). */}
+        {state.phase === "vignette" && state.beatIndex === lesson.vignette.length - 1 && <Divider className="mt-4" />}
         {(state.phase === "exercise" || state.phase === "feedback") && current && (
           <ExerciseView key={current.id} exercise={current.exercise} disabled={state.phase === "feedback"} onResponse={onResponse} />
         )}
@@ -269,7 +275,11 @@ function EndScreen({
       {/* isolate keeps the sun's -z-10 inside this group, so the column's own
           background (the framed card from md) does not paint over it. */}
       <div className="relative isolate flex flex-col items-center gap-3 text-center">
-        <h1 className="text-3xl font-extrabold lg:text-4xl">{title}</h1>
+        {/* The barong and baro't saya pair (plan 013): above the title on phones, to its left from lg. Not on Out of hearts. */}
+        <div className="flex flex-col items-center gap-3 lg:flex-row lg:gap-5">
+          {!practice && <BarongPair className="h-16 w-24 shrink-0 text-foreground/80" />}
+          <h1 className="font-serif text-3xl font-bold lg:text-4xl">{title}</h1>
+        </div>
         <p className="relative text-5xl font-extrabold text-gold lg:text-6xl">
           {/* Centered behind the score, a glow rather than a stamp: a radial mask
               (farthest-corner, so the ray tips keep about a fifth of the
@@ -285,7 +295,7 @@ function EndScreen({
           {correct} of {total} correct
         </p>
         {streak !== null && (
-          <p className="flex items-center gap-1 font-bold text-gold">
+          <p className="rule-double-top flex items-center gap-1 pt-2 font-bold text-gold">
             <Flame aria-hidden className="h-5 w-5" />
             {streak} day streak
           </p>
@@ -293,7 +303,12 @@ function EndScreen({
         {note && <p className="text-sm text-danger-foreground">{note}</p>}
       </div>
 
-      {reflection && <ReflectionCard data={reflection} />}
+      {reflection && (
+        <>
+          <Divider />
+          <ReflectionCard data={reflection} />
+        </>
+      )}
 
       <Link
         href={practice ? "/practice" : "/"}

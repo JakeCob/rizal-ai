@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, X } from "lucide-react";
 import { ExerciseView } from "@/components/runner/ExerciseView";
 import { useShortcuts } from "@/components/runner/useShortcuts";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { getApiClient } from "@/lib/api";
 import { correctAnswerText, isEmptyResponse, type ExerciseResponse } from "@/lib/runner/grade";
 import { cn } from "@/lib/utils";
@@ -76,7 +77,7 @@ export default function PracticePage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 px-4 md:h-16 md:px-8">
+      <header className="flex h-14 items-center gap-3 border-b-2 border-danger px-4 md:h-16 md:px-8">
         <Link href="/" aria-label="Close practice" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
@@ -87,6 +88,7 @@ export default function PracticePage() {
           <Heart aria-hidden className="h-5 w-5 fill-current" />
           {result?.hearts ?? "–"}
         </span>
+        <ThemeToggle />
       </header>
 
       <main className="flex-1 px-4 pb-40 pt-2 md:flex md:flex-col md:px-10 md:pt-6">

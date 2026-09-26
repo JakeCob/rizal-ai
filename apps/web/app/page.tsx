@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Flame, Heart, Star } from "lucide-react";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ProgressPanel } from "@/components/tree/ProgressPanel";
+import { Divider } from "@/components/motif/Divider";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SkillTree } from "@/components/tree/SkillTree";
 import { UnitNav } from "@/components/tree/UnitNav";
 import { getApiClient } from "@/lib/api";
@@ -29,9 +31,21 @@ export default function TreePage() {
       data-layout="wide"
       className="flex flex-col px-4 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
     >
-      <header className="flex h-14 items-center justify-between md:col-span-full xl:mb-6 xl:border-b xl:border-border">
-        <h1 className="text-xl font-extrabold tracking-tight">RizalAI</h1>
-        <div className="flex items-center gap-4 text-sm font-extrabold lg:hidden" aria-live="polite">
+      <header className="-mx-4 flex h-14 items-center justify-between border-b-2 border-danger px-4 md:col-span-full md:mx-0 md:px-0">
+        {/* Rizal as the mark (plan 013, D40): a 32px round portrait before the wordmark, decoration only, so the h1 stays the name. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered 32px asset with its own 1x and 2x files; next/image would add a request-time optimizer for nothing */}
+        <img
+          src="/rizal/portrait-64.png"
+          srcSet="/rizal/portrait-64.png 1x, /rizal/portrait-128.png 2x"
+          width={32}
+          height={32}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="mr-2 size-8 shrink-0 max-[359px]:hidden"
+        />
+        <h1 className="mr-auto font-script text-3xl leading-none">RizalAI</h1>
+        <div className="flex items-center gap-3 text-sm font-extrabold sm:gap-4 lg:hidden" aria-live="polite">
           <span className="flex items-center gap-1 text-gold" aria-label="Streak">
             <Flame aria-hidden className="h-5 w-5" />
             {me.data?.streak_count ?? "–"}
@@ -45,7 +59,11 @@ export default function TreePage() {
             {me.data?.hearts ?? "–"}
           </span>
         </div>
+        {/* The theme button (plan 013): the header's right end on every width, also from lg where the stats hide. */}
+        <ThemeToggle className="ml-2" />
       </header>
+      {/* The sampaguita garland under the stripe (plan 013), above the first unit banner. */}
+      <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
 
       <div className="hidden md:sticky md:top-8 md:block md:self-start">{tree.data && <UnitNav units={tree.data.units} />}</div>
 
