@@ -128,8 +128,8 @@ Typography:
 - Diacritics (ñ, á, é, í, ó, ú) are in Latin-1 for all three candidates. Preload only the Latin range, as Bunpro does.
 
 Color:
-- Own palette, not any reference app's primary. Direction: deep indigo as the primary (the color of Rizal-era ink and the Philippine flag's blue), warm ochre as the XP and completed accent, and a paper cream surface for the passage card. Semantic feedback green and red are independent of the brand hue.
-- Tokens as RGB triplets on data-theme light and dark with color-scheme set, following Bunpro and Duolingo. shadcn's semantic token names (background, foreground, primary, muted, destructive) map cleanly.
+- Own palette, not any reference app's primary. Superseded twice: D39 tempered the flag's colors, and D40 (plan 013) uses the flag's exact blue, red and yellow on aged paper with sepia ink, like a printed 19th-century book, with a lamplight dark set. Feedback green is independent of the brand hues; the flag red is the danger color.
+- Tokens as oklch values on :root, with the dark set under both the system media query and a data-theme attribute (the header toggle), color-scheme set per scheme. shadcn's semantic token names (background, foreground, primary, muted, destructive) map cleanly.
 
 Shape and motion:
 - Radii 12px on buttons and tiles, 16px on cards. 2px borders on outlined elements. Button lip as a 4px solid box-shadow that collapses on press over 0.1s.

@@ -44,3 +44,8 @@ Re-run the ingest script to restore it.
 ## Generated content
 
 Reflection cache rows are keyed by lesson version, prompt version, and model. Bumping prompt_version invalidates every cached reflection at once. Rejecting one row through the CLI invalidates only that lesson.
+
+### Plan 013 (old book, toggle, symbols, Rizal logo)
+
+Revert the plan 013 web commits and redeploy from the CLI. The service worker cache name goes back with the revert and the network-first shell picks the old assets on the next load; the stored `rizalai.theme` key is ignored by the old code, so no learner data or storage needs clearing. No API or database change.
+
