@@ -139,6 +139,7 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["primary-text", "primary-tint", TEXT], // the current unit's title, the play icon
   ["accent@0.6", "background", NON_TEXT, "dark"], // the active node's halo in dark
   ["foreground@dim", "background", NON_TEXT], // the vignette's earlier lines at opacity --dim (tech debt 31)
+  ["muted-foreground@dim-gloss", "background", NON_TEXT], // an earlier line's English gloss, dimmed less than the Tagalog (plan 013 G)
 ];
 
 describe("color math", () => {
@@ -242,10 +243,20 @@ describe("the flag colors (plan 013, D40)", () => {
     [c.r, c.g, c.b].forEach((v, i) => expect(Math.abs(Math.round(v * 255) - want[i]), `${token} channel ${i}`).toBeLessThanOrEqual(1));
   });
 
-  it("makes --primary-tint an ink-wash slate (low chroma) in both schemes", () => {
-    for (const scheme of ["light", "dark"] as const) {
-      const m = (TOKENS[scheme].get("primary-tint") ?? "").match(/^oklch\(\s*[\d.]+\s+([\d.]+)/);
-      expect(Number(m?.[1]), scheme).toBeLessThanOrEqual(0.025);
+  it("makes --primary-tint an ink-wash slate (low chroma) in light", () => {
+    const m = (TOKENS.light.get("primary-tint") ?? "").match(/^oklch\(\s*[\d.]+\s+([\d.]+)/);
+    expect(Number(m?.[1])).toBeLessThanOrEqual(0.025);
+  });
+
+  it("warms the dark --primary-tint to a lamplit umber a step above the card (plan 013 G)", () => {
+    const parse = (v: string | undefined) => (v ?? "").match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/)?.slice(1).map(Number) ?? [];
+    for (const set of [TOKENS.systemDark, TOKENS.storedDark]) {
+      const [l, c, h] = parse(set.get("primary-tint"));
+      const [cardL] = parse(set.get("card"));
+      expect(h).toBeGreaterThanOrEqual(45);
+      expect(h).toBeLessThanOrEqual(90);
+      expect(c).toBeLessThanOrEqual(0.05);
+      expect(l).toBeGreaterThan(cardL);
     }
   });
 

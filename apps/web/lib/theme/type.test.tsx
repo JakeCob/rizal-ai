@@ -3,7 +3,8 @@
  * - the book face (font-serif, Old Standard TT) sets the end-screen titles,
  *   the vignette's Tagalog lines, the passage card's three texts, the
  *   reflection text, and the "Up next" lesson name
- * - the script face (font-script, Pinyon Script) sets only the "RizalAI"
+ * - the script face (font-script, Allura since plan 013 G: its capital I has
+ *   bars and reads as an I, where Pinyon Script's read as a J) sets only the "RizalAI"
  *   wordmark, the banner unit titles and the "In Rizal's voice" header
  * - the vignette speaker names and the unit nav titles are the book face in
  *   italic, not the script (its capital I reads as a J: "Jsabel", plan 013 C2)
@@ -11,6 +12,8 @@
  * - no button, option, tile or vignette line is in the script
  * - the drop cap sits on the first beat's Tagalog line only
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -150,5 +153,14 @@ describe("the end-screen titles", () => {
   it("sets Out of hearts in the book face", async () => {
     await play(1, ["gabi"]);
     expect(await screen.findByRole("heading", { name: "Out of hearts" })).toHaveClass("font-serif");
+  });
+});
+
+describe("the script face itself", () => {
+  it("is Allura on --font-script, and Pinyon Script is gone", () => {
+    const layout = readFileSync(path.join(__dirname, "../../app/layout.tsx"), "utf8");
+    expect(layout).toMatch(/import \{[^}]*\bAllura\b[^}]*\} from "next\/font\/google"/);
+    expect(layout).toMatch(/Allura\(\{[^}]*variable: "--font-script"/);
+    expect(layout).not.toMatch(/Pinyon_Script/);
   });
 });

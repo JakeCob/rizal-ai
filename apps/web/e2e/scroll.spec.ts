@@ -46,6 +46,16 @@ test("keeps the current beat above the footer as the vignette advances", async (
   await page.getByRole("button", { name: "Check" }).click();
   await cont(); // back to the vignette, b3
   await expect.poll(currentClearsFooter).toBe(true);
-  await cont(); // b4
+  await cont(); // b4, the story's final beat: the garland closes it (plan 013 G)
   await expect.poll(currentClearsFooter).toBe(true);
+  // The garland under the final beat clears the fixed bar by at least 8px.
+  const garland = page.locator('main [data-motif="divider"]');
+  await expect(garland).toBeVisible();
+  const garlandClears = async () => {
+    const g = await garland.boundingBox();
+    const bar = await footer.boundingBox();
+    if (!g || !bar) return -1;
+    return bar.y - (g.y + g.height);
+  };
+  await expect.poll(garlandClears).toBeGreaterThanOrEqual(8);
 });

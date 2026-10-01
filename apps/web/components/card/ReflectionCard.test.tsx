@@ -90,4 +90,10 @@ describe("ReflectionCard", () => {
     expect(row.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(card).getAllByRole("img")).toHaveLength(1);
   });
+
+  it("draws the dark card's border in the warm border token, not the blue (plan 013 G2)", () => {
+    render(<ReflectionCard data={MOCK_REFLECTION} />);
+    const card = screen.getByRole("region", { name: "In Rizal's voice" });
+    expect(card).toHaveClass("border-primary/30", "dark:border-border");
+  });
 });

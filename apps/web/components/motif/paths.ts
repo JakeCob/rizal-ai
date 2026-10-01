@@ -60,24 +60,30 @@ function onThread(t: number): { at: Pt; out: number } {
   return { at: [r2(x), r2(y)], out };
 }
 
-/** The thread's quadratic: start, control, end, on the 48x24 grid. */
-const GARLAND_THREAD = [6, 4.5, 24, 19.5, 42, 4.5] as const;
+/** The thread's quadratic: start, control, end, on the 96x28 grid. */
+const GARLAND_THREAD = [9, 5, 48, 27, 87, 5] as const;
+
+/** A tassel hanging from a thread end: a small ring (drawn from its top point) and three strands. */
+function tassel(cx: number): string {
+  const top = 3.6;
+  return `M${cx} ${top}a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4M${cx} 8v9.5M${cx} 8l-1.8 8.6M${cx} 8l1.8 8.6`;
+}
 
 /**
- * The sampaguita garland on a 48x24 grid, the strand sold at church doors: a
- * sagging thread, four closed buds strung along it pointing outward, one
- * open five-petal star blossom at the center, and a tassel loop hanging from
- * the right end. Four large buds rather than six small ones, so each still
- * reads as a teardrop at 40px.
+ * The sampaguita garland on a 96x28 grid, the strand sold at church doors: a
+ * sagging thread, six closed buds strung along it pointing outward (solid,
+ * so they read as buds), one open five-petal star blossom at the center, and
+ * a tassel at each end, mirrored. Drawn at 96x28 CSS px on phones and 120x34
+ * from lg (plan 013 G; at 48x24 it read as a leafy swag).
  */
 export const GARLAND = {
   thread: `M${GARLAND_THREAD[0]} ${GARLAND_THREAD[1]}Q${GARLAND_THREAD[2]} ${GARLAND_THREAD[3]} ${GARLAND_THREAD[4]} ${GARLAND_THREAD[5]}`,
-  buds: [0.12, 0.3, 0.7, 0.88].map((t) => {
+  buds: [0.1, 0.22, 0.34, 0.66, 0.78, 0.9].map((t) => {
     const { at, out } = onThread(t);
-    return bud(at, out, 6, 2.2);
+    return bud(at, out, 8, 3.4);
   }),
-  blossom: { cx: 24, cy: 12, r: 7 },
-  tassel: "M42 4.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M43.6 6.1v5.4M42.6 7.5l-.6 3.8M44.6 7.5l.6 3.8",
+  blossom: { cx: 48, cy: 15, r: 9.5 },
+  tassels: [tassel(6.5), tassel(96 - 6.5)],
 };
 
 export const GARLAND_PETALS = starBlossom(GARLAND.blossom.cx, GARLAND.blossom.cy, GARLAND.blossom.r, 5, 0);
@@ -89,7 +95,7 @@ export const GARLAND_PETALS = starBlossom(GARLAND.blossom.cx, GARLAND.blossom.cy
 export const BADGE_SAMPAGUITA = {
   petals: starBlossom(10, 13.5, 8, 6, 0),
   stalk: "M13.8 10.8C15 9.8 15.6 9.2 16.4 8.2",
-  bud: bud([16.4, 8.2], -60, 6.5, 2.8),
+  bud: bud([16.4, 8.2], -60, 7, 3.4),
 };
 
 /**

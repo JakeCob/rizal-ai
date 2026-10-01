@@ -75,7 +75,7 @@ function Reflection({ tl, en, spans }: { tl: string; en: string; spans: QuotedSp
   const [lang, setLang] = useState<"tl" | "en">("tl");
   const text = lang === "tl" ? tl : en;
   return (
-    <section aria-label="In Rizal's voice" className="rounded-2xl border-2 border-primary/30 bg-primary-tint p-4">
+    <section aria-label="In Rizal's voice" className="rounded-2xl border-2 border-primary/30 bg-primary-tint p-4 dark:border-border">
       {/* The header is stacked (plan 013): the title and its caption beside the
           portrait plate, then the language tabs on their own row, so the title
           never wraps beside the tabs. */}

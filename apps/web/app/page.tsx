@@ -44,7 +44,7 @@ export default function TreePage() {
           decoding="async"
           className="mr-2 size-8 shrink-0 max-[359px]:hidden"
         />
-        <h1 className="mr-auto font-script text-3xl leading-none">RizalAI</h1>
+        <h1 className="mr-auto font-script text-3xl leading-none min-[375px]:text-4xl">RizalAI</h1>
         <div className="flex items-center gap-3 text-sm font-extrabold sm:gap-4 lg:hidden" aria-live="polite">
           <span className="flex items-center gap-1 text-gold" aria-label="Streak">
             <Flame aria-hidden className="h-5 w-5" />

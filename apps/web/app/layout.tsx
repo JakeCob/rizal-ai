@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Old_Standard_TT, Pinyon_Script } from "next/font/google";
+import { Allura, Nunito, Old_Standard_TT } from "next/font/google";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 import { NO_FLASH_SCRIPT } from "@/components/theme/theme";
 import { Providers } from "./providers";
 
 // Nunito for the controls and labels (D28); Old Standard TT, a nineteenth
-// century book face, for the reading text; Pinyon Script, an engraver's
-// copperplate, for the wordmark, the unit titles, the speaker names and the
-// "In Rizal's voice" header (plan 013, D40). All Open Font License, all
-// self-hosted by next/font.
+// century book face, for the reading text; Allura, a formal script, for the
+// wordmark, the banner unit titles and the "In Rizal's voice" header (plan
+// 013, D40). Allura replaced Pinyon Script in plan 013 G: Pinyon's capital I
+// is drawn like a J ("RizalAJ", "Jbarra's"), Allura's carries bars and reads
+// as an I. All Open Font License, all self-hosted by next/font.
 const nunito = Nunito({
   variable: "--font-sans",
   subsets: ["latin", "latin-ext"],
@@ -25,7 +26,7 @@ const oldStandard = Old_Standard_TT({
   display: "swap",
 });
 
-const pinyonScript = Pinyon_Script({
+const allura = Allura({
   variable: "--font-script",
   subsets: ["latin"],
   weight: "400",
@@ -65,7 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // before React hydrates, which is intended.
     <html
       lang="en"
-      className={`${nunito.variable} ${oldStandard.variable} ${pinyonScript.variable}`}
+      className={`${nunito.variable} ${oldStandard.variable} ${allura.variable}`}
       data-theme-color-light={THEME_COLOR.light.color}
       data-theme-color-dark={THEME_COLOR.dark.color}
       suppressHydrationWarning

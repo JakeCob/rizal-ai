@@ -64,15 +64,19 @@ function expectPointedPetals(group: Element | null, min: number, max: number) {
 }
 
 describe("Sampaguita", () => {
-  it("is a 48x24 garland: a thread, closed buds, one star blossom, a tassel", () => {
+  it("is a 96x28 garland: a thread, closed buds, one bold star blossom, a tassel at each end", () => {
     const { container } = render(<Sampaguita />);
     const svg = container.querySelector("svg");
-    expectLineArt(svg, "sampaguita", "0 0 48 24", "1.25");
+    expectLineArt(svg, "sampaguita", "0 0 96 28", "1.25");
     expect(svg?.querySelectorAll("[data-part=thread]")).toHaveLength(1);
-    expect(svg?.querySelectorAll("[data-part=tassel]")).toHaveLength(1);
+    // Symmetric: one tassel at each end of the thread, mirrored about the center.
+    const tassels = [...svg!.querySelectorAll("[data-part=tassel]")];
+    expect(tassels).toHaveLength(2);
+    const firstX = (el: Element) => Number(el.getAttribute("d")?.match(/^M([\d.]+)/)?.[1]);
+    expect(firstX(tassels[0]) + firstX(tassels[1])).toBeCloseTo(96, 0);
     const buds = svg!.querySelectorAll("[data-part=bud]");
     expect(buds.length).toBeGreaterThanOrEqual(4);
-    expect(buds.length).toBeLessThanOrEqual(6);
+    expect(buds.length).toBeLessThanOrEqual(8);
     // A bud is a closed teardrop: two cubic curves out to the point and back.
     for (const b of buds) {
       expect(b.getAttribute("d")).toMatch(/^M[^A-Za-z]+C[^A-Za-z]+C[^A-Za-z]+Z$/);
@@ -86,22 +90,24 @@ describe("Sampaguita", () => {
     }
     expect(svg?.querySelectorAll("[data-part=blossom]")).toHaveLength(1);
     expectPointedPetals(svg!.querySelector("[data-part=blossom]"), 5, 6);
+    // The blossom is drawn heavier than the thread so it holds at real size.
+    expect(Number(svg!.querySelector("[data-part=blossom]")?.getAttribute("stroke-width"))).toBeGreaterThan(1.25);
     expect(svg?.querySelector("[data-part=leaf]")).toBeNull();
   });
 });
 
 describe("Divider", () => {
-  it("is two thin rules with the sprig centered, in the ink at 70 percent", () => {
+  it("is two thin rules with the garland centered, in the ink at 70 percent, 96x28 on phones and 120x34 from lg", () => {
     const { container } = render(<Divider />);
     const row = container.firstElementChild as HTMLElement;
     expect(row).toHaveAttribute("data-motif", "divider");
     expect(row).toHaveAttribute("aria-hidden", "true");
-    expect(row).toHaveClass("flex", "items-center", "h-6", "lg:h-7");
+    expect(row).toHaveClass("flex", "items-center", "h-7", "lg:h-[34px]");
     const [left, sprig, right] = [...row.children];
     expect(left).toHaveClass("border-t", "border-border", "flex-1");
     expect(right).toHaveClass("border-t", "border-border", "flex-1");
     expect(sprig).toHaveAttribute("data-motif", "sampaguita");
-    expect(sprig).toHaveClass("text-foreground/70");
+    expect(sprig).toHaveClass("text-foreground/70", "h-7", "w-24", "lg:h-[34px]", "lg:w-[120px]");
   });
 });
 

@@ -8,6 +8,8 @@
  *   as a Next metadata file in app/. No SVG entry: Chrome prefers an "any"
  *   SVG for the install icon, which would put the sun favicon
  *   (app/icon.svg) over the portrait on the home screen
+ * - plan 013 G: the favicon (app/icon.svg) is drawn in the exact flag blue
+ *   and yellow, the light --primary and --accent within one 8-bit step
  * - plan 013 E: each PNG icon's pixel size matches its declared sizes, and
  *   the service worker's shell cache moves to v4 and holds the header
  *   portrait (both densities) so the tree header paints offline
@@ -76,5 +78,20 @@ describe("sw.js", () => {
     for (const f of list.filter((x) => x !== "/")) {
       expect(existsSync(path.join(WEB, "public", f)) || existsSync(path.join(WEB, "app", f)), f).toBe(true);
     }
+  });
+});
+
+describe("app/icon.svg", () => {
+  it("fills in the light --primary and --accent", () => {
+    const svg = readFileSync(path.join(WEB, "app/icon.svg"), "utf8");
+    const fills = [...new Set([...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1].toLowerCase()))];
+    expect(fills).toHaveLength(2);
+    const [bg, sun] = [svg.match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? "", svg.match(/<g fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? ""];
+    const close = (hex: string, token: string) => {
+      const want = tokenRgb255(token);
+      hexRgb255(hex).forEach((v, i) => expect(Math.abs(v - want[i]), `${hex} vs --${token}`).toBeLessThanOrEqual(1));
+    };
+    close(bg, "primary");
+    close(sun, "accent");
   });
 });

@@ -29,14 +29,14 @@ export function UnitBadge({ unit, ...props }: Props) {
   if (unit === 2) {
     return (
       <svg {...LINE} data-unit={unit} data-figure="blossom" {...props}>
-        <g data-part="blossom">
+        <g data-part="blossom" strokeWidth="1.4">
           {BADGE_SAMPAGUITA.petals.map((d) => (
             <path key={d} data-part="petal" d={d} />
           ))}
           <circle cx="10" cy="13.5" r="1.1" fill="currentColor" stroke="none" />
         </g>
         <path d={BADGE_SAMPAGUITA.stalk} />
-        <path data-part="bud" d={BADGE_SAMPAGUITA.bud} />
+        <path data-part="bud" d={BADGE_SAMPAGUITA.bud} fill="currentColor" />
       </svg>
     );
   }

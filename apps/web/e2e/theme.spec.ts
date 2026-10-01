@@ -165,16 +165,28 @@ test("the tree and runner headers carry the red brand stripe", async ({ page }) 
   expect(await stripe(page.locator("header").first())).toEqual({ width: "2px", isDanger: true });
 });
 
-// Plan 013 E3: at 320px the tree header (the portrait, the wordmark, the
-// stats and the theme button) fits: no horizontal overflow, and the button
-// sits wholly inside the viewport.
-test("the tree header fits a 320px phone", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
-  const button = page.getByRole("button", { name: /Switch to (dark|light) mode/ });
-  await expect(button).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  const box = (await button.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(320);
+// Plan 013 E3 and G2: on narrow phones the tree header (the portrait, the
+// wordmark, the stats and the theme button) fits: no horizontal overflow, the
+// button wholly inside the viewport, and at least 8px between the wordmark's
+// text and the first stat. 320 hides the portrait; 360 shows it, the
+// tightest width with the portrait (the wordmark is 30px below 375).
+test("the tree header fits a 320px and a 360px phone", async ({ page }) => {
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/");
+    const button = page.getByRole("button", { name: /Switch to (dark|light) mode/ });
+    await expect(button).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBeLessThanOrEqual(width);
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    const gap = await page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("header h1")!);
+      const stat = document.querySelector('header [aria-label="Streak"]')!.getBoundingClientRect();
+      return stat.left - range.getBoundingClientRect().right;
+    });
+    expect(gap, `wordmark to first stat at ${width}`).toBeGreaterThanOrEqual(8);
+  }
 });

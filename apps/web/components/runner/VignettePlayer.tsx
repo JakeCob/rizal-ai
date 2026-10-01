@@ -11,8 +11,12 @@ import type { Beat, VocabItem } from "@/lib/types.generated";
  * the current one is bright (docs/ui-references.md section 4). Tagalog
  * words that are in the lesson's target vocabulary are tappable and open a
  * gloss sheet; the gloss comes from the lesson, never from the network.
- * The current line is scrolled into view on reveal and on remount (the
- * player unmounts during every exercise), clearing the fixed footer.
+ * An earlier beat dims its speaker, play button and Tagalog line to --dim,
+ * and its English gloss (already muted) only to --dim-gloss, so the gloss
+ * keeps 3:1 (plan 013 G). The current line is scrolled into view on reveal
+ * and on remount (the player unmounts during every exercise), clearing the
+ * fixed footer; the story's final beat keeps a larger margin so the garland
+ * the runner draws under it clears the footer too.
  */
 export function VignettePlayer({
   beats,
@@ -41,16 +45,19 @@ export function VignettePlayer({
       <ol className="flex flex-col gap-5 md:gap-7" aria-label="Story">
         {beats.slice(0, revealed + 1).map((beat, i) => {
           const dimmed = i < revealed;
+          const final = i === beats.length - 1;
+          const dim = cn("transition-opacity duration-200", dimmed ? "opacity-(--dim)" : "opacity-100");
           return (
             <li
               key={beat.line_id}
               ref={dimmed ? undefined : currentRef}
               data-dimmed={dimmed ? "true" : "false"}
               aria-current={dimmed ? undefined : "step"}
-              className={cn("flex scroll-mb-28 flex-col gap-1 transition-opacity duration-200 md:scroll-mb-36", dimmed ? "opacity-(--dim)" : "opacity-100")}
+              // The final beat's margin also covers the garland below it: its 16px gap and 28px (34 from lg) row, plus 8px.
+              className={cn("flex flex-col gap-1", final ? "scroll-mb-44 md:scroll-mb-52" : "scroll-mb-28 md:scroll-mb-36")}
             >
               {beat.speaker && (
-                <p className="font-serif text-xl italic leading-tight text-muted-foreground lg:text-2xl">{beat.speaker}</p>
+                <p className={cn("font-serif text-xl italic leading-tight text-muted-foreground lg:text-2xl", dim)}>{beat.speaker}</p>
               )}
               <div className="flex items-start gap-3">
                 <button
@@ -58,15 +65,25 @@ export function VignettePlayer({
                   aria-label={`Play line ${i + 1}`}
                   disabled={!beat.audio_url}
                   onClick={() => beat.audio_url && new Audio(beat.audio_url).play()}
-                  className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-primary-text disabled:opacity-50 md:h-11 md:w-11"
+                  className={cn(
+                    "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-primary-text disabled:opacity-50 md:h-11 md:w-11",
+                    // A disabled button on an earlier beat stays fainter than the current beat's (0.5 of the dim).
+                    dimmed && "opacity-(--dim) disabled:opacity-[calc(var(--dim)*0.5)]",
+                  )}
                 >
                   <Volume2 aria-hidden className="h-5 w-5" />
                 </button>
                 <div>
-                  <p lang="tl" className={cn("font-serif text-lg font-bold leading-snug lg:text-2xl lg:leading-relaxed", i === 0 && "drop-cap")}>
+                  <p lang="tl" className={cn("font-serif text-lg font-bold leading-snug lg:text-2xl lg:leading-relaxed", i === 0 && "drop-cap", dim)}>
                     <Words text={beat.tl} glossary={glossary} onPick={setSelected} />
                   </p>
-                  <p lang="en" className="text-sm text-muted-foreground lg:text-base lg:leading-relaxed">
+                  <p
+                    lang="en"
+                    className={cn(
+                      "text-sm text-muted-foreground transition-opacity duration-200 lg:text-base lg:leading-relaxed",
+                      dimmed ? "opacity-(--dim-gloss)" : "opacity-100",
+                    )}
+                  >
                     {beat.en}
                   </p>
                 </div>

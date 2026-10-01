@@ -70,7 +70,9 @@
    the accent (nodes, the sun, the highlight) the flag yellow #FCD116, which
    is never text and always carries its darker lip on a fill. Gold is the
    darker page-text gold for XP and streak. --dim is the opacity of the
-   vignette's earlier lines, tuned per scheme (tech debt 31). Each pressable
+   vignette's earlier lines, tuned per scheme (tech debt 31); --dim-gloss is
+   the lighter dim of their English gloss, which is already muted, so it
+   stays at 3:1 (plan 013 G). Each pressable
    color has a darker lip for the 3D button. Every text pair reaches 4.5:1
    and every non-text pair 3:1 in both schemes, and the flag hexes are held
    within one 8-bit step, asserted by lib/theme/contrast.test.ts. */
@@ -108,6 +110,7 @@
   --progress: oklch(0.3957 0.1864 262.24);
   --primary-tint: oklch(0.9 0.018 250);
   --dim: 0.62;
+  --dim-gloss: 0.75;
   --overlay: oklch(0.3 0.045 55 / 12%);
   --bar-shadow: oklch(0.3 0.045 55 / 30%);
   --desk: oklch(0.9 0.04 82);
@@ -154,8 +157,9 @@
     --danger-foreground: oklch(0.86 0.07 25);
     --on-danger: oklch(0.22 0.06 25);
     --progress: oklch(0.86 0.15 90);
-    --primary-tint: oklch(0.33 0.022 245);
+    --primary-tint: oklch(0.33 0.03 70);
     --dim: 0.5;
+    --dim-gloss: 0.75;
     --overlay: oklch(0 0 0 / 45%);
     --bar-shadow: oklch(0 0 0 / 60%);
     --desk: oklch(0.19 0.03 55);
@@ -197,8 +201,9 @@
   --danger-foreground: oklch(0.86 0.07 25);
   --on-danger: oklch(0.22 0.06 25);
   --progress: oklch(0.86 0.15 90);
-  --primary-tint: oklch(0.33 0.022 245);
+  --primary-tint: oklch(0.33 0.03 70);
   --dim: 0.5;
+  --dim-gloss: 0.75;
   --overlay: oklch(0 0 0 / 45%);
   --bar-shadow: oklch(0 0 0 / 60%);
   --desk: oklch(0.19 0.03 55);
