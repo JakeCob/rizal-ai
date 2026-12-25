@@ -25,3 +25,4 @@ speakers:
 lines:
   noli-the-town/b2: {take: 2}   # take 1 stops inside "bayan"
   noli-the-town/b5: {take: 2}   # take 1 stops inside "kinabukasan"
+  noli-the-town/b7: {take: 2}   # take 1 loses the last vowel of "tumatawa"

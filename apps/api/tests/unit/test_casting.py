@@ -490,9 +490,10 @@ def test_the_real_content_casts_with_the_real_casting_file():
     assert {c.voice for c in cast} <= {"lalaki", "babae"}
     by_key = {f"{c.line.lesson}/{c.line.ref}": c for c in cast}
     assert len(by_key) == len(cast)
-    # Take 1 of these two stops inside the last word (plan 015, measured fact 3).
+    # Take 1 of each of these loses the end of its last word (plan 015, measured fact 3).
     assert by_key["noli-the-town/b2"].take == 2
     assert by_key["noli-the-town/b5"].take == 2
+    assert by_key["noli-the-town/b7"].take == 2
     # Ibarra's shout is quoted inside narration, so the exercise keeps the narrator.
     assert by_key["noli-signs-of-storm/ex8"].voice == casting_file.narrator
 
