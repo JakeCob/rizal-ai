@@ -14,22 +14,27 @@ read-only, and writes only when the whole plan is sound:
    URL, which keep theirs and which lose it (a changed text, or an id the
    lesson no longer has); refuse if a line would lose its audio, unless
    that is asked for (clear_audio) or allowed;
-then, unless it is a dry run: ingest each edition (skipping an edition whose
-row count already matches, still embedding when asked), seed without
-committing, refuse and roll back if a ref failed to resolve or the seed did
-not do to the audio what step 6 planned, commit, and check the database's
-units, lessons and exercises equal the content's own totals. Any problem
-makes the run fail, so a deploy script can stop on it.
+then, unless it is a dry run: copy the clips the audio store lacks, ingest
+each edition (skipping an edition whose row count already matches, still
+embedding when asked), seed without committing, refuse and roll back if a
+ref failed to resolve or the seed did not do to the audio what step 6
+planned, commit, and check the database's units, lessons and exercises
+equal the content's own totals. Any problem makes the run fail, so a deploy
+script can stop on it.
 
 Audio comes in as an AudioPlan (audio/publish.py), which the caller makes
 before the lock is taken: the URL of every line whose clip is committed and
-in the store. A plan with a problem stops the run after step 2, before
-anything is read or written. With no plan the seed keeps the URL of every
-line whose text is unchanged, and with clear_audio it silences them all.
+in the store, or listed to be copied there. A plan with a problem stops the
+run after step 2, before anything is read or written. The caller also hands
+in the way to copy the listed clips (publish_clips). It is called only when
+every check has passed, so a refused run leaves the store as it was, and
+before the seed, so no URL is written for a clip the store does not hold.
+With no plan the seed keeps the URL of every line whose text is unchanged,
+and with clear_audio it silences them all.
 """
 
 import hashlib
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -258,6 +263,7 @@ async def bootstrap(
     dry_run: bool = False,
     allow_learner_data_loss: bool = False,
     audio: AudioPlan | None = None,
+    publish_clips: Callable[[], int] | None = None,
     clear_audio: bool = False,
     allow_audio_loss: bool = False,
 ) -> BootstrapReport:
@@ -274,6 +280,7 @@ async def bootstrap(
             embedder,
             allow_learner_data_loss,
             audio=audio,
+            publish_clips=publish_clips,
             clear_audio=clear_audio,
             allow_audio_loss=allow_audio_loss,
         )
@@ -291,6 +298,7 @@ async def _run(
     allow_learner_data_loss: bool,
     *,
     audio: AudioPlan | None,
+    publish_clips: Callable[[], int] | None,
     clear_audio: bool,
     allow_audio_loss: bool,
 ) -> None:
@@ -373,7 +381,12 @@ async def _run(
             EditionOutcome(key, parsed=len(parsed[key]), skipped=present == len(parsed[key]))
         )
     if report.dry_run:
+        report.clips = len(audio.copy) if audio is not None else None
         return
+
+    # Every check has passed. The clips go into the store now, before the seed writes their URLs.
+    if publish_clips is not None:
+        report.clips = publish_clips()
 
     for outcome in report.editions:
         result = await ingest_text(

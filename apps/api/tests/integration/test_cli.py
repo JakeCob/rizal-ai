@@ -9,8 +9,22 @@ seeded when they are done.
   keeps every URL, prints the audio tally and exits 0.
 - Given published audio and a reworded line, when seed runs, then it exits
   1, names the line, points at `rizalai bootstrap` and commits nothing.
+
+`rizalai bootstrap` with the audio flags (plan 015, decision 6), with the
+clips rendered into the content copy's audio folder and a local store in
+another folder, as a bucket would be:
+- Given --audio --dry-run, then it says what it would set and copy, and
+  the store and the database are untouched.
+- Given --audio, then the clips are in the store and every line has its URL.
+- Given --audio and a check that fails after the audio was planned, then
+  it exits 1 and the store and the database are untouched.
+- Given --clear-audio after that, then no line has a URL.
+- Given --audio and --clear-audio together, then the command is rejected.
+- Given no folder set for the local store, then the store is the audio
+  folder of --content-dir: nothing is copied and every line has its URL.
 """
 
+import hashlib
 import shutil
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -22,10 +36,14 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from rizalai import cli
+from rizalai.audio.casting import cast_lines, content_lines, load_casting
+from rizalai.audio.engines import voice_engines
+from rizalai.audio.render import key_for
 from rizalai.config import get_settings
-from rizalai.content.loader import exercise_id, lesson_id
+from rizalai.content.loader import exercise_id, lesson_id, load_content
 from rizalai.content.seed import seed_content
-from rizalai.db.models import Exercise, Lesson
+from rizalai.corpus.ingest import RAW_FILES
+from rizalai.db.models import Exercise, Lesson, SourcePassage
 from rizalai.db.session import dispose_engine
 
 pytestmark = pytest.mark.anyio
@@ -130,3 +148,154 @@ async def test_seed_refuses_to_silence_a_reworded_line_and_commits_nothing(
     async with engine.connect() as conn:
         vignette = await conn.scalar(select(Lesson.vignette).where(Lesson.id == lesson_id(SLUG)))
     assert vignette[0]["tl"] == "May hapunan sa bahay ni Kapitan Tiago."
+
+
+# bootstrap
+
+
+@pytest.fixture
+def raw_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The small Gutenberg fixtures under the names of the committed texts,
+    with their digests pinned in place of the real ones."""
+    folder = tmp_path / "raw"
+    folder.mkdir()
+    digests = {}
+    for key, name in RAW_FILES.items():
+        data = (FIXTURES / "gutenberg" / f"{key}.txt").read_bytes()
+        (folder / name).write_bytes(data)
+        digests[key] = hashlib.sha256(data).hexdigest()
+    monkeypatch.setattr(cli, "RAW_SHA256", digests)
+    return folder
+
+
+@pytest.fixture
+def store_dir(content: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A local store that is not the clips folder. It is not made here."""
+    folder = tmp_path / "store"
+    monkeypatch.setenv("AUDIO_LOCAL_DIR", str(folder))
+    get_settings.cache_clear()
+    return folder
+
+
+def render_clips(content_dir: Path) -> dict[str, str]:
+    """Render the fixture cast into the content's audio folder, as committed
+    clips would be, and give the key of each line."""
+    assert cli.main(["render-audio", "--content-dir", str(content_dir)]) == 0
+    casting = load_casting(content_dir)
+    engines = voice_engines(casting, content_dir)
+    cast = cast_lines(content_lines(load_content(content_dir)), casting)
+    return {c.line.ref: key_for(engines[c.voice], c.line.text, c.take) for c in cast}
+
+
+async def passages(engine: AsyncEngine) -> int:
+    async with engine.connect() as conn:
+        return len((await conn.scalars(select(SourcePassage.id))).all())
+
+
+def clips_in(folder: Path) -> dict[str, bytes] | None:
+    """The clips a folder holds, or None when the folder was never made."""
+    return {path.name: path.read_bytes() for path in folder.iterdir()} if folder.exists() else None
+
+
+def bootstrap_args(content_dir: Path, raw: Path, *flags: str) -> list[str]:
+    return ["bootstrap", "--content-dir", str(content_dir), "--raw-dir", str(raw), *flags]
+
+
+async def test_bootstrap_audio_dry_run_leaves_the_store_and_the_database_untouched(
+    engine: AsyncEngine, content: Path, raw_dir: Path, store_dir: Path, capsys: pytest.CaptureFixture[str]
+):
+    render_clips(content)
+    capsys.readouterr()
+
+    assert await run(*bootstrap_args(content, raw_dir, "--audio", "--dry-run")) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "dry run: nothing written" in lines
+    assert "audio: 5 of 5 lines would have a clip (5 set, 0 kept, 0 dropped)" in lines
+    assert "clips: 4 would be copied to the audio store" in lines
+    assert lines[-1] == "bootstrap ok"
+    assert clips_in(store_dir) is None
+    assert await audio_urls(engine) == {} and await passages(engine) == 0
+
+
+async def test_bootstrap_audio_copies_the_clips_and_sets_every_url(
+    engine: AsyncEngine, content: Path, raw_dir: Path, store_dir: Path, capsys: pytest.CaptureFixture[str]
+):
+    keys = render_clips(content)
+    capsys.readouterr()
+
+    assert await run(*bootstrap_args(content, raw_dir, "--audio")) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "audio: 5 of 5 lines have a clip (5 set, 0 kept, 0 dropped)" in lines
+    assert "clips: 4 copied to the audio store" in lines
+    assert lines[-1] == "bootstrap ok"
+    assert await audio_urls(engine) == {ref: f"{BASE}/{keys[ref]}" for ref in REFS}
+    copied = clips_in(store_dir)
+    assert copied is not None and len(copied) == 4
+    assert copied == clips_in(content / "audio")
+
+
+async def test_a_refused_bootstrap_audio_leaves_the_store_and_the_database_untouched(
+    engine: AsyncEngine, content: Path, raw_dir: Path, store_dir: Path, capsys: pytest.CaptureFixture[str]
+):
+    render_clips(content)
+    capsys.readouterr()
+    shutil.rmtree(raw_dir)  # no corpus text: found only after the audio was planned
+
+    assert await run(*bootstrap_args(content, raw_dir, "--audio")) == 1
+
+    lines = capsys.readouterr().out.splitlines()
+    assert any(line.startswith("problem: noli_tl: missing corpus file") for line in lines)
+    assert lines[-1] == "bootstrap FAILED"
+    assert not any(line.startswith("clips:") for line in lines)
+    assert clips_in(store_dir) is None
+    assert await audio_urls(engine) == {} and await passages(engine) == 0
+
+
+async def test_bootstrap_clear_audio_silences_every_line(
+    engine: AsyncEngine, content: Path, raw_dir: Path, store_dir: Path, capsys: pytest.CaptureFixture[str]
+):
+    render_clips(content)
+    assert await run(*bootstrap_args(content, raw_dir, "--audio")) == 0
+    assert all((await audio_urls(engine)).values())
+    capsys.readouterr()
+
+    assert await run(*bootstrap_args(content, raw_dir, "--clear-audio")) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "audio: 0 of 5 lines have a clip (0 set, 0 kept, 5 dropped)" in lines
+    assert lines[-1] == "bootstrap ok"
+    assert await audio_urls(engine) == dict.fromkeys(REFS)
+    # The clips stay where they are: bootstrap --audio brings the URLs back.
+    assert len(clips_in(store_dir) or {}) == 4
+
+
+async def test_bootstrap_rejects_audio_and_clear_audio_together(
+    engine: AsyncEngine, content: Path, raw_dir: Path, store_dir: Path, capsys: pytest.CaptureFixture[str]
+):
+    render_clips(content)
+
+    with pytest.raises(SystemExit) as caught:
+        cli.main(bootstrap_args(content, raw_dir, "--audio", "--clear-audio"))
+
+    assert caught.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
+    assert clips_in(store_dir) is None
+    assert await audio_urls(engine) == {}
+
+
+async def test_with_no_store_folder_set_bootstrap_audio_serves_the_content_directorys_clips(
+    engine: AsyncEngine, content: Path, raw_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    """Production: AUDIO_LOCAL_DIR unset, the clips in the image. Nothing is
+    copied anywhere, and the settings' own content directory is not asked."""
+    keys = render_clips(content)
+    capsys.readouterr()
+
+    assert await run(*bootstrap_args(content, raw_dir, "--audio")) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "clips: 0 copied to the audio store" in lines
+    assert await audio_urls(engine) == {ref: f"{BASE}/{keys[ref]}" for ref in REFS}
+    assert clips_in(tmp_path / "store") is None

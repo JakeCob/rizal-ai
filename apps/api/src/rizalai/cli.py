@@ -14,6 +14,8 @@ import argparse
 import asyncio
 import logging
 import os
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from rizalai.audio.casting import CastingError, CastLine, cast_lines, content_lines, load_casting
@@ -97,16 +99,16 @@ async def _bootstrap(args: argparse.Namespace, content_dir: Path) -> int:
     from rizalai.db.session import get_engine
     from rizalai.ops.bootstrap import bootstrap, script_head
 
-    # The audio is planned, and the store asked and filled, before the lock is taken.
+    # The audio is planned, and the store asked, before the lock is taken. The
+    # clips are copied by the bootstrap itself, once every check has passed.
     plan: AudioPlan | None = None
-    clips: int | None = None
+    publish: Callable[[], int] | None = None
     if args.audio:
         cast, engines = _cast(content_dir)
         clips_dir = content_dir / "audio"
         store = _store(content_dir)
         plan = plan_audio(cast, engines, clips_dir, store, database_is_local=get_settings().database_is_local)
-        # copy_clips copies nothing, and says 0, when the plan has a problem.
-        clips = len(plan.copy) if args.dry_run else copy_clips(plan, clips_dir, store)
+        publish = partial(copy_clips, plan, clips_dir, store)
 
     sources = {key: raw_path(key, args.raw_dir) for key in EDITIONS}
     embed, dry_run, allow_loss = args.embed, args.dry_run, args.allow_learner_data_loss
@@ -123,11 +125,11 @@ async def _bootstrap(args: argparse.Namespace, content_dir: Path) -> int:
             dry_run=dry_run,
             allow_learner_data_loss=allow_loss,
             audio=plan,
+            publish_clips=publish,
             clear_audio=args.clear_audio,
             allow_audio_loss=args.allow_audio_loss,
         )
     await dispose_engine()
-    report.clips = clips
     report.commit = os.environ.get("RAILWAY_GIT_COMMIT_SHA") or None
     print(report.summary())
     return 0 if report.ok else 1

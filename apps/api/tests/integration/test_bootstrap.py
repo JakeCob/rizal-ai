@@ -42,6 +42,9 @@ casting, the committed clips and the audio store:
 - Given clear_audio, then no line has a URL and the summary names them all.
 - Given a dry run with a plan, then it reports what it would set and copy,
   and writes nothing.
+- Given a way to copy the clips, then bootstrap calls it once every check
+  has passed and before the seed writes a URL; a run that is refused, at
+  whatever check, never calls it, and neither does a dry run.
 - Given a seed that does not do to the audio what was planned, then it is
   rolled back.
 - The summary says which commit the image was built from when it is known.
@@ -507,11 +510,7 @@ async def test_a_plain_bootstrap_refuses_to_silence_a_line_whose_id_was_renamed(
     plan, _, _ = _audio_plan(tmp_path)
     await _run(db, audio=plan)
     published = await _snapshot(db)
-    work = _copy_content(tmp_path)
-    lesson_file = work / "units" / "01-test-unit" / "01-scaffold-placeholder.yaml"
-    data = yaml.safe_load(lesson_file.read_text(encoding="utf-8"))
-    data["vignette"][0]["line_id"] = "b1a"
-    lesson_file.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    work = _renamed_b1(tmp_path)
 
     refused = await _run(db, content_dir=work)
 
@@ -597,7 +596,6 @@ async def test_a_dry_run_with_audio_says_what_it_would_do_and_writes_nothing(db,
     plan, _, store = _audio_plan(tmp_path)
 
     result = await _run(db, audio=plan, dry_run=True)
-    result.clips = len(plan.copy)  # the command copies nothing on a dry run, and says how many it would
 
     assert result.ok, result.problems
     assert await _snapshot(db) == before
@@ -639,17 +637,85 @@ async def test_a_dry_run_of_clear_audio_names_the_lines_it_would_silence(db, tmp
 
 async def test_the_summary_says_how_many_clips_were_copied_and_from_which_commit(db, tmp_path):
     plan, clips, store = _audio_plan(tmp_path)
-    copied = copy_clips(plan, clips, store)  # the command copies first, then seeds
 
-    result = await _run(db, audio=plan)
-    plain = result.summary().splitlines()
-    result.clips = copied
+    plain = (await _run(db, audio=plan)).summary().splitlines()
+    result = await _run(db, audio=plan, publish_clips=lambda: copy_clips(plan, clips, store))
     result.commit = "0eac31c5d2f1"
 
     assert not any(line.startswith(("clips:", "image commit:")) for line in plain)
+    assert result.clips == 4
     lines = result.summary().splitlines()
     assert "clips: 4 copied to the audio store" in lines
     assert "image commit: 0eac31c5d2f1" in lines
+
+
+async def test_the_clips_are_copied_after_the_checks_and_before_the_seed(db, tmp_path, monkeypatch):
+    plan, clips, store = _audio_plan(tmp_path)
+    real_seed = ops.seed_content
+    held_at_seed: list[bool] = []
+
+    async def watching_seed(session, content_dir, audio=None, **kwargs):
+        held_at_seed.extend(store.exists(key) for key in plan.copy)
+        return await real_seed(session, content_dir, audio, **kwargs)
+
+    monkeypatch.setattr(ops, "seed_content", watching_seed)
+
+    result = await _run(db, audio=plan, publish_clips=lambda: copy_clips(plan, clips, store))
+
+    assert result.ok, result.problems
+    # A URL is never written for a clip the store does not hold yet.
+    assert held_at_seed == [True] * 4
+
+
+def _renamed_b1(tmp_path: Path) -> Path:
+    work = _copy_content(tmp_path)
+    lesson_file = work / "units" / "01-test-unit" / "01-scaffold-placeholder.yaml"
+    data = yaml.safe_load(lesson_file.read_text(encoding="utf-8"))
+    data["vignette"][0]["line_id"] = "b1a"
+    lesson_file.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    return work
+
+
+@pytest.mark.parametrize("refusal", ["missing corpus file", "digest", "audio loss"])
+async def test_a_refused_bootstrap_copies_no_clip(db, tmp_path, refusal):
+    plan, clips, store = _audio_plan(tmp_path)
+    calls: list[int] = []
+
+    def publish() -> int:
+        calls.append(1)
+        return copy_clips(plan, clips, store)
+
+    kwargs: dict[str, object] = {"audio": plan}
+    if refusal == "missing corpus file":
+        kwargs["sources"] = {**SOURCES, "noli_tl": tmp_path / "absent.txt"}
+    elif refusal == "digest":
+        kwargs["digests"] = {**DIGESTS, "noli_en": "0" * 64}
+    else:
+        # Published under the old ids, then one is renamed: its URL would be lost.
+        await _run(db, audio=plan)
+        work = _renamed_b1(tmp_path)
+        plan, clips, store = _audio_plan(tmp_path / "second", work)
+        kwargs = {"audio": plan, "content_dir": work}
+
+    refused = await _run(db, publish_clips=publish, **kwargs)
+
+    assert not refused.ok
+    assert calls == [] and refused.clips is None
+    assert not any(line.startswith("clips:") for line in refused.summary().splitlines())
+    # The store was never written to: it has not even made its folder.
+    assert not store.directory.exists()
+
+
+async def test_a_dry_run_copies_no_clip_and_says_how_many_it_would(db, tmp_path):
+    plan, clips, store = _audio_plan(tmp_path)
+    calls: list[int] = []
+
+    result = await _run(db, audio=plan, dry_run=True, publish_clips=lambda: calls.append(1) or 0)
+
+    assert result.ok, result.problems
+    assert calls == [] and result.clips == 4
+    assert "clips: 4 would be copied to the audio store" in result.summary().splitlines()
+    assert not store.directory.exists()
 
 
 async def test_a_seed_that_does_not_do_what_was_planned_is_rolled_back(db, tmp_path, monkeypatch):
