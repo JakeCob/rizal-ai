@@ -22,13 +22,13 @@ rizal-ai/
         srs/                FSRS scheduling over review_queue
         corpus/             source_passages retrieval (metadata, dense, sparse)
         generation/         reflection pipeline, validator, judge, cache
+        audio/              casting, TTS engines, encoder, rendering, publishing,
+                            the audio store, GET /audio/{key} (plan 015)
         providers/          LLMClient, EmbeddingsClient, TTSClient protocols
                             plus one adapter per vendor
       scripts/
         ingest_noli.py      Gutenberg text to source_passages
         seed_content.py     content/ YAML to units/lessons/exercises
-        render_audio.py     vignette lines to the audio store (local or Railway bucket)
-        tts_bakeoff.py      3 lines x 3 engines to samples/
         llm_eval.py         5 passages x N models, blind grading sheet
       alembic/
       tests/
@@ -215,7 +215,7 @@ Mistakes cost nothing (D42). Home shows how many exercises are due and opens the
 8. LLM default is Claude Opus 5 via the Anthropic Python SDK behind an LLMClient protocol. An eval harness compares Claude, SEA-LION v3, and Qwen 3 on 5 Noli passages, graded blind. Provider is a config value.
 9. Embeddings are bge-m3 via a hosted inference API, dense in pgvector and sparse in jsonb, model name stored per row.
 10. Web on Vercel; API, Postgres, and the audio bucket in one Railway project (D33).
-11. TTS is pre-rendered at seed time into a Railway bucket keyed by content hash, served by the API at /audio/{key}. A bake-off script renders 3 lines with MMS-TTS Tagalog, XTTS v2, and Google fil-PH; the engine is chosen by ear on a phone.
+11. Audio is pre-rendered, never made on the request path (plan 015). `content/audio.yaml` names the engine (VoxCPM2, chosen by ear on 2026-12-25), two voices with their reference clips, a voice for each speaker and per-line takes. `rizalai render-audio` renders every vignette line and listen_tap transcript that has no clip yet into `content/audio`, leveled and encoded as MP3 and named by a hash of engine, voice, text and take; it runs on a machine that has the model and touches no store and no database. The clips are committed after the owner has heard them and ship in the API image. `rizalai bootstrap --audio` checks that every clip is there, copies any the configured store lacks (the local folder by default, or an S3 bucket) and writes the URLs into the lessons; a plain bootstrap keeps them and refuses to drop one. The API serves a clip at /audio/{key}, cached for a year. `rizalai tts-bakeoff` renders sample lines with every available voice, for choosing by ear. Serving from the image instead of the Railway bucket is D44, proposed.
 12. Exercise types at MVP: sentence_assembly, translate_line, listen_tap, comprehension_mc. word_picture deferred until there is an illustration pipeline.
 13. Thin client: browser calls FastAPI with the session token, whole lesson fetched at start, TanStack Query.
 14. Server-authoritative progress: per-attempt events, transactional completion, local grading re-checked on the server.
@@ -245,6 +245,6 @@ Build order, fixed: this doc, then scaffold (API health and /lessons/{id} mock, 
 ## 7. Open items
 
 - Licensing check for Fili and the essay and letter translations before any ingest beyond Noli.
-- TTS engine, pending the bake-off.
+- Whether production serves audio from the image or from the bucket (D44, proposed in plan 015).
 - LLM provider, pending the eval harness.
 - Judge score threshold, to be set after the first 10 generations are reviewed by hand.
