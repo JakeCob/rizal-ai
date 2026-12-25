@@ -34,6 +34,9 @@ apps/api/data/raw/*
 samples/
 *.mp3
 *.wav
+# The approved clips and the two reference voices are content (plan 015).
+!content/audio/*.mp3
+!content/voices/*.wav
 
 # OS and editors
 .DS_Store
