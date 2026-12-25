@@ -25,9 +25,9 @@ Found by reading the code on 2026-12-25:
 
 ### Behaviors
 
-Audio (Task B):
-- Given the bake-off, when it runs, then it renders the same lines in every available voice, including at least one male and one female Google voice, into files named by voice.
-- Given the chosen voice, when audio is rendered, then all 56 vignette lines and 14 listen_tap transcripts have a URL that returns 200 in production.
+Audio (Task B). The owner chose VoxCPM2 by ear on 2026-12-25, so task B grew into its own plan, docs/plans/015-audio.md, which holds the full list of behaviors. The ones first written here:
+- Given the bake-off, when it runs, then it renders the same lines in every available voice into files named by voice. (The Google voices were dropped: a free voice passed, and there are no credentials to test with.)
+- Given the chosen voices, when audio is rendered, then all 56 vignette lines and 14 listen_tap transcripts have a URL that returns 200 in production.
 - Given a line is playing, when the learner taps another, then the first stops before the second starts.
 - Given playback fails, when the learner taps play, then nothing throws and the button can be tapped again.
 
@@ -57,9 +57,9 @@ Language (Task F):
 | Task | What | Issue | Target | Waits for |
 |---|---|---|---|---|
 | A | Fix automatic Vercel deploys, or confirm the CLI route works | new | Dec 26 | owner: deploy log or token |
-| B1 | Voices for the bake-off | #1 | Dec 26 | owner: Google credentials |
-| B2 | Owner picks by ear, D44 records it | #1 | Dec 26 | B1 |
-| B3 | Render, one shared player, non-blocking route | #2 | Dec 27 | B2, owner: bucket keys |
+| B1 | Voices for the bake-off (done by hand on Dec 25: VoxCPM2, six clips, a listening page) | #1 | Dec 25 | none |
+| B2 | Owner picks by ear, D44 records it (done Dec 25: VoxCPM2, male take 2, female take 2) | #1 | Dec 25 | B1 |
+| B3 | Plan 015: engine, casting, 70 clips, publishing, one shared player, a route with ranges, the AI audio note | #2 | Dec 27 | B2, owner: listens to 70 clips |
 | C | Skip silent listening exercises | #2 | Dec 27 | none |
 | D | Remove hearts, add the review entry | #4 | Dec 27 | none |
 | E | Contents page, flat buttons, end state, feedback link | new | Dec 28 | D |
@@ -77,7 +77,7 @@ A, B1, C and D can start at once. E and F touch the same files, so they run in s
 
 | Worker | Files |
 |---|---|
-| builder (B) | apps/api/src/rizalai/audio/engines.py, audio/render.py, audio/routes.py, cli.py, tests/unit/test_tts.py, tests/integration/test_audio_route.py; apps/web/lib/audio/player.ts (new) and test, components/runner/VignettePlayer.tsx, components/runner/ExerciseView.tsx |
+| builders (B) | see plan 015, which splits task B into five builders with their own file lists |
 | builder (C) | apps/web/lib/runner/reducer.ts and test; apps/api/src/rizalai/progress/router.py, progress/review.py, tests/integration/test_progress.py, test_review.py |
 | builder (D) | apps/web/lib/runner/reducer.ts, components/runner/Runner.tsx, app/page.tsx, app/practice/page.tsx, app/lesson/[id]/page.tsx, components/tree/ProgressPanel.tsx and tests; apps/api/src/rizalai/progress/router.py, review.py, rules.py and tests |
 | builder (E) | apps/web/components/tree/ (Contents.tsx and ChapterRow.tsx replace SkillTree.tsx and PathNode.tsx), components/ui/print-button.tsx (new), app/page.tsx, lib/tree/summary.ts, e2e specs, layout baselines; apps/api contracts/tree.py for chapter numbers; packages/contracts |
@@ -92,7 +92,7 @@ C and D both edit reducer.ts, progress/router.py and review.py: same builder, C 
 Tech debt closed when done: 6, 14, 21, 26, 27, 28. Tech debt 13 loses its refill half. New debt to record: the hearts columns and API fields stay until a later migration, and the language choice is per device, like the theme (tech debt 32).
 
 Rollback:
-- Audio: re-seed from the YAML as docs/rollback.md describes. Old clips stay in the bucket and harm nothing.
+- Audio: `rizalai bootstrap --clear-audio` turns audio off and `bootstrap --audio` restores it (plan 015 and docs/rollback.md). The clips are files in the repo and harm nothing.
 - Hearts: revert the web and API commits. No migration, so nothing to undo in the database.
 - Screens and language: revert and redeploy. Bump the service worker cache name each way.
 
@@ -102,7 +102,7 @@ Deploy order for D: web first, then API. An old cached page still reads a hearts
 
 Red first, per task:
 
-- **B:** a test that the bake-off returns one file per voice; a route test that a slow store does not delay `/health`; a player test that a second play pauses the first and that a rejected `play()` is swallowed.
+- **B:** see plan 015. First written here: a test that the bake-off returns one file per voice; a route test that a slow store does not delay `/health`; a player test that a second play pauses the first and that a rejected `play()` is swallowed.
 - **C:** a reducer test with a null-audio listen_tap attached to a beat, and one in the tail; an API test that completing without that attempt gives a full score and no review row; a due test that leaves it out.
 - **D:** a reducer test with six wrong answers that still completes; an API test that a wrong attempt leaves hearts at 5; a 409 test for an exercise that is not due; a home test for the review entry.
 - **E:** row tests for the three states and their accessible names; an end-state test with every published lesson done; a test that no `-lip` shadow remains in `apps/web`; a Playwright run on the iPhone project from the contents page through lesson 1.
@@ -110,10 +110,10 @@ Red first, per task:
 
 ### Checklist
 
-- [ ] A. A web deploy reaches production, by GitHub or by CLI; docs/deploy.md says which
-- [ ] B1. Bake-off covers several Filipino voices: builder, reviewer
-- [ ] B2. Owner picks a voice on a phone; license checked; D44 written
-- [ ] B3. 70 clips rendered; shared player; non-blocking route: builder, reviewer, owner listens to every clip
+- [ ] A. A web deploy reaches production, by GitHub or by CLI; docs/deploy.md says which (fixed in pull request #14 and proven on a preview deployment; production follows the merge)
+- [x] B1. Bake-off: two VoxCPM2 voices, three lines, two takes each, rendered by hand on the VPS (the bake-off command follows in plan 015)
+- [x] B2. Owner picked on a phone: VoxCPM2, male take 2 and female take 2; license Apache-2.0; D44 written as proposed
+- [ ] B3. Plan 015 (its own checklist, B0 to B8): 70 clips rendered and heard, published, shared player, route, AI audio note
 - [ ] C. Silent listening exercises skipped on web and API: builder, reviewer
 - [ ] D. Hearts gone, review reachable from home: builder, reviewer
 - [ ] E. Contents page, flat buttons, end state, feedback link: builder, reviewer, tester at three widths
@@ -127,16 +127,16 @@ Red first, per task:
 ### What only the owner can do
 
 1. Read the Vercel deploy log, or give the agent access to it.
-2. Create Google Cloud text-to-speech credentials.
+2. Create Google Cloud text-to-speech credentials. (No longer needed: VoxCPM2 passed.)
 3. Pick the voice by ear, and listen to all 70 clips.
 4. Play the 7 lessons on a phone and read the Tagalog aloud (#3).
-5. Set the bucket and OpenRouter keys. Never paste them into a chat, an issue, or the repo.
+5. Set the OpenRouter key. Never paste a key into a chat, an issue, or the repo. (The bucket keys are not needed for launch: plan 015 serves the clips from the API image.)
 6. Approve the Tagalog interface text.
 7. Find 3 testers now, not on Dec 29.
 
 ## Phase 3 record
 
-Not started.
+Task A (Vercel deploys), 2026-12-25. Cause, read from the build log of a failed deployment (`vercel inspect <deployment id> --logs --scope jacob-matthew-rafals-projects`): `.vercelignore` listed `.git`. Vercel applies that file to deployments from GitHub as well as to CLI uploads, so the clone lost its repository ("Removed 169 ignored files defined in .vercelignore", starting with `/.git/config`). The build-skip command in `apps/web/vercel.json` then ran `git diff`, git printed its usage and exited 129, and Vercel fails a deployment on any exit code other than 0 (skip) or 1 (build). A branch's first push has no previous commit, so the command stops before it reaches git and the build runs: that is why #9 and #10 were green while #8, #11, #12 and #13 were red. Analysis item 1 above blamed a project setting; the cause was in the repo. Red: `apps/web/vercel.test.ts` runs the command against small temporary repositories, and 3 of 7 failed (exit 128 for a previous commit outside Vercel's 10-commit clone, exit 129 with no repository, and `.git` listed in `.vercelignore`). Green: 7 of 7, with 312 Vitest tests, lint and the type check clean. Fix: `.git` leaves `.vercelignore` (the CLI keeps it out of an upload by itself) and the command ends with `|| exit 1`, so a git failure means "build". Proved on Vercel with two pushes to one branch: the first built and deployed a preview, and the second, docs only, was "Canceled by Ignored Build Step" with a green check. Pull request #14, based on main, all six checks green. Not done: the merge. The open pull requests keep a red Vercel check until their branch contains the change.
 
 ## Phase 4: Review
 
