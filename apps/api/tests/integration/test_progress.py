@@ -19,11 +19,18 @@ CONTENT_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "content"
 LESSON = lesson_id("scaffold-placeholder")
 
 
-async def _seeded(db):
+async def _seeded(db, audio: bool = True):
+    """The fixture lesson. Its listen_tap has no audio in the YAML, so it gets
+    a clip here unless a test is about the silent case (plan 014 C)."""
     await seed_content(db, CONTENT_DIR)
     rows = (
         await db.scalars(select(Exercise).where(Exercise.lesson_id == LESSON).order_by(Exercise.order_index))
     ).all()
+    if audio:
+        for row in rows:
+            if row.type == "listen_tap":
+                row.payload = {**row.payload, "audio_url": "https://cdn.test/audio/ex3.mp3"}
+        await db.commit()
     return rows
 
 
@@ -245,3 +252,35 @@ async def test_attempts_are_scoped_to_the_user(client, db):
     assert response.status_code == 409
     count = await db.scalar(select(func.count()).select_from(ExerciseAttempt))
     assert count == 1
+
+
+async def test_completion_leaves_out_a_listen_tap_with_no_audio(client, db):
+    """Plan 014 C: the runner skips an exercise that cannot be heard, so it is
+    not wrong, not in the score, and not scheduled for review."""
+    rows = await _seeded(db, audio=False)
+    uid, token = mint_token()
+    silent = next(row for row in rows if row.type == "listen_tap")
+    for row in rows:
+        if row.id != silent.id:
+            await _post_attempt(client, token, row, correct=True)
+    body = (await _complete(client, token)).json()
+    assert body["xp_earned"] == 50
+    assert len(body["results"]) == 5
+    assert str(silent.id) not in {r["exercise_id"] for r in body["results"]}
+
+    progress = await db.get(UserProgress, (uid, LESSON))
+    assert float(progress.best_score) == 100.0
+    queued = (await db.scalars(select(ReviewQueue.exercise_id).where(ReviewQueue.user_id == uid))).all()
+    assert len(queued) == 5
+    assert silent.id not in queued
+
+
+async def test_tree_reward_counts_only_exercises_that_can_be_played(client, db):
+    await _seeded(db, audio=False)
+    _, token = mint_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    silent = (await client.get("/tree", headers=headers)).json()["units"][0]["lessons"][0]
+    assert silent["xp_reward"] == 50
+    await _seeded(db, audio=True)
+    voiced = (await client.get("/tree", headers=headers)).json()["units"][0]["lessons"][0]
+    assert voiced["xp_reward"] == 60

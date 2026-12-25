@@ -4,7 +4,8 @@ Attempts are fire-and-forget from the client and graded here from the
 stored answer key. Completion re-grades the latest attempt per exercise made
 since the previous completion, awards XP, updates streak and hearts, upserts
 progress, and schedules every exercise in the review queue, all in one
-transaction.
+transaction. A listen_tap with no audio is left out of all of it, because
+the runner never showed it (plan 014 C).
 """
 
 import uuid
@@ -20,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rizalai.auth.deps import CurrentUser
 from rizalai.db.models import Exercise, ExerciseAttempt, UserProgress
 from rizalai.db.session import get_session
-from rizalai.lessons.service import get_published_exercise, get_published_lesson
+from rizalai.lessons.service import get_published_exercise, get_published_lesson, is_playable
 from rizalai.progress.rules import apply_regen, grade_response, local_today, next_streak, spend_heart
 from rizalai.srs.scheduler import record_review
 
@@ -98,11 +99,10 @@ async def _latest_attempts_since(
 @router.post("/lessons/{lesson_id}/complete", response_model=CompleteOut)
 async def complete_lesson(lesson_id: uuid.UUID, user: CurrentUser, session: Session) -> CompleteOut:
     lesson = await get_published_lesson(session, lesson_id)
-    exercises = (
-        await session.scalars(
-            select(Exercise).where(Exercise.lesson_id == lesson_id).order_by(Exercise.order_index)
-        )
-    ).all()
+    rows = await session.scalars(
+        select(Exercise).where(Exercise.lesson_id == lesson_id).order_by(Exercise.order_index)
+    )
+    exercises = [row for row in rows if is_playable(row)]
     progress = await session.get(UserProgress, (user.id, lesson_id))
     since = progress.completed_at if progress else None
     latest = await _latest_attempts_since(session, user.id, lesson_id, since)

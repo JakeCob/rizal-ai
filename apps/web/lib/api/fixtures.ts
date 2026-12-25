@@ -8,6 +8,9 @@ import type { LessonOut, Tree, UserOut } from "@/lib/types.generated";
 export const UNIT_ID = "7d8e1f2a-3b4c-5d6e-8f90-1a2b3c4d5e6f";
 export const LESSON_ID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
+/** A valid, empty clip: the mock listen_tap needs audio or the runner skips it (plan 014 C). */
+export const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
 export const MOCK_TREE: Tree = {
   units: [
     {
@@ -140,7 +143,7 @@ export const MOCK_LESSON: LessonOut = {
         type: "listen_tap",
         key: "ex3",
         xp: 10,
-        audio_url: null,
+        audio_url: SILENT_WAV,
         transcript_tl: "Siya si Crisostomo Ibarra.",
         answer_tokens: ["Siya", "si", "Crisostomo", "Ibarra"],
         accepted_orders: [],
