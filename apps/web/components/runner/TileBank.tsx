@@ -37,7 +37,7 @@ export function TileBank({
         {bank.map((word, i) => {
           const used = picked.includes(i);
           return used ? (
-            <span key={i} aria-hidden className="h-11 rounded-xl border-2 border-transparent bg-muted px-3 opacity-40 md:h-12 md:px-4 lg:text-lg">
+            <span key={i} aria-hidden className="h-11 rounded-[2px] border border-transparent bg-muted px-3 opacity-40 md:h-12 md:px-4 lg:text-lg">
               <span className="invisible">{word}</span>
             </span>
           ) : (
@@ -59,9 +59,8 @@ function Tile({ label, onClick, disabled }: { label: string; onClick: () => void
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "h-11 rounded-xl border-2 border-border bg-card px-3 text-base font-semibold md:h-12 md:px-4 lg:text-lg",
-        "shadow-[0_3px_0_0_var(--border)] active:translate-y-[3px] active:shadow-none",
-        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50",
+        "h-11 rounded-[2px] border border-foreground bg-card px-3 text-base font-semibold md:h-12 md:px-4 lg:text-lg",
+        "active:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         disabled && "opacity-70",
       )}
     >

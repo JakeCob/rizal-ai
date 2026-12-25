@@ -16,6 +16,12 @@ class TreeLesson(BaseModel):
     status: LessonStatus
     xp_reward: int
     estimated_minutes: int
+    # The Noli chapters its pinned passages come from, for the contents page
+    # (plan 014 E).
+    chapters: list[int] = []
+    # False for a stub that is not written yet: "locked" alone cannot tell it
+    # from a chapter that opens once the one before it is read.
+    published: bool = True
 
 
 class TreeUnit(BaseModel):

@@ -66,8 +66,7 @@ async function startLesson(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
 }
 
@@ -88,8 +87,7 @@ test("the tree and a lesson sit in the card at 768 (below xl)", async ({ page })
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   await expectCard(page);
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
   await expectCard(page);
 });
@@ -177,7 +175,7 @@ test("a lesson, its end screens and practice at 768x1024 keep the phone type ins
   await expectNoHorizontalOverflow(page);
 
   // Review opens from home once something is due.
-  await page.getByRole("link", { name: "Back to the path" }).click();
+  await page.getByRole("link", { name: "Back to contents" }).click();
   const practice = page.getByRole("link", { name: "Practice now" });
   await expect(practice).toBeVisible();
   await expectNoHorizontalOverflow(page);

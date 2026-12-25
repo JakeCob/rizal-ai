@@ -1,7 +1,7 @@
 /**
  * Behaviors:
- * - a nav landmark named Units with one link per unit, href #unit-{id}
- * - each link shows the unit's done over total and a progress bar
+ * - a nav landmark named Parts with one link per unit, href #unit-{id}
+ * - each link shows the chapters read in the unit and a progress bar
  * - the current unit (the one holding the active lesson, else the first) is
  *   marked with aria-current="true"; the others carry no aria-current
  * - clicking a link scrolls the unit's section into view (smooth unless the
@@ -13,13 +13,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TreeLesson, TreeUnit } from "@/lib/types.generated";
 import { UnitNav } from "./UnitNav";
 
+const CHAPTERS: Record<string, number> = { a: 1, b: 3, c: 10 };
+
 function lesson(id: string, status: TreeLesson["status"]): TreeLesson {
-  return { id, slug: id, title: id, order_index: 0, status, xp_reward: 10, estimated_minutes: 3 };
+  return { id, slug: id, title: id, order_index: 0, status, xp_reward: 10, estimated_minutes: 3, chapters: [CHAPTERS[id]], published: true };
 }
 
 const UNITS: TreeUnit[] = [
   { id: "u1", slug: "u1", title: "Ibarra's return", order_index: 1, lessons: [lesson("a", "done"), lesson("b", "active")] },
-  { id: "u2", slug: "u2", title: "The sermon", order_index: 2, lessons: [lesson("c", "locked")] },
+  { id: "u2", slug: "u2", title: "Noli Me Tangere: The sermon", order_index: 2, lessons: [lesson("c", "locked")] },
 ];
 
 afterEach(() => {
@@ -30,23 +32,30 @@ afterEach(() => {
 describe("UnitNav", () => {
   it("renders one link per unit pointing at its heading", () => {
     render(<UnitNav units={UNITS} />);
-    const nav = screen.getByRole("navigation", { name: "Units" });
+    const nav = screen.getByRole("navigation", { name: "Parts" });
     const links = screen.getAllByRole("link");
     expect(nav).toContainElement(links[0]);
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute("href", "#unit-u1");
     expect(links[1]).toHaveAttribute("href", "#unit-u2");
-    expect(links[0]).toHaveTextContent("Ibarra's return");
+    expect(links[0]).toHaveTextContent("Part oneIbarra's return");
+    expect(links[1]).toHaveTextContent("Part twoThe sermon"); // the book's name is on the page already
   });
 
-  it("shows done over total and a progress bar per unit", () => {
+  it("shows chapters read over total and a progress bar per unit", () => {
     render(<UnitNav units={UNITS} />);
     const links = screen.getAllByRole("link");
-    expect(links[0]).toHaveTextContent("1 of 2 done");
-    expect(links[1]).toHaveTextContent("0 of 1 done");
+    expect(links[0]).toHaveTextContent("1 of 2 chapters read");
+    expect(links[1]).toHaveTextContent("0 of 1 chapters read");
     const bars = screen.getAllByRole("progressbar");
     expect(bars).toHaveLength(2);
     expect(bars[0]).toHaveAttribute("aria-valuenow", "50");
+  });
+
+  it("says a part with nothing written yet is still being written, with no bar", () => {
+    render(<UnitNav units={[{ ...UNITS[1], lessons: [{ ...lesson("c", "locked"), chapters: [], published: false }] }]} />);
+    expect(screen.getByRole("link")).toHaveTextContent("Still being written");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("scrolls the unit's section into view on click", async () => {

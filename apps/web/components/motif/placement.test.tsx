@@ -1,21 +1,20 @@
 /**
  * Behaviors (plan 013 D, D40): where the symbols sit.
  * - a sampaguita divider under the tree header (below the red stripe, above
- *   the first unit banner)
+ *   the book title)
  * - a divider under the vignette only on its final beat (the story's end),
  *   never mid-story, never in the exercises
  * - the badge leads the first line of a two-line title (top-aligned)
  * - a divider above the passage card on Lesson complete
  * - the barong and baro't saya pair beside "Lesson complete"
- * - every unit banner and every unit nav entry carries its badge before the
- *   title, with the unit's figure
+ * - every parts nav entry carries its badge before the title, with
+ *   the unit's figure
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Runner } from "@/components/runner/Runner";
-import { SkillTree } from "@/components/tree/SkillTree";
 import { UnitNav } from "@/components/tree/UnitNav";
 import { createMockClient, type ApiClient } from "@/lib/api/client";
 import { MOCK_LESSON, MOCK_TREE, MOCK_USER } from "@/lib/api/fixtures";
@@ -34,10 +33,10 @@ const dividers = (root: ParentNode) => root.querySelectorAll('[data-motif="divid
 const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe("the tree", () => {
-  it("puts a divider under the header, above the first unit banner", async () => {
+  it("puts a divider under the header, above the book title", async () => {
     const { default: TreePage } = await import("@/app/page");
     const { container } = withQuery(<TreePage />);
-    const banner = await screen.findByRole("heading", { level: 2, name: MOCK_TREE.units[0].title });
+    const banner = await screen.findByRole("heading", { level: 2, name: "Noli Me Tangere" });
     const header = container.querySelector("header")!;
     const all = dividers(container);
     expect(all).toHaveLength(1);
@@ -51,22 +50,9 @@ describe("the tree", () => {
   };
   const FIGURE = { 1: "sun", 2: "blossom", 3: "barong", 4: "sun" } as const;
 
-  it("puts each unit's badge before its banner title", () => {
-    render(<SkillTree tree={FOUR} />);
-    for (const n of [1, 2, 3, 4] as const) {
-      const title = screen.getByRole("heading", { level: 2, name: `Unit title ${n}` });
-      const badge = title.closest("header")!.querySelector('[data-motif="unit-badge"]')!;
-      expect(badge).toHaveAttribute("data-unit", String(n));
-      expect(badge).toHaveAttribute("data-figure", FIGURE[n]);
-      expect(follows(badge, title)).toBe(true);
-      expect(badge.parentElement).toHaveClass("items-start");
-      expect(badge).toHaveClass("mt-1");
-    }
-  });
-
   it("puts each unit's badge before its nav title", () => {
     render(<UnitNav units={FOUR.units} />);
-    const nav = screen.getByRole("navigation", { name: "Units" });
+    const nav = screen.getByRole("navigation", { name: "Parts" });
     for (const n of [1, 2, 3, 4] as const) {
       const title = within(nav).getByText(`Unit title ${n}`);
       const badge = title.closest("a")!.querySelector('[data-motif="unit-badge"]')!;

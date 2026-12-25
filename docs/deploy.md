@@ -68,7 +68,7 @@ Project rizal-ai (prj_8w7SXOY7QyyulSG2yo25RxvLkf2h) in the owner's personal scop
 
 1. Import JakeCob/rizal-ai as a Hobby project. Root directory `apps/web`, framework Next.js, install `npx -y pnpm@9.15.9 install --frozen-lockfile`, build `npx -y pnpm@9.15.9 build`, Node 22.x. Keep "Include files outside the Root Directory in the Build Step" on (a test imports packages/contracts). apps/web/package.json pins pnpm 9 through packageManager; set ENABLE_EXPERIMENTAL_COREPACK=1 so Vercel honours it. apps/web/vercel.json skips builds for pushes that touch neither apps/web nor packages/contracts.
 2. Production environment variables: `NEXT_PUBLIC_API_URL=https://rizal-ai.up.railway.app` (https, no trailing slash); leave NEXT_PUBLIC_API_MODE unset.
-3. Preview environment variables: `NEXT_PUBLIC_API_MODE=mock` (previews play the fixture lesson and never touch the production database). NEXT_PUBLIC_API_URL may be omitted.
+3. Preview environment variables: `NEXT_PUBLIC_API_MODE=mock` (previews play the fixture lesson and never touch the production database). NEXT_PUBLIC_API_URL may be omitted. In production, optionally NEXT_PUBLIC_FEEDBACK_URL: where "Send feedback" goes, a new GitHub issue when unset.
 4. Note the production domain Vercel assigns as `rizal-ai.vercel.app` and give it to the agent for CORS_ORIGINS. NEXT_PUBLIC values are inlined at build time: changing either needs a redeploy without the build cache.
 5. Open `https://rizal-ai.vercel.app` on the phone, start a lesson, and play it through. The service worker registers for the first time on this deploy (D25); a stale shell is fixed by the next deploy because the cache is network-first.
 

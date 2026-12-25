@@ -1,8 +1,8 @@
 /**
  * The first deliverable, made executable: on a phone viewport, open the
- * path, start the unlocked lesson, play the vignette and every exercise,
+ * contents page, start the current lesson, play the vignette and every exercise,
  * reach the completion screen with the XP total and the "In Rizal's voice"
- * card, and see the XP and streak on the path afterwards. Runs against the
+ * card, and see the chapter read and the streak on home afterwards. Runs against the
  * mock API (NEXT_PUBLIC_API_MODE=mock set by playwright.config.ts).
  *
  * Also asserts the two non-functional requirements the app can already
@@ -26,11 +26,12 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
-  // Tree: active node opens a popover with Start; locked nodes are disabled.
-  await expect(page.getByRole("button", { name: /Chapter 2.*locked/ })).toBeDisabled();
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("60 XP");
-  await page.getByRole("link", { name: "Start" }).click();
+  // Contents: the current row opens its lesson; stubs are not rows.
+  await expect(page.getByRole("main").getByText("0 of 1 chapters read")).toBeVisible();
+  await expect(page.getByText("More is being written")).toBeVisible();
+  await expect(page.getByText(/Chapter 2/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Start reading" })).toBeInViewport();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
 
   // Vignette, line by line, with a gloss on a vocabulary word.
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
@@ -83,11 +84,17 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   await page.getByRole("button", { name: /Spanish/ }).click();
   await expect(page.getByText(/daba una cena\.$/)).toBeVisible();
 
-  // Back on the path the lesson is done and the header shows the XP and streak.
-  await page.getByRole("link", { name: "Back to the path" }).click();
-  await expect(page.getByLabel("Total XP")).toHaveText(/60/);
+  // A feedback link sits at the end of a lesson and on home.
+  await expect(page.getByRole("link", { name: /Send feedback/ })).toBeVisible();
+
+  // Back on home the chapter is read, the header shows the streak, and the end note shows.
+  await page.getByRole("link", { name: "Back to contents" }).click();
+  await expect(page.getByRole("main").getByText("1 of 1 chapters read")).toBeVisible();
+  await expect(page.getByText("You have read every chapter so far.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Send feedback/ })).toBeVisible();
+  await expect(page.getByLabel("Total XP")).toHaveCount(0);
   await expect(page.getByLabel("Streak")).toHaveText(/1/);
-  await expect(page.getByRole("button", { name: /Placeholder: the dinner.*done/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*read$/ })).toBeVisible();
 
   // Review opens from home, takes an answer, and has one fewer waiting afterwards.
   await expect(page.getByText("6 exercises are ready to review.")).toBeVisible();

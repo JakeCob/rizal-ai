@@ -8,6 +8,8 @@ import { BarongPair } from "@/components/motif/BarongPair";
 import { Divider } from "@/components/motif/Divider";
 import { Sun } from "@/components/motif/Sun";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { FeedbackLink } from "@/components/FeedbackLink";
+import { PrintButton, printButton } from "@/components/ui/print-button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { getApiClient } from "@/lib/api";
@@ -206,22 +208,9 @@ function BigButton({
   tone?: "primary" | "success" | "danger";
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "h-13 w-full rounded-2xl text-base font-extrabold uppercase tracking-wide transition-transform",
-        "md:w-auto md:min-w-56 md:px-10",
-        "active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none",
-        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50",
-        tone === "primary" && "bg-primary text-primary-foreground shadow-[0_4px_0_0_var(--primary-lip)]",
-        tone === "success" && "bg-success text-on-success shadow-[0_4px_0_0_var(--success-lip)]",
-        tone === "danger" && "bg-danger text-on-danger shadow-[0_4px_0_0_var(--danger-lip)]",
-      )}
-    >
+    <PrintButton tone={tone} onClick={onClick} disabled={disabled} className="w-full md:w-auto md:min-w-56 md:px-10">
       {children}
-    </button>
+    </PrintButton>
   );
 }
 
@@ -290,10 +279,11 @@ function EndScreen({
 
       <Link
         href="/"
-        className="flex h-13 w-full items-center justify-center rounded-2xl bg-primary text-base font-extrabold uppercase tracking-wide text-primary-foreground shadow-[0_4px_0_0_var(--primary-lip)] active:translate-y-1 active:shadow-none md:mx-auto md:w-80"
+        className={printButton({ className: "w-full md:mx-auto md:w-80" })}
       >
-        Back to the path
+        Back to contents
       </Link>
+      <FeedbackLink className="-mt-3" />
     </div>
   );
 }

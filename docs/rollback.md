@@ -49,3 +49,6 @@ Reflection cache rows are keyed by lesson version, prompt version, and model. Bu
 
 Revert the plan 013 web commits and redeploy from the CLI. The service worker cache name goes back with the revert and the network-first shell picks the old assets on the next load; the stored `rizalai.theme` key is ignored by the old code, so no learner data or storage needs clearing. No API or database change.
 
+### Plan 014 E (contents page, flat buttons)
+
+Revert the web commit, bump the service worker cache name, and redeploy from the CLI. The API's two new fields on GET /tree (chapters, published) can stay: the old web app ignores them. The new web app also runs against an older API, without chapter numbers and with unwritten lessons listed as locked. No database change.
