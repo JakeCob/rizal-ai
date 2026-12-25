@@ -19,9 +19,9 @@ with the small Gutenberg fixtures and the fixture content:
 - Given --dry-run, then it prints the plan and writes nothing.
 - Given an edition already present, when --embed is passed, then it still
   embeds the missing vectors.
-- Given audio URLs in the database, when bootstrap seeds without an engine,
-  then vignette and listen_tap URLs are kept; render-audio overwrites them;
-  a changed line drops its URL.
+- Given audio URLs in the database, when bootstrap seeds without an audio
+  source, then vignette and listen_tap URLs are kept; a seed with a source
+  overwrites them; a changed line drops its URL.
 - Given the database counts disagree with the content after seeding, then
   it fails.
 - Given another run holding the advisory lock, then bootstrap waits for it.
@@ -39,10 +39,7 @@ import pytest
 import yaml
 from sqlalchemy import func, select, text
 
-from rizalai.audio.engines import FakeTTS
-from rizalai.audio.render import render_lines
-from rizalai.audio.store import LocalAudioStore
-from rizalai.content.loader import exercise_id, lesson_id, load_content, unit_id
+from rizalai.content.loader import exercise_id, lesson_id, unit_id
 from rizalai.content.seed import SeedReport, seed_content
 from rizalai.corpus.embeddings import FakeEmbedder
 from rizalai.db.models import (
@@ -262,13 +259,14 @@ async def test_audio_urls_are_kept_overwritten_and_dropped(db, tmp_path):
     assert lesson.vignette[0]["audio_url"] == "https://cdn.test/audio/b1.mp3"
     assert listen.payload["audio_url"] == "https://cdn.test/audio/ex3.mp3"
 
-    store = LocalAudioStore(tmp_path / "audio", base_url="https://cdn.render/audio")
-    engine = FakeTTS()
-    placeholder = load_content(CONTENT_DIR)[0].lessons[0]
-    render_lines([placeholder.vignette[0].tl], engine, store)
-    await seed_content(db, CONTENT_DIR, audio=(store, engine))  # what render-audio does
+    def rendered(slug: str, ref: str, text: str) -> str | None:
+        return "https://cdn.render/audio/b1.mp3" if (slug, ref) == ("scaffold-placeholder", "b1") else None
+
+    await seed_content(db, CONTENT_DIR, audio=rendered)
     await db.refresh(lesson)
-    assert lesson.vignette[0]["audio_url"].startswith("https://cdn.render/audio/")
+    await db.refresh(listen)
+    assert lesson.vignette[0]["audio_url"] == "https://cdn.render/audio/b1.mp3"
+    assert listen.payload["audio_url"] == "https://cdn.test/audio/ex3.mp3"  # the source has none: kept
 
     work = _copy_content(tmp_path)
     lesson_file = work / "units" / "01-test-unit" / "01-scaffold-placeholder.yaml"

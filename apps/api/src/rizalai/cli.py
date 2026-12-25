@@ -14,7 +14,7 @@ import logging
 from pathlib import Path
 
 from rizalai.audio.engines import available_engines, engine_by_name
-from rizalai.audio.render import bakeoff, render_lines
+from rizalai.audio.render import bakeoff, key_for, render_lines
 from rizalai.audio.routes import get_audio_store
 from rizalai.audio.store import AudioStore
 from rizalai.config import get_settings
@@ -117,8 +117,13 @@ async def _render_audio(engine_name: str, content_dir: Path) -> None:
     store = _store()
     report = render_lines(_content_lines(content_dir), engine, store)
     print(f"{engine.name}: rendered {report.rendered}, skipped {report.skipped}")
+
+    def rendered(lesson: str, ref: str, text: str) -> str | None:
+        key = key_for(engine, text)
+        return store.url(key) if store.exists(key) else None
+
     async with get_session_factory()() as session:
-        seeded = await seed_content(session, content_dir, audio=(store, engine))
+        seeded = await seed_content(session, content_dir, audio=rendered)
     await dispose_engine()
     print(f"re-seeded {seeded.lessons} lessons with audio urls")
 
