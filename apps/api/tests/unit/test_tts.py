@@ -258,12 +258,27 @@ def test_sound_too_faint_to_hear_after_the_stop_does_not_hide_it():
 
 def test_a_clip_shorter_than_the_window_is_judged_on_all_it_has():
     assert is_cut_off((tone(0.005) + zeros(0.1)).tobytes(), RATE) is True
+    assert is_cut_off(tone(0.005).tobytes(), RATE) is True
 
 
-def test_the_window_ends_with_the_last_sample_that_sounds():
-    # At 100 samples a second the window is one sample: the loud one, not the faint ones before it.
-    samples = array.array("f", [0.01, 0.01, 0.01, 0.3, 0.0, 0.0])
-    assert is_cut_off(samples.tobytes(), 100) is True
+def test_faint_noise_after_the_stop_does_not_hide_it():
+    # The first take of noli-the-town b7 lost its last vowel and went on as
+    # room noise, far too faint to be speech but not silence.
+    noise = array.array("f", [0.0008, -0.0008] * (RATE // 20))
+    assert is_cut_off((tone(1.0) + zeros(0.06) + noise).tobytes(), RATE) is True
+    assert is_cut_off((FADES_OUT + noise).tobytes(), RATE) is False
+
+
+def test_the_stop_is_found_wherever_it_falls_between_two_windows():
+    # The level is followed millisecond by millisecond, so no stop hides in a window.
+    for extra in (0.0003, 0.0037, 0.0071, 0.0099):
+        assert is_cut_off((tone(1.0 + extra) + zeros(0.1)).tobytes(), RATE) is True
+
+
+def test_a_word_that_ends_on_a_soft_sound_is_not_cut_off():
+    # A fifth of the level for 30 ms, as a closing consonant would be, then nothing.
+    soft = array.array("f", (sample / 5 for sample in tone(0.03)))
+    assert is_cut_off((tone(1.0) + soft + zeros(0.1)).tobytes(), RATE) is False
 
 
 def test_the_window_is_10_ms_at_the_clips_own_rate():

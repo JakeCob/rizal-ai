@@ -16,6 +16,7 @@ import functools
 import hashlib
 import importlib.util
 import io
+import itertools
 import json
 import logging
 import math
@@ -36,10 +37,12 @@ log = logging.getLogger(__name__)
 VOXCPM_REPO = "openbmb/VoxCPM2"
 VOXCPM_REVISION = "7936080b41163874f38610f46f438e2c0757f9fd"
 
-# A sample under this is silence when the end of the speech is looked for.
-QUIET = 0.0001
-# The last 10 ms of sound, in dB against the whole clip: above this, the clip was cut.
-CUT_OFF_DB = -10.0
+# The cut-off check follows the level of the last 10 ms, in dB against the level
+# of the whole clip. The speech has ended once that level is under this.
+SPEECH_ENDS_DB = -20.0
+# A clip that still reached this level in the CUT_OFF_MS before its speech ended was cut.
+CUT_OFF_DB = -4.0
+CUT_OFF_MS = 12
 
 
 class TextRefusedError(TTSError):
@@ -120,22 +123,46 @@ def pcm_bytes(wav: object) -> bytes:
     return view.tobytes()
 
 
-def _rms(samples: array.array[float]) -> float:
-    return math.sqrt(math.fsum(sample * sample for sample in samples) / len(samples))
+def _power(db: float) -> float:
+    return float(10 ** (db / 10))
 
 
 def is_cut_off(pcm: bytes, rate: int) -> bool:
-    """True when the clip stops while the voice is still at full level. The
-    model's stop flag sometimes fires in the middle of the last word, and its
-    own retry only catches clips that run too long. A word spoken to its end
-    dies away, so the last 10 ms of sound is far below the level of the whole
-    clip; in a clip that was cut, it is about as loud as the rest."""
+    """True when the clip stops while the voice is still loud. The model's
+    stop flag sometimes fires in the middle of the last word, and its own
+    retry only catches clips that run too long.
+
+    A word spoken to its end dies away over tens of milliseconds. So the level
+    of the last 10 ms is followed millisecond by millisecond: the speech ends
+    where it last falls under SPEECH_ENDS_DB, and the clip was cut when the
+    level was still CUT_OFF_DB or more within the CUT_OFF_MS before that.
+    Whatever comes after the speech (silence, or noise too faint to be speech)
+    does not count.
+
+    Measured on 100 rendered clips (plan 015): the three that lost the end of
+    their last word reach +3.3, +2.2 and -0.1 dB, and the loudest clean ending
+    reaches -6.7. A clip cut during a quiet sound passes, as a word that ends
+    in a stop does, so this is one check of two: the other is comparing a
+    transcript's last word with the line's."""
     samples = array.array("f", pcm)
-    end = next((i for i in range(len(samples) - 1, -1, -1) if abs(samples[i]) > QUIET), None)
-    if end is None:
+    if not samples:
         return False
-    tail = samples[max(0, end + 1 - rate // 100) : end + 1]
-    return 20 * math.log10(_rms(tail) / _rms(samples)) > CUT_OFF_DB
+    step = max(1, rate // 1000)
+    window = min(max(1, rate // 100), len(samples))
+    # Running sums of the squares: the power of any stretch is one subtraction.
+    sums = list(itertools.accumulate((sample * sample for sample in samples), initial=0.0))
+    whole = sums[-1] / len(samples)
+    if whole <= 0.0:
+        return False
+    # The power of the 10 ms that end at each millisecond, against the whole clip's.
+    levels = [
+        (sums[end] - sums[end - window]) / (window * whole) for end in range(window, len(samples) + 1, step)
+    ]
+    speech = [at for at, level in enumerate(levels) if level > _power(SPEECH_ENDS_DB)]
+    if not speech:
+        return False
+    end = speech[-1]
+    return max(levels[max(0, end - CUT_OFF_MS) : end + 1]) >= _power(CUT_OFF_DB)
 
 
 @functools.cache
@@ -220,7 +247,7 @@ class VoxCPMTTS:
         pcm = model.speak(text, self._clip, voxcpm_seed(text, take))
         if is_cut_off(pcm, model.sample_rate):
             raise CutOffError(
-                f"take {take} is cut off at the end (the voice stops at full level): "
+                f"take {take} is cut off at the end (the voice stops while it is still loud): "
                 f"add `take: {take + 1}` for this line under `lines` in content/audio.yaml"
             )
         return self._encode(pcm, model.sample_rate)
