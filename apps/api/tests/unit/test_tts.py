@@ -2,6 +2,8 @@
 
 - the audio key is a content hash of engine, voice, and text, so the same
   line renders once and a changed line renders again
+- another take of a line has another key, and the first take's key is what
+  it was before there were takes
 - the fake engine returns bytes without a network, and its voice and the
   take change the sound
 - the VoxCPM engine loads nothing and reads nothing when it is constructed;
@@ -15,7 +17,7 @@
 - the local store writes, reports existence, and yields a URL
 - rendering a set of lines skips keys the store already has
 - the bake-off renders every line with every available engine into a
-  samples folder, one file per engine per line
+  samples folder, one file per voice per line, named by engine and voice
 """
 
 import array
@@ -124,6 +126,35 @@ def test_audio_key_is_content_hash():
     assert a != audio_key("fake", "default", "Pumasok sa sala si Kapitan Tiago")
     assert a != audio_key("mms", "default", "Pumasok sa sala si Kapitan Tiago.")
     assert a.endswith(".wav") and len(a) == 16 + 4
+
+
+def test_the_first_takes_key_is_what_it_was_before_there_were_takes():
+    # These three were computed with the code as it stood before plan 015.
+    # Clips are cached for a year under their key, so they must never drift.
+    assert audio_key("fake", "default", "Pumasok sa sala si Kapitan Tiago.") == "5b108f6bd1264389.wav"
+    assert audio_key("voxcpm", "babae-a6d68e84", FIRST_LINE, "mp3") == "6d5e8c0343680fb9.mp3"
+    assert key_for(FakeTTS(), "Kumain kayo sa amin bukas.") == "879bd8d985f69fb4.wav"
+
+
+def test_naming_the_first_take_changes_nothing():
+    assert audio_key("fake", "default", "Pumasok sa sala si Kapitan Tiago.", take=1) == "5b108f6bd1264389.wav"
+    assert key_for(FakeTTS(), "Kumain kayo sa amin bukas.", 1) == "879bd8d985f69fb4.wav"
+
+
+def test_another_take_of_a_line_has_another_key():
+    first = audio_key("fake", "default", "Isa.")
+    second = audio_key("fake", "default", "Isa.", take=2)
+    third = audio_key("fake", "default", "Isa.", "mp3", 3)
+    assert len({first[:16], second[:16], third[:16]}) == 3
+    assert second == hashlib.sha256(b"fake|default|Isa.|take=2").hexdigest()[:16] + ".wav"
+    assert third.endswith(".mp3")
+
+
+def test_an_engines_key_has_its_name_voice_and_extension_and_the_take():
+    engine = FakeTTS(voice="lalaki")
+    assert key_for(engine, "Isa.") == audio_key("fake", "lalaki", "Isa.", "wav")
+    assert key_for(engine, "Isa.", 2) == audio_key("fake", "lalaki", "Isa.", "wav", take=2)
+    assert key_for(engine, "Isa.", take=2) != key_for(engine, "Isa.")
 
 
 # The fake engine
@@ -440,12 +471,21 @@ def test_render_lines_skips_existing(tmp_path: Path):
     assert len(list(tmp_path.iterdir())) == 2
 
 
-def test_bakeoff_writes_one_file_per_engine_per_line(tmp_path: Path):
-    engines = [FakeTTS(), FakeTTS(name="fake2")]
+def test_bakeoff_writes_one_file_per_voice_per_line(tmp_path: Path):
+    engines = [FakeTTS(voice="lalaki"), FakeTTS(voice="babae"), FakeTTS(name="fake2")]
     written = bakeoff(["Isa.", "Dalawa."], engines, tmp_path)
-    assert len(written) == 4
+    assert len(written) == 6
     names = sorted(p.name for p in tmp_path.iterdir())
-    assert names == ["fake-01.wav", "fake-02.wav", "fake2-01.wav", "fake2-02.wav"]
+    assert names == [
+        "fake-babae-01.wav",
+        "fake-babae-02.wav",
+        "fake-lalaki-01.wav",
+        "fake-lalaki-02.wav",
+        "fake2-default-01.wav",
+        "fake2-default-02.wav",
+    ]
+    assert sorted(p.name for p in written) == names
+    assert (tmp_path / "fake-lalaki-02.wav").read_bytes() == FakeTTS(voice="lalaki").synthesize("Dalawa.")
     assert (tmp_path / "README.md").exists() is False
 
 
