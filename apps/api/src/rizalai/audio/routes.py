@@ -2,6 +2,7 @@
 No auth, because audio elements cannot send headers. Keys are content
 hashes, so the response is immutable and cached for a year."""
 
+import asyncio
 import re
 from functools import lru_cache
 from typing import Annotated
@@ -40,7 +41,8 @@ def get_audio_store() -> AudioStore:
 async def get_audio(key: str, store: Annotated[AudioStore, Depends(get_audio_store)]) -> Response:
     if not KEY.match(key):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
-    found = store.get(key)
+    # In a thread: a slow store must not stall every other request.
+    found = await asyncio.to_thread(store.get, key)
     if found is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
     data, content_type = found
