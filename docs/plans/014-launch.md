@@ -12,7 +12,7 @@ Not in scope: the reading guide chatbot, margin-note feedback, the gasera streak
 
 Found by reading the code on 2026-12-25:
 
-1. **The Vercel status on the latest main commit is a failure.** GitHub CI is green, so the cause is in the Vercel project or build. Nothing on the web can launch until a deploy succeeds. One suspect is the build-time Google Fonts download (tech debt 36), not confirmed: read the deploy log first.
+1. **Automatic Vercel deploys from GitHub fail.** The checked main pushes from the last rounds all failed, the latest about 4 seconds after it started, which points to a project setting rather than the code. The live site is up because earlier rounds deployed from the CLI (docs/deploy.md section 4). The CLI route still ships the launch, so this is worth fixing but does not block it.
 2. **Skipping a silent listen_tap needs two changes, not one.** The runner can treat the key as already run. But `complete_lesson` loops over every exercise, scores a missing attempt as wrong, and schedules it for review, so the skipped exercise would come back in practice, still silent.
 3. **Removing hearts would hide review.** The only link to `/practice` is on the out-of-hearts screen (Runner.tsx). The home screen needs its own review entry in the same change.
 4. **A mistake already returns in review.** `record_review` schedules every exercise at completion with its result, so no new scheduling is needed.
@@ -56,7 +56,7 @@ Language (Task F):
 
 | Task | What | Issue | Target | Waits for |
 |---|---|---|---|---|
-| A | Get Vercel deploying from main | new | Dec 26 | owner: deploy log |
+| A | Fix automatic Vercel deploys, or confirm the CLI route works | new | Dec 26 | owner: deploy log or token |
 | B1 | Voices for the bake-off | #1 | Dec 26 | owner: Google credentials |
 | B2 | Owner picks by ear, D44 records it | #1 | Dec 26 | B1 |
 | B3 | Render, one shared player, non-blocking route | #2 | Dec 27 | B2, owner: bucket keys |
@@ -110,7 +110,7 @@ Red first, per task:
 
 ### Checklist
 
-- [ ] A. Vercel deploys main; the fix is written into docs/deploy.md
+- [ ] A. A web deploy reaches production, by GitHub or by CLI; docs/deploy.md says which
 - [ ] B1. Bake-off covers several Filipino voices: builder, reviewer
 - [ ] B2. Owner picks a voice on a phone; license checked; D44 written
 - [ ] B3. 70 clips rendered; shared player; non-blocking route: builder, reviewer, owner listens to every clip
