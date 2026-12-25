@@ -399,3 +399,13 @@ Context: the owner wants inspiration from Duolingo, not the same UI and UX. D39 
 Decision: keep the learning ideas and replace the signature screens, following the table in SPEC.md section 4.1. Home becomes a table of contents with a ribbon bookmark. Hearts are removed. Buttons become flat and printed. Chapters read replaces XP on the main screens. Margin-note feedback and the oil lamp streak follow after launch.
 
 Consequences: SkillTree, PathNode, NextLessonCard, ProgressPanel, the button lip and the hearts UI change, and the layout baselines are regenerated. The API stops taking hearts; the columns can stay until a later migration. Tech debt 21 (the refill loophole) goes away with the refill. Needs a plan before any code.
+
+## D43. Interface language picker at launch, Tropikal for titles, reading guide after launch
+
+Status: proposed, 2026-12-25, amends D40
+
+Context: the owner asked for a typeface with a Filipino origin, a language picker at the top, and a chat bubble at the left for a chatbot.
+
+Decision: the interface ships in English and Tagalog with a picker on every screen. Tropikal (Gabriel Reyes) is the title face, pending two checks: that its license allows use in a web app, and that it has the accented letters titles need. It comes in Bold only, so story text stays in Old Standard TT. The chatbot is the first feature after launch, as a reading guide that cites chapters, avoids spoilers, and never speaks as Rizal.
+
+Consequences: interface text moves out of the components into one file per language. Tropikal is self-hosted, since it is not on Google Fonts. The chatbot waits for retrieval, a message limit, and a spending cap.

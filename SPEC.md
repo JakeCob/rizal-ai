@@ -32,6 +32,7 @@ In scope:
 - Lesson structure: 4 to 8 line vignette, then 6 to 12 exercises across four types: sentence_assembly, translate_line, listen_tap, comprehension_mc.
 - Chapters read, daily streak, spaced repetition review queue. XP is recorded but not shown on the main screens.
 - "In Rizal's voice" card: original passage in Spanish, 1909 Tagalog, and English, plus a bilingual generated reflection with cited quotes.
+- A language picker at the top of every screen: the interface in English or Tagalog.
 - Anonymous sessions issued by the API with persistent progress.
 - Corpus: Noli Me Tangere in three languages.
 
@@ -54,6 +55,20 @@ Learning ideas we keep: short lessons, one line at a time, tapping words into or
 
 No mascot, no confetti, no guilt-based reminders. The look follows D40: aged paper, sepia ink, period type, engraved ornaments.
 
+Type: Tropikal, a display face by a Filipino designer drawn from 19th-century Philippine print, for large titles only, once its license covers use in a web app and its accented letters are checked. Until then, titles stay in Old Standard TT. Story text always stays in Old Standard TT, which covers every Tagalog accent in the 1909 edition.
+
+### 4.2 After launch, in order
+
+1. Reading guide chatbot, opened from a speech bubble at the bottom left, beside the main button. The bubble does not appear until the chatbot works.
+2. The "after launch" rows of the identity table above.
+
+Rules for the reading guide:
+- It is a guide, never Rizal. It does not speak as him or put words in his mouth (non-negotiable 1).
+- It answers from retrieved passages and names the chapter behind each answer. With no supporting passage, it says it does not know.
+- It uses only chapters the learner has read, so it does not spoil the story.
+- It answers in the language chosen in the language picker.
+- It needs passage retrieval (tech debt 4 and 8), a limit on messages per learner, and a spending cap before it goes live.
+
 ## 5. Launch definition of done
 
 The first deliverable (one playable lesson, Chapter 1) shipped with version 1.0 of this spec. This section now covers the public launch, targeted for Rizal Day, 2026-12-30.
@@ -65,6 +80,7 @@ The first deliverable (one playable lesson, Chapter 1) shipped with version 1.0 
 - A learner who finishes the last published lesson sees a clear end state, not only a locked chapter.
 - 3 people have finished lesson 1 on their own phones without help.
 - The launch rows of the identity table in section 4.1 are built. If they threaten the date, audio comes first and the date moves before audio is dropped.
+- The language picker works on every screen, and a fluent speaker has approved the Tagalog interface text.
 - A feedback link is reachable from the home screen and the end of a lesson.
 
 ### Measuring success
@@ -80,6 +96,13 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 
 - Given a first-time visitor, when they open the app, then the API issues an anonymous session token, the browser keeps it, and the table of contents renders without a sign-up form.
 - Given a learner with progress, when they reload the page, then chapters read, streak, and lesson completion are unchanged.
+
+### 6.1.1 Interface language
+
+- Given a first-time visitor, when the app opens, then the interface is in English and the picker at the top shows EN.
+- Given any screen, when the learner picks Tagalog, then buttons, labels, and instructions change without a reload and the choice is remembered on that device.
+- Given the Tagalog interface, when a story line shows, then its English translation is hidden, and word glosses stay available on tap.
+- Given an exercise that translates to or from English, when the interface is Tagalog, then its English sentence still shows, since it is the material being practiced.
 
 ### 6.2 Table of contents
 
