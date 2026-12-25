@@ -9,12 +9,13 @@ is a plain 200."""
 import asyncio
 import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 
 from rizalai.audio.store import CONTENT_TYPES, AudioStore, LocalAudioStore, s3_store_from_settings
-from rizalai.config import get_settings
+from rizalai.config import Settings, get_settings
 
 router = APIRouter(tags=["audio"])
 
@@ -26,9 +27,12 @@ KEY = re.compile(r"^[a-f0-9]{16}\.(wav|mp3)$")
 RANGE = re.compile(r"bytes=(?:(\d{1,20})-(\d{0,20})|-(\d{1,20}))", re.ASCII | re.IGNORECASE)
 
 
-@lru_cache
-def _store() -> AudioStore:
-    settings = get_settings()
+def store_for(settings: Settings, content_dir: Path | None = None) -> AudioStore:
+    """The store these settings name. A command that reads its content from
+    a directory of its own passes it: with AUDIO_LOCAL_DIR unset the local
+    store is then that directory's audio folder, so the clips a bootstrap
+    plans from and the clips it serves cannot be two folders. A folder that
+    is set is used as given."""
     if settings.audio_store == "s3":
         return s3_store_from_settings(
             endpoint_url=settings.s3_endpoint_url,
@@ -38,7 +42,15 @@ def _store() -> AudioStore:
             region=settings.s3_region,
             base_url=settings.audio_base_url,
         )
-    return LocalAudioStore(settings.audio_local_dir, settings.audio_base_url)
+    directory = settings.audio_local_dir
+    if content_dir is not None and "audio_local_dir" not in settings.model_fields_set:
+        directory = content_dir / "audio"
+    return LocalAudioStore(directory, settings.audio_base_url)
+
+
+@lru_cache
+def _store() -> AudioStore:
+    return store_for(get_settings())
 
 
 def get_audio_store() -> AudioStore:

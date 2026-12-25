@@ -572,7 +572,7 @@ async def test_a_dry_run_with_audio_says_what_it_would_do_and_writes_nothing(db,
     assert result.ok, result.problems
     assert await _snapshot(db) == before
     assert await _audio_urls(db) == dict.fromkeys(REFS)
-    assert not any((tmp_path / "store").iterdir())
+    assert not (tmp_path / "store").exists()  # a dry run does not even make the folder
     assert store.get(plan.copy[0]) is None
     assert result.audio == ALL_SET
     lines = result.summary().splitlines()

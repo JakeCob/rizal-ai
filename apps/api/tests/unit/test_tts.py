@@ -660,7 +660,7 @@ def test_render_audio_asks_for_no_audio_store_and_no_database(
     def forbidden(*args: object, **kwargs: object) -> None:
         raise AssertionError("render-audio must not ask for this")
 
-    for name in ("get_audio_store", "get_session_factory", "dispose_engine"):
+    for name in ("store_for", "get_session_factory", "dispose_engine"):
         monkeypatch.setattr(cli, name, forbidden)
 
     assert (

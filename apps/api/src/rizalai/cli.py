@@ -20,7 +20,7 @@ from rizalai.audio.casting import CastingError, CastLine, cast_lines, content_li
 from rizalai.audio.engines import TTSEngine, available_engines, voice_engines
 from rizalai.audio.publish import AudioPlan, copy_clips, plan_audio
 from rizalai.audio.render import bakeoff, render_cast
-from rizalai.audio.routes import get_audio_store
+from rizalai.audio.routes import store_for
 from rizalai.audio.store import AudioStore
 from rizalai.config import get_settings
 from rizalai.content.seed import seed_content
@@ -90,7 +90,7 @@ async def _bootstrap(args: argparse.Namespace, content_dir: Path) -> int:
     if args.audio:
         cast, engines = _cast(content_dir)
         clips_dir = content_dir / "audio"
-        store = _store()
+        store = _store(content_dir)
         plan = plan_audio(cast, engines, clips_dir, store, database_is_local=get_settings().database_is_local)
         # copy_clips copies nothing, and says 0, when the plan has a problem.
         clips = len(plan.copy) if args.dry_run else copy_clips(plan, clips_dir, store)
@@ -131,8 +131,10 @@ async def _smoke(base_url: str, origin: str, expect_lessons: int | None, audio: 
     return 0 if all(c.ok for c in checks) else 1
 
 
-def _store() -> AudioStore:
-    return get_audio_store()
+def _store(content_dir: Path) -> AudioStore:
+    """The configured store, read fresh: with no folder set, the local one
+    is the audio folder of the content directory this command reads."""
+    return store_for(get_settings(), content_dir)
 
 
 def _content_lines(content_dir: Path) -> list[str]:

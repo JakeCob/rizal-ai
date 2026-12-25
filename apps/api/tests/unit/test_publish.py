@@ -14,6 +14,12 @@
 - a store that cannot be read is one problem, and planning stops there
 - planning writes nothing; copying puts each listed clip into the store with
   its content type, and copies nothing for a plan with problems
+- planning against a local store whose folder is not there yet does not make
+  the folder: a dry run leaves nothing behind
+- a command's store comes from the settings; with AUDIO_LOCAL_DIR unset the
+  local store is the audio folder of the content directory the command
+  reads, so the clips planned from and the clips served are one folder; an
+  AUDIO_LOCAL_DIR that is set is used as given
 - url_for gives the seed the planned URL, None for a line the plan does not
   know, and fails when the seed's text is not the text that was planned
 """
@@ -26,7 +32,9 @@ from rizalai.audio.casting import CastLine, Line, cast_lines, content_lines, loa
 from rizalai.audio.engines import FakeTTS, voice_engines
 from rizalai.audio.publish import AudioPlan, copy_clips, plan_audio
 from rizalai.audio.render import key_for, render_cast
-from rizalai.audio.store import AudioStore, LocalAudioStore
+from rizalai.audio.routes import store_for
+from rizalai.audio.store import AudioStore, LocalAudioStore, S3AudioStore
+from rizalai.config import Settings
 from rizalai.content.loader import load_content
 
 CONTENT_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "content"
@@ -63,7 +71,8 @@ def store(store_dir: Path) -> LocalAudioStore:
 
 
 def files(folder: Path) -> dict[str, bytes]:
-    return {path.name: path.read_bytes() for path in folder.iterdir()}
+    """The clips in a folder; a folder that is not there holds none."""
+    return {path.name: path.read_bytes() for path in folder.iterdir()} if folder.exists() else {}
 
 
 class Watched:
@@ -266,6 +275,75 @@ def test_planning_writes_nothing_and_asks_the_store_once_for_each_clip(
     assert watched.puts == []
     assert files(store_dir) == {} and files(clips) == before
     assert watched.gets == [KEYS["b1"], KEYS["b2"], KEYS["b3"], KEYS["b4"]]
+
+
+def test_planning_does_not_make_the_stores_folder(clips: Path, store_dir: Path):
+    """What `bootstrap --audio --dry-run` does with a local store that was never written to."""
+    plan = plan_audio(CAST, ENGINES, clips, LocalAudioStore(store_dir, BASE), database_is_local=True)
+
+    assert plan.problems == [] and len(plan.copy) == 4
+    assert not store_dir.exists()
+
+
+# The store a command uses
+
+
+def _settings(monkeypatch: pytest.MonkeyPatch, **given: object) -> Settings:
+    for name in ("AUDIO_STORE", "AUDIO_LOCAL_DIR", "AUDIO_BASE_URL", "CONTENT_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    return Settings(_env_file=None, **given)  # type: ignore[arg-type]
+
+
+def test_with_no_folder_named_the_local_store_is_the_audio_folder_of_the_content_in_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    settings = _settings(monkeypatch, audio_base_url=BASE)
+    content = tmp_path / "other-content"
+
+    store = store_for(settings, content)
+
+    assert isinstance(store, LocalAudioStore)
+    assert store.directory == content / "audio"
+    assert store.url("abc.mp3") == f"{BASE}/abc.mp3"
+    # Without a content directory of its own, a caller gets the folder of the settings.
+    served = store_for(settings)
+    assert isinstance(served, LocalAudioStore) and served.directory == settings.content_dir / "audio"
+
+
+def test_a_local_folder_that_is_named_is_used_as_given(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    settings = _settings(monkeypatch, audio_local_dir=tmp_path / "named")
+
+    store = store_for(settings, tmp_path / "other-content")
+
+    assert isinstance(store, LocalAudioStore) and store.directory == tmp_path / "named"
+
+
+def test_a_folder_named_in_the_environment_is_used_as_given(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    for name in ("AUDIO_STORE", "AUDIO_BASE_URL", "CONTENT_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("AUDIO_LOCAL_DIR", str(tmp_path / "named"))
+
+    store = store_for(Settings(_env_file=None), tmp_path / "other-content")  # type: ignore[call-arg]
+
+    assert isinstance(store, LocalAudioStore) and store.directory == tmp_path / "named"
+
+
+def test_the_bucket_store_does_not_depend_on_the_content_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    settings = _settings(
+        monkeypatch,
+        audio_store="s3",
+        s3_endpoint_url="https://storage.example",
+        s3_bucket="audio-abc123",
+        s3_access_key_id="key",
+        s3_secret_access_key="secret",
+        audio_base_url=BASE,
+    )
+
+    store = store_for(settings, tmp_path / "other-content")
+
+    assert isinstance(store, S3AudioStore) and store.url("abc.mp3") == f"{BASE}/abc.mp3"
 
 
 # Copying

@@ -10,6 +10,8 @@
 - the local store writes a clip whole or not at all: when the write or the
   rename fails, nothing new is under the final name and no temporary file
   is left behind
+- the local store makes its folder when a clip is put, never before: a
+  store that was only made or only asked leaves no folder behind
 """
 
 import errno
@@ -281,3 +283,20 @@ def test_a_clip_written_again_replaces_the_one_that_was_there(tmp_path: Path):
     store.put("abc.mp3", b"ID3 another clip", "audio/mpeg")
     assert clips(tmp_path) == {"abc.mp3": b"ID3 another clip"}
     assert store.get("abc.mp3") == (b"ID3 another clip", "audio/mpeg")
+
+
+def test_a_local_store_makes_its_folder_only_when_a_clip_is_put(tmp_path: Path):
+    folder = tmp_path / "not" / "there"
+
+    store = LocalAudioStore(folder, "/audio")
+
+    # Made, asked and read: still no folder. A dry run and a refused run go no further than this.
+    assert store.directory == folder
+    assert store.exists("abc.mp3") is False
+    assert store.get("abc.mp3") is None
+    assert store.url("abc.mp3") == "/audio/abc.mp3"
+    assert not folder.exists() and not folder.parent.exists()
+
+    store.put("abc.mp3", b"ID3 a clip", "audio/mpeg")
+
+    assert clips(folder) == {"abc.mp3": b"ID3 a clip"}
