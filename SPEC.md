@@ -67,7 +67,9 @@ Rules for the reading guide:
 - It answers from retrieved passages and names the chapter behind each answer. With no supporting passage, it says it does not know.
 - It uses only chapters the learner has read, so it does not spoil the story.
 - It answers in the language chosen in the language picker.
-- It needs passage retrieval (tech debt 4 and 8), a limit on messages per learner, and a spending cap before it goes live.
+- It is free for learners, with a daily limit. Starting numbers, to be tuned: 10 messages per learner per day, 1,000 messages per day for the whole app, and a prepaid spending limit on the API key that stops everything when it runs out.
+- Reaching a limit is not an error: the guide says when it opens again and offers a chapter to read or a review. Lessons never depend on it and never have a limit.
+- It needs passage retrieval (tech debt 4 and 8) and both limits before it goes live.
 
 ## 5. Launch definition of done
 
