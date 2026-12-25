@@ -36,6 +36,9 @@ casting, the committed clips and the audio store:
   bootstrap runs, then it refuses, names the line and writes nothing, on a
   dry run too; with audio loss allowed it goes through and the summary names
   the dropped line; with a plan that has the new clip the line gets it.
+- Given published audio and a line whose id is renamed, when a plain
+  bootstrap runs, then it refuses and names the old id: the URL it had
+  would be gone, although no text changed.
 - Given clear_audio, then no line has a URL and the summary names them all.
 - Given a dry run with a plan, then it reports what it would set and copy,
   and writes nothing.
@@ -498,6 +501,32 @@ async def test_a_plain_bootstrap_refuses_to_silence_a_line_whose_text_changed(db
     assert "audio: 4 of 5 lines would have a clip (0 set, 4 kept, 1 dropped)" in lines
     assert "would be dropped: scaffold-placeholder/b1" in lines
     assert lines[-1] == "bootstrap FAILED"
+
+
+async def test_a_plain_bootstrap_refuses_to_silence_a_line_whose_id_was_renamed(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+    published = await _snapshot(db)
+    work = _copy_content(tmp_path)
+    lesson_file = work / "units" / "01-test-unit" / "01-scaffold-placeholder.yaml"
+    data = yaml.safe_load(lesson_file.read_text(encoding="utf-8"))
+    data["vignette"][0]["line_id"] = "b1a"
+    lesson_file.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+
+    refused = await _run(db, content_dir=work)
+
+    assert not refused.ok
+    assert len(refused.problems) == 1
+    assert refused.problems[0].startswith("1 line ") and "scaffold-placeholder/b1:" not in refused.problems[0]
+    assert "scaffold-placeholder/b1;" in refused.problems[0]
+    assert await _snapshot(db) == published
+    assert refused.audio == AudioTally(total=5, with_url=4, kept=4, dropped=["scaffold-placeholder/b1"])
+    assert "would be dropped: scaffold-placeholder/b1" in refused.summary().splitlines()
+
+    allowed = await _run(db, content_dir=work, allow_audio_loss=True)
+
+    assert allowed.ok, allowed.problems
+    assert "dropped: scaffold-placeholder/b1" in allowed.summary().splitlines()
 
 
 async def test_a_dry_run_refuses_a_lost_line_the_same_way(db, tmp_path):

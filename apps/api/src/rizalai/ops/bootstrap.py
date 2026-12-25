@@ -11,8 +11,9 @@ read-only, and writes only when the whole plan is sound:
    (user_progress, exercise_attempts, review_queue) that would cascade with
    them; refuse if there are any, unless learner data loss is allowed;
 6. work out what seeding would do to the audio (plan 015): which lines get a
-   URL, which keep theirs and which lose it; refuse if a line would lose
-   its audio, unless that is asked for (clear_audio) or allowed;
+   URL, which keep theirs and which lose it (a changed text, or an id the
+   lesson no longer has); refuse if a line would lose its audio, unless
+   that is asked for (clear_audio) or allowed;
 then, unless it is a dry run: ingest each edition (skipping an edition whose
 row count already matches, still embedding when asked), seed without
 committing, refuse and roll back if a ref failed to resolve or the seed did
@@ -39,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from rizalai.audio.publish import AudioPlan
 from rizalai.content.loader import UnitContent, content_hash, exercise_id, lesson_id, load_content, unit_id
-from rizalai.content.seed import AudioTally, SeedReport, audio_changes, seed_content
+from rizalai.content.seed import AudioTally, SeedReport, audio_changes, audio_loss_problem, seed_content
 from rizalai.corpus.embeddings import Embedder
 from rizalai.corpus.gutenberg import EDITIONS, parse_edition
 from rizalai.corpus.ingest import edition_row_count, ingest_text
@@ -174,33 +175,15 @@ class BootstrapReport:
                     f"counts: {c.units} units, {c.lessons} lessons, {c.exercises} exercises "
                     f"(content: {x.units}, {x.lessons}, {x.exercises})"
                 )
-        a = self.audio
-        if a.total:
+        if self.audio.total or self.audio.dropped:
             # The counts are read after the commit, so they say whether the seed was written.
-            have, dropped = ("have", "dropped") if self.counts.lessons else ("would have", "would be dropped")
-            lines.append(
-                f"audio: {a.with_url} of {a.total} lines {have} a clip "
-                f"({a.newly_set} set, {a.kept} kept, {len(a.dropped)} dropped)"
-            )
-            lines += [f"{dropped}: {line}" for line in a.dropped]
+            lines += self.audio.lines(written=bool(self.counts.lessons))
         if self.clips is not None:
             copied = "would be copied" if self.dry_run else "copied"
             lines.append(f"clips: {self.clips} {copied} to the audio store")
         lines += [f"problem: {p}" for p in self.problems]
         lines.append("bootstrap ok" if self.ok else "bootstrap FAILED")
         return "\n".join(lines)
-
-
-def audio_loss_problem(dropped: list[str]) -> str:
-    """Why a bootstrap refuses to seed: these lines (<lesson slug>/<line id>)
-    have audio and would lose it. Only a changed text does that: the clip a
-    line has speaks its old words."""
-    count = "1 line" if len(dropped) == 1 else f"{len(dropped)} lines"
-    named = ", ".join(dropped[:5]) + (f" and {len(dropped) - 5} more" if len(dropped) > 5 else "")
-    return (
-        f"{count} would lose audio, because the text changed: {named}; render, listen to and commit "
-        "the new clips and run bootstrap --audio, or pass --allow-audio-loss to let them go silent"
-    )
 
 
 def _audio_counts(tally: AudioTally) -> str:

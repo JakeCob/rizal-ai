@@ -10,9 +10,11 @@ lesson slug, line id and text to a URL, and when that has none it keeps the
 URL the line already has in the database, as long as its text is unchanged.
 So a plain seed keeps published audio, a changed line goes silent (its old
 clip speaks the old text), and a URL taken out of the YAML stays until
-clear_audio, which silences every line the YAML gives no URL. Each seed
-counts what it did in an AudioTally, and audio_changes gives the same count
-without writing, which is how `rizalai bootstrap` refuses to lose audio.
+clear_audio, which silences every line the YAML gives no URL. A line whose
+id is renamed is a new line: the URL stays behind with the old id and is
+lost. Each seed counts what it did in an AudioTally, and audio_changes gives
+the same count without writing, which is how `rizalai bootstrap` refuses to
+lose audio. `rizalai seed` refuses too, through seed_keeping_audio.
 
 Exercises are stored as payload (what the learner sees) and answer (the key)
 in separate columns. The API merges them for the client today (DECISIONS.md
@@ -77,6 +79,45 @@ class AudioTally:
             self.kept += 1
         else:
             self.newly_set += 1
+
+    def gone(self, line: str, before: str | None) -> None:
+        """A line the database has and the lesson no longer does (a renamed
+        or removed id). It is not a line of the content, so it is not in the
+        total, but a URL it had is lost with it."""
+        if before is not None:
+            self.dropped.append(line)
+
+    def lines(self, written: bool) -> list[str]:
+        """The audio lines of a command's summary: the counts, then each
+        dropped line. `written` says whether the seed was committed."""
+        have, dropped = ("have", "dropped") if written else ("would have", "would be dropped")
+        counts = (
+            f"audio: {self.with_url} of {self.total} lines {have} a clip "
+            f"({self.newly_set} set, {self.kept} kept, {len(self.dropped)} dropped)"
+        )
+        return [counts, *(f"{dropped}: {line}" for line in self.dropped)]
+
+
+def audio_loss_problem(dropped: list[str]) -> str:
+    """Why a seed is refused: these lines (<lesson slug>/<line id>) have
+    audio and would lose it. A changed text does that, because the clip a
+    line has speaks its old words, and so does an id the lesson no longer
+    has, because the URL is kept by id."""
+    count = "1 line" if len(dropped) == 1 else f"{len(dropped)} lines"
+    named = ", ".join(dropped[:5]) + (f" and {len(dropped) - 5} more" if len(dropped) > 5 else "")
+    return (
+        f"{count} would lose audio, because the text changed or the line id is gone: {named}; render, "
+        "listen to and commit the new clips and run `rizalai bootstrap --audio`, or run "
+        "`rizalai bootstrap --allow-audio-loss` to let them go silent"
+    )
+
+
+class AudioLossError(RuntimeError):
+    """A seed would silence lines that have audio, and was not written."""
+
+    def __init__(self, tally: AudioTally) -> None:
+        super().__init__(audio_loss_problem(tally.dropped))
+        self.tally = tally
 
 
 @dataclass
@@ -191,7 +232,8 @@ def _lesson_audio(
     tally: AudioTally,
 ) -> tuple[dict[str, str | None], dict[str, str | None]]:
     """The URL of every beat (by line_id) and of every listen_tap (by key) of
-    one lesson, each counted in `tally`."""
+    one lesson, each counted in `tally`. A line the database has under an id
+    the lesson no longer has is counted as dropped when it had a URL."""
     beats_before, listens_before = before
 
     def decide(
@@ -206,11 +248,17 @@ def _lesson_audio(
     beats = {
         b.line_id: decide(b.line_id, b.tl, b.audio_url, beats_before.get(b.line_id)) for b in lesson.vignette
     }
+    for line_id, (_, had) in beats_before.items():
+        if line_id not in beats:
+            tally.gone(f"{lesson.slug}/{line_id}", had)
     listens = {
         e.key: decide(e.key, e.transcript_tl, e.audio_url, listens_before.get(e.key))
         for e in lesson.exercises
         if isinstance(e, ListenTap)
     }
+    for key, (_, had) in listens_before.items():
+        if key not in listens:
+            tally.gone(f"{lesson.slug}/{key}", had)
     return beats, listens
 
 
@@ -337,4 +385,17 @@ async def seed_content(
             await _seed_lesson(session, uid, order, lesson, report, audio, clear_audio)
     if commit:
         await session.commit()
+    return report
+
+
+async def seed_keeping_audio(session: AsyncSession, content_dir: Path) -> SeedReport:
+    """What `rizalai seed` runs: a plain seed that refuses to lose audio. It
+    seeds without committing; when a line that had a URL would have none, it
+    rolls back and raises AudioLossError, which names the lines. Letting
+    them go silent is `rizalai bootstrap --allow-audio-loss`."""
+    report = await seed_content(session, content_dir, commit=False)
+    if report.audio.dropped:
+        await session.rollback()
+        raise AudioLossError(report.audio)
+    await session.commit()
     return report

@@ -20,6 +20,11 @@ Audio URLs (plan 015). A line is a vignette beat or a listen_tap:
 - Every seed counts what it did to the lines: how many there are, how many
   have a URL, how many URLs are new, how many were kept, and which lines
   lost theirs. audio_changes gives the same count without writing.
+- Given a line that has a URL and whose id the lesson no longer has (a
+  renamed line_id or exercise key), then it counts as dropped and is named.
+- Given seed_keeping_audio, which is what `rizalai seed` runs: when a line
+  would lose its audio, then it refuses, names the line and writes nothing;
+  otherwise it seeds and commits as seed_content does.
 """
 
 import shutil
@@ -31,7 +36,7 @@ import yaml
 from sqlalchemy import func, select
 
 from rizalai.content.loader import content_hash, lesson_id, load_content
-from rizalai.content.seed import AudioTally, audio_changes, seed_content
+from rizalai.content.seed import AudioLossError, AudioTally, audio_changes, seed_content, seed_keeping_audio
 from rizalai.contracts.lesson import LessonOut
 from rizalai.contracts.tree import Tree
 from rizalai.db.models import Exercise, Lesson, SourcePassage, Unit
@@ -512,3 +517,85 @@ async def test_audio_changes_and_the_seed_agree_on_a_lesson_with_urls_in_the_yam
 
     assert planned == seeded.audio
     assert planned.newly_set == 1 and (await _urls(db))["b2"] == "https://hand.test/b2.mp3"
+
+
+def _rename_b1_and_ex3(data: dict) -> None:
+    data["vignette"][0]["line_id"] = "b1a"
+    data["exercises"][2]["key"] = "ex3a"
+
+
+async def test_a_line_whose_id_is_gone_from_the_lesson_counts_as_dropped_and_is_named(db, tmp_path):
+    await seed_content(db, CONTENT_DIR, audio=every_line)
+    work = _edit_lesson(tmp_path, _rename_b1_and_ex3)
+
+    planned = await audio_changes(db, load_content(work))
+    report = await seed_content(db, work)
+
+    # The renamed lines are new lines without a clip, and the old ids took their URLs with them.
+    found = await _urls(db)
+    assert found == {"b1a": None, "b2": url("b2"), "b3": url("b3"), "b4": url("b4"), "ex3a": None}
+    assert report.audio == AudioTally(
+        total=5, with_url=3, newly_set=0, kept=3, dropped=[f"{SLUG}/b1", f"{SLUG}/ex3"]
+    )
+    assert planned == report.audio
+
+
+async def test_a_gone_line_that_had_no_url_is_not_counted(db, tmp_path):
+    await seed_content(db, CONTENT_DIR)
+
+    report = await seed_content(db, _edit_lesson(tmp_path, _rename_b1_and_ex3))
+
+    assert report.audio == AudioTally(total=5, with_url=0, newly_set=0, kept=0, dropped=[])
+
+
+async def test_the_guarded_seed_keeps_published_audio_and_commits(db):
+    await seed_content(db, CONTENT_DIR, audio=every_line)
+
+    report = await seed_keeping_audio(db, CONTENT_DIR)
+
+    assert (report.units, report.lessons, report.exercises) == (1, 4, 6)
+    assert report.audio == AudioTally(total=5, with_url=5, newly_set=0, kept=5, dropped=[])
+    assert await _urls(db) == {ref: url(ref) for ref in REFS}
+
+
+async def test_the_guarded_seed_refuses_to_silence_a_reworded_line_and_writes_nothing(db, tmp_path):
+    await seed_content(db, CONTENT_DIR, audio=every_line)
+
+    def reword(data: dict) -> None:
+        data["vignette"][0]["tl"] = "Nagkaroon ng hapunan sa bahay ni Kapitan Tiago."
+        data["title"] = "Another title"
+
+    with pytest.raises(AudioLossError) as caught:
+        await seed_keeping_audio(db, _edit_lesson(tmp_path, reword))
+
+    message = str(caught.value)
+    assert message.startswith("1 line ") and f"{SLUG}/b1" in message
+    assert "rizalai bootstrap --audio" in message and "rizalai bootstrap --allow-audio-loss" in message
+    assert caught.value.tally == AudioTally(total=5, with_url=4, newly_set=0, kept=4, dropped=[f"{SLUG}/b1"])
+    # Rolled back: the old text, its clip and the old title are all still there.
+    assert await _urls(db) == {ref: url(ref) for ref in REFS}
+    lesson = (await db.execute(select(Lesson.title, Lesson.vignette).where(Lesson.slug == SLUG))).one()
+    assert lesson.title != "Another title"
+    assert lesson.vignette[0]["tl"] == "May hapunan sa bahay ni Kapitan Tiago."
+
+
+async def test_the_guarded_seed_refuses_a_renamed_line_too(db, tmp_path):
+    await seed_content(db, CONTENT_DIR, audio=every_line)
+
+    with pytest.raises(AudioLossError, match=f"2 lines .*{SLUG}/b1, {SLUG}/ex3"):
+        await seed_keeping_audio(db, _edit_lesson(tmp_path, _rename_b1_and_ex3))
+
+    assert await _urls(db) == {ref: url(ref) for ref in REFS}
+
+
+def test_the_audio_lines_of_a_summary_say_whether_it_was_written():
+    tally = AudioTally(total=5, with_url=4, newly_set=1, kept=3, dropped=[f"{SLUG}/b1"])
+
+    assert tally.lines(written=True) == [
+        "audio: 4 of 5 lines have a clip (1 set, 3 kept, 1 dropped)",
+        f"dropped: {SLUG}/b1",
+    ]
+    assert tally.lines(written=False) == [
+        "audio: 4 of 5 lines would have a clip (1 set, 3 kept, 1 dropped)",
+        f"would be dropped: {SLUG}/b1",
+    ]

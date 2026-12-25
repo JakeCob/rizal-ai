@@ -23,7 +23,7 @@ from rizalai.audio.render import bakeoff, render_cast
 from rizalai.audio.routes import store_for
 from rizalai.audio.store import AudioStore
 from rizalai.config import get_settings
-from rizalai.content.seed import seed_content
+from rizalai.content.seed import AudioLossError, seed_keeping_audio
 from rizalai.contracts.export import export_schema
 from rizalai.corpus.embeddings import embedder_from_settings
 from rizalai.corpus.gutenberg import EDITIONS
@@ -41,14 +41,27 @@ from rizalai.generation.llm import build_llm_client
 from rizalai.generation.service import list_reflections, reject_reflection
 
 
-async def _seed(content_dir: Path) -> None:
+async def _seed(content_dir: Path) -> int:
+    """A plain seed. It keeps published audio, and refuses (nothing written)
+    when a line that has audio would lose it."""
+    refused: AudioLossError | None = None
     async with get_session_factory()() as session:
-        report = await seed_content(session, content_dir)
+        try:
+            report = await seed_keeping_audio(session, content_dir)
+        except AudioLossError as error:
+            refused = error
     await dispose_engine()
+    if refused is not None:
+        print("\n".join(refused.tally.lines(written=False)))
+        print(f"problem: {refused}")
+        print("seed FAILED: nothing was written")
+        return 1
     print(
         f"seeded {report.units} units, {report.lessons} lessons, {report.exercises} exercises; "
         f"{report.unresolved_passages} passage refs unresolved"
     )
+    print("\n".join(report.audio.lines(written=True)))
+    return 0
 
 
 async def _ingest(key: str, file: Path | None, embed: bool, download: bool) -> None:
@@ -371,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     boot.add_argument(
         "--allow-audio-loss",
         action="store_true",
-        help="seed even when a line whose text changed loses its audio",
+        help="seed even when a line whose text changed or whose id is gone loses its audio",
     )
 
     smoke = sub.add_parser("smoke", help="check a running API the way the web app uses it")
@@ -386,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "seed":
-        asyncio.run(_seed(args.content_dir or get_settings().content_dir))
+        return asyncio.run(_seed(args.content_dir or get_settings().content_dir))
     elif args.command == "export-contracts":
         export_schema(args.path)
         print(f"wrote {args.path}")
