@@ -1,20 +1,121 @@
-"""Behaviors for pre-rendered audio (DECISIONS.md D12):
+"""Behaviors for pre-rendered audio (DECISIONS.md D12, plan 015):
+
 - the audio key is a content hash of engine, voice, and text, so the same
   line renders once and a changed line renders again
-- the fake engine returns bytes without a network
+- the fake engine returns bytes without a network, and its voice and the
+  take change the sound
+- the VoxCPM engine loads nothing and reads nothing when it is constructed;
+  it gives the model the text, the reference clip and the seed of the take,
+  and returns what the encoder made of the model's samples
+- it refuses a reference clip that does not match its checksum before the
+  model is called, text that starts with a parenthesis, and a clip that
+  stops at full level (the error says which take to add)
+- samples that are not one-dimensional float32 are refused
+- every voice of the casting file gets its own engine
 - the local store writes, reports existence, and yields a URL
 - rendering a set of lines skips keys the store already has
 - the bake-off renders every line with every available engine into a
   samples folder, one file per engine per line
-- the seed fills audio_url on beats and listen_tap exercises when the store
-  has the rendered file, and leaves null otherwise
 """
 
+import array
+import hashlib
+import inspect
+import math
 from pathlib import Path
 
-from rizalai.audio.engines import FakeTTS, available_engines
-from rizalai.audio.render import audio_key, bakeoff, render_lines
+import pytest
+
+from rizalai.audio import encode
+from rizalai.audio.casting import Casting, CastingError, Voice, load_casting
+from rizalai.audio.encode import EncodeError
+from rizalai.audio.engines import (
+    CutOffError,
+    FakeTTS,
+    GoogleTTS,
+    ReferenceClipError,
+    TextRefusedError,
+    TTSError,
+    VoxCPMTTS,
+    available_engines,
+    is_cut_off,
+    pcm_bytes,
+    voice_engines,
+    voxcpm_seed,
+)
+from rizalai.audio.render import audio_key, bakeoff, key_for, render_lines
 from rizalai.audio.store import LocalAudioStore
+
+CONTENT_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "content"
+REAL_CONTENT_DIR = Path(__file__).resolve().parents[3].parent / "content"
+
+FIRST_LINE = "Pumasok sa sala si Kapitan Tiago kasama ang isang binata."
+RATE = 48000
+CLIP = b"RIFF a reference clip"
+CLIP_SHA = hashlib.sha256(CLIP).hexdigest()
+
+
+def tone(seconds: float, rate: int = RATE) -> array.array:
+    """A 220 Hz tone at 0.3 of full scale."""
+    step = 2 * math.pi * 220 / rate
+    return array.array("f", (0.3 * math.sin(step * i) for i in range(int(rate * seconds))))
+
+
+def zeros(seconds: float, rate: int = RATE) -> array.array:
+    return array.array("f", bytes(4 * int(rate * seconds)))
+
+
+def faded(samples: array.array, seconds: float, rate: int = RATE) -> array.array:
+    """The same samples, falling in a straight line to nothing over the last `seconds`."""
+    out = array.array("f", samples)
+    length = int(rate * seconds)
+    for k in range(length):
+        out[len(out) - length + k] *= 1 - (k + 1) / length
+    return out
+
+
+STOPS_DEAD = tone(1.0) + zeros(0.1)
+FADES_OUT = faded(tone(1.0), 0.05) + zeros(0.1)
+
+
+class FakeSynth:
+    """Stands in for the model: records what it is asked, answers with the samples it was given."""
+
+    def __init__(self, samples: array.array, sample_rate: int = RATE) -> None:
+        self.samples = samples
+        self.sample_rate = sample_rate
+        self.asked: list[tuple[str, Path, int]] = []
+        self.loaded = 0
+
+    def load(self) -> "FakeSynth":
+        self.loaded += 1
+        return self
+
+    def speak(self, text: str, clip: Path, seed: int) -> bytes:
+        self.asked.append((text, clip, seed))
+        return self.samples.tobytes()
+
+
+class FakeEncode:
+    """Stands in for the encoder: records the samples and the rate it gets."""
+
+    def __init__(self) -> None:
+        self.got: list[tuple[bytes, int]] = []
+
+    def __call__(self, pcm: bytes, rate: int) -> bytes:
+        self.got.append((pcm, rate))
+        return b"ID3 the encoded clip"
+
+
+@pytest.fixture
+def clip(tmp_path: Path) -> Path:
+    path = tmp_path / "voices" / "lalaki.wav"
+    path.parent.mkdir()
+    path.write_bytes(CLIP)
+    return path
+
+
+# Keys
 
 
 def test_audio_key_is_content_hash():
@@ -25,12 +126,298 @@ def test_audio_key_is_content_hash():
     assert a.endswith(".wav") and len(a) == 16 + 4
 
 
+# The fake engine
+
+
 def test_fake_engine_renders_bytes_deterministically():
     engine = FakeTTS()
     out = engine.synthesize("Kumain kayo sa amin bukas.")
     assert out.startswith(b"RIFF")
     assert out == engine.synthesize("Kumain kayo sa amin bukas.")
     assert engine.name == "fake" and engine.extension == "wav"
+
+
+def test_the_fake_engines_voice_and_take_change_the_sound():
+    text = "Kumain kayo sa amin bukas."
+    lalaki, babae = FakeTTS(voice="lalaki"), FakeTTS(voice="babae")
+    sounds = [
+        lalaki.synthesize(text),
+        babae.synthesize(text),
+        lalaki.synthesize(text, take=2),
+        lalaki.synthesize(text, take=3),
+        babae.synthesize(text, take=2),
+        lalaki.synthesize("Kumain kayo sa amin."),
+    ]
+    assert len(set(sounds)) == len(sounds)
+    assert all(sound.startswith(b"RIFF") for sound in sounds)
+    assert lalaki.synthesize(text, take=1) == sounds[0]
+    assert FakeTTS(voice="lalaki").synthesize(text, take=2) == sounds[2]
+
+
+@pytest.mark.parametrize("engine", [FakeTTS, VoxCPMTTS, GoogleTTS])
+def test_every_engine_takes_a_take_and_the_first_is_the_default(engine: type):
+    take = inspect.signature(engine.synthesize).parameters["take"]
+    assert take.default == 1
+
+
+# Seeds, samples and the cut-off check
+
+
+def test_the_seed_of_the_first_content_line_is_pinned():
+    assert voxcpm_seed(FIRST_LINE, 1) == 889665100
+
+
+def test_another_take_or_another_text_gives_another_seed():
+    seeds = {voxcpm_seed(FIRST_LINE, 1), voxcpm_seed(FIRST_LINE, 2), voxcpm_seed(FIRST_LINE + " ", 1)}
+    assert len(seeds) == 3
+    assert all(0 <= seed < 2**32 for seed in seeds)
+
+
+def test_float32_samples_become_their_bytes():
+    samples = array.array("f", [0.0, 0.5, -0.25])
+    assert pcm_bytes(samples) == samples.tobytes()
+    assert pcm_bytes(array.array("f")) == b""
+
+
+NOT_FLOAT32_SAMPLES = {
+    "float64": array.array("d", [0.0, 0.5]),
+    "int16": array.array("h", [0, 1]),
+    "two-dimensional": memoryview(array.array("f", [0.0] * 4)).cast("B").cast("f", shape=[2, 2]),
+    "bytes": b"\x00\x00\x00\x00",
+    "list": [0.0, 0.5],
+    "nothing": None,
+}
+
+
+@pytest.mark.parametrize("wav", NOT_FLOAT32_SAMPLES.values(), ids=NOT_FLOAT32_SAMPLES.keys())
+def test_anything_but_one_dimensional_float32_is_refused(wav: object):
+    with pytest.raises(TTSError, match="float32"):
+        pcm_bytes(wav)
+
+
+def test_a_clip_that_stops_at_full_level_is_cut_off():
+    assert is_cut_off(STOPS_DEAD.tobytes(), RATE) is True
+    assert is_cut_off(tone(1.0).tobytes(), RATE) is True  # no silence after it at all
+
+
+def test_a_clip_that_fades_out_is_not_cut_off():
+    assert is_cut_off(FADES_OUT.tobytes(), RATE) is False
+    assert is_cut_off(faded(tone(1.0), 0.05).tobytes(), RATE) is False
+
+
+def test_silence_is_not_cut_off():
+    assert is_cut_off(zeros(1.0).tobytes(), RATE) is False
+    assert is_cut_off(b"", RATE) is False
+
+
+def test_sound_too_faint_to_hear_after_the_stop_does_not_hide_it():
+    hiss = array.array("f", [0.00005, -0.00005] * (RATE // 20))
+    assert is_cut_off((tone(1.0) + hiss).tobytes(), RATE) is True
+
+
+def test_a_clip_shorter_than_the_window_is_judged_on_all_it_has():
+    assert is_cut_off((tone(0.005) + zeros(0.1)).tobytes(), RATE) is True
+
+
+def test_the_window_ends_with_the_last_sample_that_sounds():
+    # At 100 samples a second the window is one sample: the loud one, not the faint ones before it.
+    samples = array.array("f", [0.01, 0.01, 0.01, 0.3, 0.0, 0.0])
+    assert is_cut_off(samples.tobytes(), 100) is True
+
+
+def test_the_window_is_10_ms_at_the_clips_own_rate():
+    # 50 ms of fade is five windows at 8 kHz. Read as 48 kHz it would be less
+    # than one, and the full level before the fade would count as the ending.
+    slow = faded(tone(1.0, rate=8000), 0.05, rate=8000) + zeros(0.1, rate=8000)
+    assert is_cut_off(slow.tobytes(), 8000) is False
+    assert is_cut_off(slow.tobytes(), 48000) is True
+
+
+# The VoxCPM engine
+
+
+def test_constructing_the_voxcpm_engine_loads_no_model_and_reads_no_file():
+    def never() -> FakeSynth:
+        raise AssertionError("the model was loaded")
+
+    engine = VoxCPMTTS("lalaki", Path("/nowhere/voices/lalaki.wav"), CLIP_SHA, synth=never)
+
+    assert (engine.name, engine.extension, engine.content_type) == ("voxcpm", "mp3", "audio/mpeg")
+    assert engine.voice == f"lalaki-{CLIP_SHA[:8]}"
+    # So a key can be computed on a machine that has neither the model nor the clip.
+    assert key_for(engine, FIRST_LINE) == audio_key("voxcpm", f"lalaki-{CLIP_SHA[:8]}", FIRST_LINE, "mp3")
+    # The defaults are the real model and the real encoder, and neither is touched yet.
+    assert VoxCPMTTS("lalaki", Path("/nowhere/voices/lalaki.wav"), CLIP_SHA).voice == engine.voice
+
+
+def test_a_new_reference_clip_gives_the_voice_a_new_name():
+    first = VoxCPMTTS("lalaki", Path("lalaki.wav"), CLIP_SHA)
+    second = VoxCPMTTS("lalaki", Path("lalaki.wav"), hashlib.sha256(b"another clip").hexdigest())
+    assert first.voice != second.voice
+
+
+def test_the_model_gets_the_text_the_clip_and_the_seed_and_the_encoder_gets_its_samples(clip: Path):
+    synth, encoder = FakeSynth(FADES_OUT), FakeEncode()
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=synth.load, encode=encoder)
+
+    assert engine.synthesize(FIRST_LINE) == b"ID3 the encoded clip"
+
+    assert synth.asked == [(FIRST_LINE, clip, 889665100)]
+    assert encoder.got == [(FADES_OUT.tobytes(), RATE)]
+
+
+def test_another_take_is_spoken_with_another_seed(clip: Path):
+    synth = FakeSynth(FADES_OUT)
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=synth.load, encode=FakeEncode())
+
+    engine.synthesize(FIRST_LINE, take=2)
+    engine.synthesize(FIRST_LINE, 1)
+
+    assert [seed for _, _, seed in synth.asked] == [voxcpm_seed(FIRST_LINE, 2), 889665100]
+    assert synth.asked[0][2] != synth.asked[1][2]
+
+
+def test_the_models_own_sample_rate_is_used_for_the_check_and_the_encoder(clip: Path):
+    slow = faded(tone(1.0, rate=8000), 0.05, rate=8000) + zeros(0.1, rate=8000)
+    synth, encoder = FakeSynth(slow, sample_rate=8000), FakeEncode()
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=synth.load, encode=encoder)
+
+    engine.synthesize(FIRST_LINE)
+
+    assert encoder.got == [(slow.tobytes(), 8000)]
+
+
+def test_a_reference_clip_that_is_not_the_checksums_file_fails_before_the_model_is_called(clip: Path):
+    synth, encoder = FakeSynth(FADES_OUT), FakeEncode()
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=synth.load, encode=encoder)
+    clip.write_bytes(b"RIFF another recording")
+
+    with pytest.raises(ReferenceClipError) as caught:
+        engine.synthesize(FIRST_LINE)
+
+    assert str(clip) in str(caught.value)
+    assert CLIP_SHA in str(caught.value)
+    assert synth.loaded == 0 and synth.asked == [] and encoder.got == []
+
+
+def test_a_missing_reference_clip_fails_before_the_model_is_called(tmp_path: Path):
+    synth = FakeSynth(FADES_OUT)
+    missing = tmp_path / "voices" / "lalaki.wav"
+    engine = VoxCPMTTS("lalaki", missing, CLIP_SHA, synth=synth.load, encode=FakeEncode())
+
+    with pytest.raises(ReferenceClipError, match="lalaki.wav"):
+        engine.synthesize(FIRST_LINE)
+
+    assert synth.loaded == 0
+
+
+@pytest.mark.parametrize("text", ["(galit) Umalis ka!", "(", "  (pabulong) Halika."])
+def test_text_that_starts_with_a_parenthesis_is_refused(tmp_path: Path, text: str):
+    synth = FakeSynth(FADES_OUT)
+    # The clip is missing too: the text is refused before anything is read.
+    engine = VoxCPMTTS("lalaki", tmp_path / "lalaki.wav", CLIP_SHA, synth=synth.load, encode=FakeEncode())
+
+    with pytest.raises(TextRefusedError, match="parenthesis"):
+        engine.synthesize(text)
+
+    assert synth.loaded == 0
+
+
+def test_a_parenthesis_inside_the_text_is_spoken(clip: Path):
+    synth = FakeSynth(FADES_OUT)
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=synth.load, encode=FakeEncode())
+
+    engine.synthesize("Umalis ka (ngayon din)!")
+
+    assert [text for text, _, _ in synth.asked] == ["Umalis ka (ngayon din)!"]
+
+
+def test_a_clip_that_is_cut_off_is_refused_and_the_error_names_the_take_to_add(clip: Path):
+    synth, encoder = FakeSynth(STOPS_DEAD), FakeEncode()
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=synth.load, encode=encoder)
+
+    with pytest.raises(CutOffError) as first:
+        engine.synthesize(FIRST_LINE)
+    with pytest.raises(CutOffError) as second:
+        engine.synthesize(FIRST_LINE, take=2)
+
+    assert "take: 2" in str(first.value) and "content/audio.yaml" in str(first.value)
+    assert "take: 3" in str(second.value)
+    assert len(synth.asked) == 2 and encoder.got == []
+
+
+def test_what_the_encoder_refuses_is_the_lines_failure(clip: Path):
+    def refuse(pcm: bytes, rate: int) -> bytes:
+        raise EncodeError("the clip is silent, so there is nothing to level")
+
+    engine = VoxCPMTTS("lalaki", clip, CLIP_SHA, synth=FakeSynth(FADES_OUT).load, encode=refuse)
+
+    with pytest.raises(TTSError, match="silent"):
+        engine.synthesize(FIRST_LINE)
+
+
+@pytest.mark.parametrize("error", [TextRefusedError, ReferenceClipError, CutOffError, EncodeError])
+def test_everything_a_line_can_fail_with_is_one_family(error: type[Exception]):
+    assert issubclass(error, TTSError)
+    assert TTSError is encode.TTSError
+
+
+# One engine per voice
+
+
+def test_every_voice_of_the_fixture_casting_gets_a_fake_engine_of_its_own():
+    engines = voice_engines(load_casting(CONTENT_DIR), CONTENT_DIR)
+
+    assert sorted(engines) == ["babae", "lalaki"]
+    assert all(isinstance(engine, FakeTTS) for engine in engines.values())
+    assert {name: engine.voice for name, engine in engines.items()} == {"babae": "babae", "lalaki": "lalaki"}
+    assert engines["babae"].synthesize("Isa.") != engines["lalaki"].synthesize("Isa.")
+
+
+def test_every_voice_of_the_real_casting_gets_a_voxcpm_engine_named_for_its_clip():
+    engines = voice_engines(load_casting(REAL_CONTENT_DIR), REAL_CONTENT_DIR)
+
+    assert {name: (engine.name, engine.voice) for name, engine in engines.items()} == {
+        "lalaki": ("voxcpm", "lalaki-0abd4748"),
+        "babae": ("voxcpm", "babae-a6d68e84"),
+    }
+    assert all(engine.extension == "mp3" for engine in engines.values())
+
+
+def test_a_voxcpm_voice_reads_its_clip_from_the_content_folder(tmp_path: Path, clip: Path):
+    wrong = hashlib.sha256(b"not this clip").hexdigest()
+    casting = Casting(
+        engine="voxcpm",
+        narrator="lalaki",
+        voices={"lalaki": Voice(clip="voices/lalaki.wav", sha256=wrong)},
+        speakers={},
+        lines={},
+    )
+
+    engines = voice_engines(casting, tmp_path)
+    # No model is loaded on the way: the clip is checked first, and it is not the file the checksum names.
+    with pytest.raises(ReferenceClipError) as caught:
+        engines["lalaki"].synthesize(FIRST_LINE)
+
+    assert engines["lalaki"].voice == f"lalaki-{wrong[:8]}"
+    assert str(clip) in str(caught.value) and CLIP_SHA in str(caught.value)
+
+
+def test_an_engine_that_cannot_render_a_casting_file_is_named():
+    casting = Casting(engine="google", narrator="a", voices={"a": Voice()}, speakers={}, lines={})
+    with pytest.raises(CastingError, match="google"):
+        voice_engines(casting, CONTENT_DIR)
+
+
+def test_a_voxcpm_voice_without_a_clip_is_named():
+    casting = Casting(
+        engine="voxcpm", narrator="a", voices={"a": Voice(sha256=CLIP_SHA)}, speakers={}, lines={}
+    )
+    with pytest.raises(CastingError, match="voices.a"):
+        voice_engines(casting, CONTENT_DIR)
+
+
+# The store, plain rendering and the bake-off
 
 
 def test_local_store_put_exists_url(tmp_path: Path):
@@ -65,3 +452,11 @@ def test_bakeoff_writes_one_file_per_engine_per_line(tmp_path: Path):
 def test_available_engines_always_includes_fake():
     names = [e.name for e in available_engines(settings=None)]
     assert "fake" in names
+
+
+def test_an_engine_that_cannot_be_made_is_left_out(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    assert [e.name for e in available_engines(settings=None)] == ["fake"]
+    # Credentials that lead nowhere: the Google engine fails to start and is not offered.
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(tmp_path / "no-such-key.json"))
+    assert [e.name for e in available_engines(settings=None)] == ["fake"]
