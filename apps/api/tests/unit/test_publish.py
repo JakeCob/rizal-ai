@@ -10,7 +10,11 @@
 - a store that holds other bytes under a key is a problem that names the
   line, and nothing is copied over it: a clip is never overwritten
 - a local audio URL is refused for a database that is not local, once and
-  not per line
+  not per line; so is an audio URL whose path does not end in /audio, which
+  the API would not serve
+- a local store whose folder is not the clips folder is refused for a
+  database that is not local: in production that folder is in the
+  container, and what is copied there is gone at the next deploy
 - a store that cannot be read is one problem, and planning stops there
 - planning writes nothing; copying puts each listed clip into the store with
   its content type, and copies nothing for a plan with problems
@@ -65,9 +69,10 @@ def store_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def store(store_dir: Path) -> LocalAudioStore:
-    """An empty store that is not the clips folder, as a bucket would be."""
-    return LocalAudioStore(store_dir, BASE)
+def store(store_dir: Path) -> AudioStore:
+    """An empty store that is not the clips folder and not a local one, as a
+    bucket would be. It keeps its clips in `store_dir`."""
+    return Watched(LocalAudioStore(store_dir, BASE))
 
 
 def files(folder: Path) -> dict[str, bytes]:
@@ -109,7 +114,7 @@ def test_the_fixture_cast_is_what_these_tests_assume():
     assert KEYS["b4"] == KEYS["ex3"] and len(set(KEYS.values())) == 4
 
 
-def test_a_clean_plan_has_the_url_and_the_text_of_every_cast_line(clips: Path, store: LocalAudioStore):
+def test_a_clean_plan_has_the_url_and_the_text_of_every_cast_line(clips: Path, store: AudioStore):
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
 
     assert plan.problems == []
@@ -117,15 +122,13 @@ def test_a_clean_plan_has_the_url_and_the_text_of_every_cast_line(clips: Path, s
     assert plan.texts == {(SLUG, line.line.ref): line.line.text for line in CAST}
 
 
-def test_a_clip_the_store_lacks_is_listed_once_however_many_lines_share_it(
-    clips: Path, store: LocalAudioStore
-):
+def test_a_clip_the_store_lacks_is_listed_once_however_many_lines_share_it(clips: Path, store: AudioStore):
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
 
     assert plan.copy == [KEYS["b1"], KEYS["b2"], KEYS["b3"], KEYS["b4"]]
 
 
-def test_a_clip_the_store_already_holds_is_not_copied_again(clips: Path, store: LocalAudioStore):
+def test_a_clip_the_store_already_holds_is_not_copied_again(clips: Path, store: AudioStore):
     for ref in ("b1", "b4"):
         store.put(KEYS[ref], (clips / KEYS[ref]).read_bytes(), "audio/wav")
 
@@ -144,7 +147,7 @@ def test_a_store_that_serves_the_clips_folder_itself_has_nothing_to_copy(clips: 
     assert len(plan.urls) == 5
 
 
-def test_the_key_is_the_one_of_the_lines_voice_and_take(tmp_path: Path, store: LocalAudioStore):
+def test_the_key_is_the_one_of_the_lines_voice_and_take(tmp_path: Path, store: AudioStore):
     line = Line(lesson="aralin", ref="b1", kind="beat", speaker=None, text="Isa.")
     retake = [CastLine(line=line, voice="lalaki", take=2)]
     folder = tmp_path / "clips"
@@ -161,15 +164,13 @@ def test_the_key_is_the_one_of_the_lines_voice_and_take(tmp_path: Path, store: L
         assert plan_audio([other], ENGINES, folder, store, database_is_local=False).urls == {}
 
 
-def test_an_empty_cast_is_an_empty_plan(clips: Path, store: LocalAudioStore):
+def test_an_empty_cast_is_an_empty_plan(clips: Path, store: AudioStore):
     plan = plan_audio([], ENGINES, clips, store, database_is_local=False)
 
     assert plan == AudioPlan(urls={}, texts={}, copy=[], problems=[])
 
 
-def test_a_clip_that_is_not_in_the_folder_is_a_problem_that_names_the_line(
-    clips: Path, store: LocalAudioStore
-):
+def test_a_clip_that_is_not_in_the_folder_is_a_problem_that_names_the_line(clips: Path, store: AudioStore):
     (clips / KEYS["b2"]).unlink()
 
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
@@ -184,7 +185,7 @@ def test_a_clip_that_is_not_in_the_folder_is_a_problem_that_names_the_line(
     assert KEYS["b2"] not in plan.copy
 
 
-def test_a_missing_clip_that_two_lines_share_names_them_both(clips: Path, store: LocalAudioStore):
+def test_a_missing_clip_that_two_lines_share_names_them_both(clips: Path, store: AudioStore):
     (clips / KEYS["b4"]).unlink()
 
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
@@ -193,7 +194,7 @@ def test_a_missing_clip_that_two_lines_share_names_them_both(clips: Path, store:
     assert all(KEYS["b4"] in problem for problem in plan.problems)
 
 
-def test_a_folder_that_does_not_exist_names_every_line(tmp_path: Path, store: LocalAudioStore):
+def test_a_folder_that_does_not_exist_names_every_line(tmp_path: Path, store: AudioStore):
     missing = tmp_path / "content" / "audio"
 
     plan = plan_audio(CAST, ENGINES, missing, store, database_is_local=False)
@@ -204,7 +205,7 @@ def test_a_folder_that_does_not_exist_names_every_line(tmp_path: Path, store: Lo
 
 
 def test_a_store_that_holds_other_bytes_under_a_key_is_a_problem_and_is_not_written_over(
-    clips: Path, store: LocalAudioStore, store_dir: Path
+    clips: Path, store: AudioStore, store_dir: Path
 ):
     store.put(KEYS["b2"], b"RIFF an older rendering of the line", "audio/wav")
 
@@ -224,17 +225,85 @@ def test_a_store_that_holds_other_bytes_under_a_key_is_a_problem_and_is_not_writ
     "base",
     ["http://localhost:8000/audio", "http://127.0.0.1:8000/audio", "http://[::1]:8000/audio", "/audio"],
 )
-def test_a_local_audio_url_is_refused_for_a_database_that_is_not_local(
-    clips: Path, tmp_path: Path, base: str
-):
-    local = LocalAudioStore(tmp_path / "store", base)
+def test_a_local_audio_url_is_refused_for_a_database_that_is_not_local(clips: Path, base: str):
+    local = LocalAudioStore(clips, base)
 
     plan = plan_audio(CAST, ENGINES, clips, local, database_is_local=False)
 
     # Once, not once per line.
     assert len(plan.problems) == 1
     assert "AUDIO_BASE_URL" in plan.problems[0] and f"{base}/{KEYS['b1']}" in plan.problems[0]
-    assert copy_clips(plan, clips, local) == 0 and files(tmp_path / "store") == {}
+
+
+@pytest.mark.parametrize(
+    "base",
+    [
+        "https://api.example",
+        "https://api.example/",
+        "https://api.example/clips",
+        "https://api.example/audio/v2",
+        "https://api.example/myaudio",
+    ],
+)
+def test_an_audio_url_the_api_does_not_serve_is_refused_for_a_database_that_is_not_local(
+    clips: Path, base: str
+):
+    plan = plan_audio(CAST, ENGINES, clips, LocalAudioStore(clips, base), database_is_local=False)
+
+    assert len(plan.problems) == 1
+    assert "AUDIO_BASE_URL" in plan.problems[0] and "/audio" in plan.problems[0]
+    assert LocalAudioStore(clips, base).url(KEYS["b1"]) in plan.problems[0]
+    # A local database is a developer's own: nothing is asked of the URL there.
+    assert (
+        plan_audio(CAST, ENGINES, clips, LocalAudioStore(clips, base), database_is_local=True).problems == []
+    )
+
+
+@pytest.mark.parametrize(
+    "base", ["https://api.example/audio", "https://api.example/audio/", "https://example.com/api/audio"]
+)
+def test_an_audio_url_that_ends_in_audio_is_fine(clips: Path, base: str):
+    plan = plan_audio(CAST, ENGINES, clips, LocalAudioStore(clips, base), database_is_local=False)
+
+    assert plan.problems == [] and len(plan.urls) == 5
+
+
+def test_a_local_store_that_is_not_the_clips_folder_is_refused_for_a_database_that_is_not_local(
+    clips: Path, store_dir: Path
+):
+    """A leftover AUDIO_LOCAL_DIR in production: the clips would go into the
+    container's own files and vanish at the next deploy."""
+    elsewhere = LocalAudioStore(store_dir, BASE)
+
+    plan = plan_audio(CAST, ENGINES, clips, elsewhere, database_is_local=False)
+
+    # Once, not once per line, and it names both folders and the setting.
+    assert len(plan.problems) == 1
+    problem = plan.problems[0]
+    assert str(store_dir) in problem and str(clips) in problem and "AUDIO_LOCAL_DIR" in problem
+    assert copy_clips(plan, clips, elsewhere) == 0
+    assert not store_dir.exists()
+
+
+def test_a_local_store_elsewhere_is_fine_for_a_local_database(clips: Path, store_dir: Path):
+    plan = plan_audio(CAST, ENGINES, clips, LocalAudioStore(store_dir, BASE), database_is_local=True)
+
+    assert plan.problems == [] and len(plan.copy) == 4
+
+
+def test_the_clips_folder_under_another_spelling_is_still_the_clips_folder(clips: Path):
+    spelled = clips.parent / "audio" / ".." / "audio"
+
+    plan = plan_audio(CAST, ENGINES, clips, LocalAudioStore(spelled, BASE), database_is_local=False)
+
+    assert (plan.problems, plan.copy) == ([], [])
+
+
+def test_a_store_that_is_not_a_folder_is_not_asked_where_it_is(clips: Path, store: AudioStore):
+    """A bucket keeps what it is given, so it may differ from the clips folder."""
+    plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
+
+    assert plan.problems == [] and len(plan.copy) == 4
 
 
 def test_a_local_audio_url_is_fine_for_a_local_database(clips: Path, tmp_path: Path):
@@ -245,12 +314,12 @@ def test_a_local_audio_url_is_fine_for_a_local_database(clips: Path, tmp_path: P
     assert plan.problems == [] and len(plan.urls) == 5
 
 
-def test_a_public_audio_url_is_fine_for_either_database(clips: Path, store: LocalAudioStore):
+def test_a_public_audio_url_is_fine_for_either_database(clips: Path, store: AudioStore):
     assert plan_audio(CAST, ENGINES, clips, store, database_is_local=True).problems == []
     assert plan_audio(CAST, ENGINES, clips, store, database_is_local=False).problems == []
 
 
-def test_a_store_that_cannot_be_read_is_one_problem_and_planning_stops(clips: Path, store: LocalAudioStore):
+def test_a_store_that_cannot_be_read_is_one_problem_and_planning_stops(clips: Path, store: AudioStore):
     refused = Watched(store, fail_get=RuntimeError("SignatureDoesNotMatch: the request signature is wrong"))
 
     plan = plan_audio(CAST, ENGINES, clips, refused, database_is_local=False)
@@ -265,7 +334,7 @@ def test_a_store_that_cannot_be_read_is_one_problem_and_planning_stops(clips: Pa
 
 
 def test_planning_writes_nothing_and_asks_the_store_once_for_each_clip(
-    clips: Path, store: LocalAudioStore, store_dir: Path
+    clips: Path, store: AudioStore, store_dir: Path
 ):
     watched = Watched(store)
     before = files(clips)
@@ -349,7 +418,7 @@ def test_the_bucket_store_does_not_depend_on_the_content_directory(
 # Copying
 
 
-def test_copying_puts_each_listed_clip_into_the_store(clips: Path, store: LocalAudioStore, store_dir: Path):
+def test_copying_puts_each_listed_clip_into_the_store(clips: Path, store: AudioStore, store_dir: Path):
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
 
     assert copy_clips(plan, clips, store) == 4
@@ -362,7 +431,7 @@ def test_copying_puts_each_listed_clip_into_the_store(clips: Path, store: LocalA
     assert copy_clips(again, clips, store) == 0
 
 
-def test_a_copied_clip_carries_the_content_type_of_its_extension(tmp_path: Path, store: LocalAudioStore):
+def test_a_copied_clip_carries_the_content_type_of_its_extension(tmp_path: Path, store: AudioStore):
     folder = tmp_path / "clips"
     folder.mkdir()
     (folder / "0123456789abcdef.mp3").write_bytes(b"ID3 a clip")
@@ -378,7 +447,7 @@ def test_a_copied_clip_carries_the_content_type_of_its_extension(tmp_path: Path,
     ]
 
 
-def test_a_plan_with_problems_copies_nothing(clips: Path, store: LocalAudioStore, store_dir: Path):
+def test_a_plan_with_problems_copies_nothing(clips: Path, store: AudioStore, store_dir: Path):
     (clips / KEYS["b2"]).unlink()
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
     assert plan.problems and plan.copy == [KEYS["b1"], KEYS["b3"], KEYS["b4"]]
@@ -391,23 +460,21 @@ def test_a_plan_with_problems_copies_nothing(clips: Path, store: LocalAudioStore
 # What the seed asks
 
 
-def test_url_for_gives_the_planned_url_of_a_line(clips: Path, store: LocalAudioStore):
+def test_url_for_gives_the_planned_url_of_a_line(clips: Path, store: AudioStore):
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
 
     assert plan.url_for(SLUG, "b1", "May hapunan sa bahay ni Kapitan Tiago.") == f"{BASE}/{KEYS['b1']}"
     assert plan.url_for(SLUG, "ex3", "Siya si Crisostomo Ibarra.") == f"{BASE}/{KEYS['ex3']}"
 
 
-def test_url_for_has_no_url_for_a_line_the_plan_does_not_know(clips: Path, store: LocalAudioStore):
+def test_url_for_has_no_url_for_a_line_the_plan_does_not_know(clips: Path, store: AudioStore):
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
 
     assert plan.url_for(SLUG, "b9", "Isang bagong linya.") is None
     assert plan.url_for("another-lesson", "b1", "May hapunan sa bahay ni Kapitan Tiago.") is None
 
 
-def test_url_for_fails_when_the_seed_reads_another_text_than_the_plan_did(
-    clips: Path, store: LocalAudioStore
-):
+def test_url_for_fails_when_the_seed_reads_another_text_than_the_plan_did(clips: Path, store: AudioStore):
     plan = plan_audio(CAST, ENGINES, clips, store, database_is_local=False)
 
     with pytest.raises(ValueError, match=f"{SLUG}/b1") as caught:

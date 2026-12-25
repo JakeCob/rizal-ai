@@ -65,7 +65,7 @@ COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --chown=app:app apps/api/alembic.ini ./alembic.ini
 COPY --chown=app:app apps/api/alembic ./alembic
 COPY --chown=app:app content ./content
-RUN mkdir -p /app/data/raw /app/data/audio && chown -R app:app /app/data
+RUN mkdir -p /app/data/raw && chown -R app:app /app/data
 # The pinned Gutenberg texts (D37). A plain COPY, so a missing text fails the
 # build instead of shipping an empty corpus directory.
 COPY --chown=app:app apps/api/data/raw/ /app/data/raw/

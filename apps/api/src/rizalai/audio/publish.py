@@ -6,7 +6,9 @@ here before it touches the database. For every cast line the plan works out
 the key, checks that its clip is in that folder, asks the configured store
 whether it holds the clip already, and notes the URL the line will get.
 Anything wrong is a problem that names the line, and a plan with a problem
-writes nothing anywhere.
+writes nothing anywhere. For a database that is not local, a local store in
+another folder than the clips folder and a URL the API would not serve are
+problems too.
 
 Planning only reads. The store is asked here, before the bootstrap takes
 its lock or opens a transaction; the seed then gets a plain lookup, url_for.
@@ -19,8 +21,8 @@ from urllib.parse import urlsplit
 from rizalai.audio.casting import CastLine
 from rizalai.audio.engines import TTSEngine
 from rizalai.audio.render import key_for
-from rizalai.audio.store import CONTENT_TYPES, AudioStore
-from rizalai.config import is_local_host
+from rizalai.audio.store import CONTENT_TYPES, AudioStore, LocalAudioStore
+from rizalai.config import is_local_host, serves_audio
 
 
 @dataclass
@@ -59,8 +61,23 @@ def plan_audio(
     database_is_local: bool,
 ) -> AudioPlan:
     """Plan the audio of every cast line against the clips in `clips_dir`
-    and what `store` holds. Reads only."""
+    and what `store` holds. Reads only.
+
+    A database that is not local is production, and more is asked there:
+    the URLs must be public and end in /audio/<key>, and a local store must
+    be the clips folder itself, which ships in the image. Any other folder
+    is in the container, and what is copied there is gone at the next deploy."""
     plan = AudioPlan()
+    if (
+        not database_is_local
+        and isinstance(store, LocalAudioStore)
+        and store.directory.resolve() != clips_dir.resolve()
+    ):
+        plan.problems.append(
+            f"the audio store is the local folder {store.directory}, not the clips folder {clips_dir}, "
+            "and the database is not local: clips copied there are lost at the next deploy; unset "
+            "AUDIO_LOCAL_DIR so the committed clips are served, or set AUDIO_STORE=s3"
+        )
     # What is wrong with the clip of each key seen so far, None when it is
     # fine. Lines that share a key share its clip, and the store is asked once.
     faults: dict[str, str | None] = {}
@@ -102,10 +119,17 @@ def plan_audio(
 
     # Every URL has the store's base, so the first one speaks for them all.
     first = next(iter(plan.urls.values()), None)
-    if first is not None and not database_is_local and is_local_host(urlsplit(first).hostname):
+    if first is None or database_is_local:
+        return plan
+    if is_local_host(urlsplit(first).hostname):
         plan.problems.append(
             f"the audio URLs are local ({first}) and the database is not: set AUDIO_BASE_URL to the "
             "API's public address followed by /audio"
+        )
+    elif not serves_audio(first.rsplit("/", 1)[0]):
+        plan.problems.append(
+            f"the audio URLs ({first}) are not under /audio, where the API serves clips: set "
+            "AUDIO_BASE_URL to the API's public address followed by /audio"
         )
     return plan
 

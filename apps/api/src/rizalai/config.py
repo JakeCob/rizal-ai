@@ -108,7 +108,8 @@ class Settings(BaseSettings):
         naming each one. A local default counts as missing: an origin list
         that is only localhost, a database or audio URL on localhost, an
         LLM_PROVIDER left to its default. The audio URL is needed with either
-        store, because it is written into every lesson. A no-op outside
+        store, because it is written into every lesson: it must be https and
+        end in /audio, where the API serves the clips. A no-op outside
         production, except that Railway with a non-production ENV is refused
         outright."""
         if self.railway_environment and self.env != "production":
@@ -133,8 +134,11 @@ class Settings(BaseSettings):
                 "S3_SECRET_ACCESS_KEY": self.s3_secret_access_key,
             }
             missing += [name for name, value in s3.items() if not value.strip()]
-        if not self.audio_base_url.strip() or is_local_host(urlsplit(self.audio_base_url).hostname):
+        audio = self.audio_base_url.strip()
+        if not audio or is_local_host(urlsplit(audio).hostname):
             missing.append("AUDIO_BASE_URL")
+        elif urlsplit(audio).scheme != "https" or not serves_audio(audio):
+            missing.append("AUDIO_BASE_URL (https, the API's public address followed by /audio)")
         if "llm_provider" not in self.model_fields_set:
             missing.append("LLM_PROVIDER (write it out; fake is allowed)")
         elif self.llm_provider == "openrouter" and not self.openrouter_api_key.strip():
@@ -153,6 +157,13 @@ LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})  # noqa: S
 def is_local_host(host: str | None) -> bool:
     """True for this machine, and for no host at all (a relative URL, a socket)."""
     return host is None or host.lower() in LOCAL_HOSTS
+
+
+def serves_audio(base_url: str) -> bool:
+    """True when the path of an audio base URL ends in /audio. The API
+    serves clips at /audio/{key} and nowhere else, so any other base is
+    written into every lesson and plays nothing."""
+    return urlsplit(base_url).path.rstrip("/").endswith("/audio")
 
 
 def _database_host(url: str) -> str | None:

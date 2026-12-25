@@ -361,7 +361,8 @@ def _audio_plan(
         if line.line.ref in without:
             (clips / key_for(engines[line.voice], line.line.text, line.take)).unlink(missing_ok=True)
     store = LocalAudioStore(folder / "store", AUDIO_BASE)
-    return plan_audio(cast, engines, clips, store, database_is_local=False), clips, store
+    # The test database is local, and so a store beside the clips folder is allowed.
+    return plan_audio(cast, engines, clips, store, database_is_local=True), clips, store
 
 
 def _reword_b1(tmp_path: Path) -> Path:

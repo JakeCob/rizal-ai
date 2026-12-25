@@ -13,7 +13,8 @@
   variable: SESSION_JWT_SECRET, CORS_ORIGINS (localhost-only counts as
   missing), DATABASE_URL (localhost counts as missing), LLM_PROVIDER (must be
   written out; fake is allowed), AUDIO_BASE_URL with either audio store
-  (localhost counts as missing: the URL is written into every lesson), the
+  (localhost counts as missing: the URL is written into every lesson; so
+  does a URL that is not https or whose path does not end in /audio), the
   four S3 settings under AUDIO_STORE=s3, and the key of the chosen LLM
   provider. Given ENV=local, the same settings load and start fine.
 - Given Railway's RAILWAY_ENVIRONMENT with ENV unset, then the API runs as
@@ -187,6 +188,38 @@ def test_production_needs_a_public_audio_base_url_with_either_store(monkeypatch,
         settings = _env(monkeypatch, AUDIO_STORE=store, AUDIO_BASE_URL=value)
     with pytest.raises(ProductionConfigError, match="AUDIO_BASE_URL"):
         settings.validate_for_production()
+
+
+@pytest.mark.parametrize("store", ["local", "s3"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "http://api.example/audio",
+        "https://api.example",
+        "https://api.example/",
+        "https://api.example/clips",
+        "https://api.example/audio/v2",
+        "api.example/audio",
+    ],
+    ids=["http", "no-path", "slash", "other-path", "past-audio", "no-scheme"],
+)
+def test_production_needs_an_https_audio_base_url_that_ends_in_audio(monkeypatch, store, value):
+    """The route is /audio/{key} and the web app is served over https: any
+    other base URL would be written into every lesson and play nothing."""
+    settings = _env(monkeypatch, AUDIO_STORE=store, AUDIO_BASE_URL=value)
+    with pytest.raises(ProductionConfigError, match="AUDIO_BASE_URL"):
+        settings.validate_for_production()
+
+
+@pytest.mark.parametrize(
+    "value", ["https://api.example/audio", "https://api.example/audio/", "https://example.com/api/audio"]
+)
+def test_production_accepts_an_https_audio_base_url_that_ends_in_audio(monkeypatch, value):
+    _env(monkeypatch, AUDIO_BASE_URL=value).validate_for_production()
+
+
+def test_local_development_asks_nothing_of_the_audio_base_url(monkeypatch):
+    _env(monkeypatch, ENV="local", AUDIO_BASE_URL="http://192.168.1.20:8000/clips").validate_for_production()
 
 
 def test_the_local_audio_folder_is_the_audio_folder_of_the_content_directory(monkeypatch):
