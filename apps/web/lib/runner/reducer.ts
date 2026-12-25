@@ -5,14 +5,14 @@
  * Flow: vignette beats in order. A beat with exercise_after runs that
  * exercise before the next beat. After the last beat, every exercise not yet
  * run plays in order. A listen_tap with no audio counts as already run, so it
- * never shows (plan 014 C). Wrong answers spend hearts; zero hearts ends the
- * session. Nothing here talks to the network.
+ * never shows (plan 014 C). Wrong answers cost nothing (D42): the API
+ * schedules them for review. Nothing here talks to the network.
  */
 import type { LessonOut } from "@/lib/types.generated";
 import { grade, isEmptyResponse, type ExerciseResponse } from "./grade";
 import { isPlayable } from "./playable";
 
-export type Phase = "vignette" | "exercise" | "feedback" | "complete" | "out_of_hearts";
+export type Phase = "vignette" | "exercise" | "feedback" | "complete";
 
 export interface Result {
   exerciseId: string;
@@ -27,7 +27,6 @@ export interface RunnerState {
   /** Beat to resume after an exercise attached to a beat; null when in the tail. */
   resumeBeat: number | null;
   ranKeys: string[];
-  hearts: number;
   xp: number;
   response: ExerciseResponse | null;
   results: Result[];
@@ -41,7 +40,7 @@ export type RunnerAction =
   | { type: "CHECK" }
   | { type: "CONTINUE" };
 
-export function initialState(lesson: LessonOut, opts: { hearts: number }): RunnerState {
+export function initialState(lesson: LessonOut): RunnerState {
   const hasVignette = lesson.vignette.length > 0;
   const base: RunnerState = {
     lesson,
@@ -50,7 +49,6 @@ export function initialState(lesson: LessonOut, opts: { hearts: number }): Runne
     exerciseIndex: null,
     resumeBeat: null,
     ranKeys: lesson.exercises.filter((e) => !isPlayable(e)).map((e) => e.exercise.key),
-    hearts: opts.hearts,
     xp: 0,
     response: null,
     results: [],
@@ -102,14 +100,12 @@ function check(state: RunnerState): RunnerState {
     ...state,
     phase: "feedback",
     xp: correct ? state.xp + item.exercise.xp : state.xp,
-    hearts: correct ? state.hearts : Math.max(0, state.hearts - 1),
     results: [...state.results, result],
     lastResult: result,
   };
 }
 
 function afterFeedback(state: RunnerState): RunnerState {
-  if (state.hearts === 0) return { ...state, phase: "out_of_hearts" };
   const item = state.exerciseIndex === null ? null : state.lesson.exercises[state.exerciseIndex];
   const ranKeys = item ? [...state.ranKeys, item.exercise.key] : state.ranKeys;
   const next: RunnerState = { ...state, ranKeys, exerciseIndex: null, response: null };

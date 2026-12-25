@@ -129,9 +129,9 @@ describe("the end-screen titles", () => {
     postReviewAnswer: vi.fn(),
   });
 
-  async function play(hearts: number, tokens: string[]) {
+  async function play(tokens: string[]) {
     const user = userEvent.setup();
-    const view = withQuery(<Runner lesson={SHORT} hearts={hearts} api={api()} />);
+    const view = withQuery(<Runner lesson={SHORT} api={api()} />);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     await cont();
     await cont();
@@ -143,16 +143,11 @@ describe("the end-screen titles", () => {
   }
 
   it("sets Lesson complete in the book face", async () => {
-    const { cont, view } = await play(5, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
+    const { cont, view } = await play(["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await cont();
     await cont();
     expect(await screen.findByRole("heading", { name: "Lesson complete" })).toHaveClass("font-serif");
     expectNoScriptOnControls(view.container);
-  });
-
-  it("sets Out of hearts in the book face", async () => {
-    await play(1, ["gabi"]);
-    expect(await screen.findByRole("heading", { name: "Out of hearts" })).toHaveClass("font-serif");
   });
 });
 

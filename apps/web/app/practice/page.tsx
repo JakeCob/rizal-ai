@@ -3,35 +3,47 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, X } from "lucide-react";
+import { X } from "lucide-react";
 import { ExerciseView } from "@/components/runner/ExerciseView";
 import { useShortcuts } from "@/components/runner/useShortcuts";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { getApiClient } from "@/lib/api";
+import { ApiError } from "@/lib/api/client";
 import { correctAnswerText, isEmptyResponse, type ExerciseResponse } from "@/lib/runner/grade";
 import { cn } from "@/lib/utils";
 import type { ReviewAnswerOut } from "@/lib/types.generated";
 
+let visits = 0;
+
 /**
- * Practice session over due review items (SPEC.md 6.6). Every tenth answer
- * refills hearts server-side, which is the practice-to-refill flow. Grading
- * happens on the server here because review answers reschedule the item;
- * the round trip is acceptable outside the lesson runner.
+ * Practice session over due review items (SPEC.md 6.6), opened from home.
+ * Grading happens on the server here because review answers reschedule the
+ * item; the round trip is acceptable outside the lesson runner.
  */
 export default function PracticePage() {
   const api = getApiClient();
   const queryClient = useQueryClient();
-  const due = useQuery({ queryKey: ["review", "due"], queryFn: () => api.getReviewDue() });
+  // A key per visit, so the list is never reused: the API refuses an item that
+  // was already answered, and an old list would be a list of refusals.
+  const [visit] = useState(() => ++visits);
+  const due = useQuery({
+    queryKey: ["review", "due", visit],
+    queryFn: () => api.getReviewDue(),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
   const [index, setIndex] = useState(0);
   const [response, setResponse] = useState<ExerciseResponse | null>(null);
   const [result, setResult] = useState<ReviewAnswerOut | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const startedAt = useRef(Date.now());
 
   useEffect(() => {
     startedAt.current = Date.now();
     setResponse(null);
     setResult(null);
+    setFailed(false);
   }, [index]);
 
   const items = due.data?.items ?? [];
@@ -40,6 +52,7 @@ export default function PracticePage() {
   const submit = async () => {
     if (!item || !response || isEmptyResponse(response) || busy) return;
     setBusy(true);
+    setFailed(false);
     try {
       const out = await api.postReviewAnswer({
         exercise_id: item.exercise.id,
@@ -47,7 +60,11 @@ export default function PracticePage() {
         duration_ms: Math.max(0, Date.now() - startedAt.current),
       });
       setResult(out);
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
+      void queryClient.invalidateQueries({ queryKey: ["review-due-count"] });
+    } catch (error) {
+      // 409: answered elsewhere, for example in another tab. Move on.
+      if (error instanceof ApiError && error.status === 409) setIndex((i) => i + 1);
+      else setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -84,15 +101,16 @@ export default function PracticePage() {
         <p className="flex-1 text-center text-sm font-bold text-muted-foreground">
           Review {index + 1} of {items.length}
         </p>
-        <span aria-label="Hearts" className="flex items-center gap-1 font-extrabold text-danger">
-          <Heart aria-hidden className="h-5 w-5 fill-current" />
-          {result?.hearts ?? "–"}
-        </span>
         <ThemeToggle />
       </header>
 
       <main className="flex-1 px-4 pb-40 pt-2 md:flex md:flex-col md:px-10 md:pt-6">
         <ExerciseView key={item.exercise.id} exercise={item.exercise.exercise} disabled={result !== null} onResponse={setResponse} />
+        {failed && (
+          <p role="alert" className="mt-4 text-center text-danger-foreground">
+            Your answer could not be checked. Check your connection and try again.
+          </p>
+        )}
       </main>
 
       {/* Clipped to the frame like the runner's footer, same width and border (plans 009 and 010). */}

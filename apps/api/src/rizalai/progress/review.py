@@ -1,15 +1,15 @@
 """GET /review/due and POST /review/answer (SPEC.md 6.6).
 
-A practice session is a run of review answers within a 30 minute window.
-Every tenth answer in a session refills hearts, which is the
-practice-to-refill flow of DECISIONS.md D16.
+Only an exercise that is due for this learner can be answered; anything else
+is a 409, so answers cannot be farmed (plan 014 D). session_answered counts
+the review answers of the last 30 minutes.
 """
 
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,14 +19,13 @@ from rizalai.contracts.lesson import ExerciseOut
 from rizalai.db.models import Exercise, ExerciseAttempt, Lesson, ReviewQueue
 from rizalai.db.session import get_session
 from rizalai.lessons.service import get_published_exercise, playable_filter, to_exercise_out
-from rizalai.progress.rules import MAX_HEARTS, apply_regen, grade_response
+from rizalai.progress.rules import MAX_HEARTS, grade_response
 from rizalai.srs.scheduler import record_review
 
 router = APIRouter(prefix="/review", tags=["review"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 
 SESSION_WINDOW = timedelta(minutes=30)
-REFILL_EVERY = 10
 DUE_LIMIT = 10
 
 
@@ -84,6 +83,15 @@ async def due(user: CurrentUser, session: Session) -> ReviewDueOut:
 async def answer(body: ReviewAnswerIn, user: CurrentUser, session: Session) -> ReviewAnswerOut:
     exercise = await get_published_exercise(session, body.exercise_id)
     now = datetime.now(UTC)
+    due_id = await session.scalar(
+        select(ReviewQueue.id).where(
+            ReviewQueue.user_id == user.id,
+            ReviewQueue.exercise_id == exercise.id,
+            ReviewQueue.due_at <= now,
+        )
+    )
+    if due_id is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="exercise is not due for review")
     correct = grade_response(exercise.type, exercise.answer, body.response)
     item = await record_review(session, user.id, exercise.id, correct, now)
     session.add(
@@ -109,14 +117,10 @@ async def answer(body: ReviewAnswerIn, user: CurrentUser, session: Session) -> R
         )
     )
     session_answered = int(answered or 0)
-    apply_regen(user, now)
-    if session_answered % REFILL_EVERY == 0:
-        user.hearts = MAX_HEARTS
-        user.hearts_updated_at = now
     await session.commit()
     return ReviewAnswerOut(
         correct=correct,
-        hearts=user.hearts,
+        hearts=MAX_HEARTS,
         session_answered=session_answered,
         next_due_at=item.due_at,
         state=item.state,

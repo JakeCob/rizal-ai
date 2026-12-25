@@ -73,7 +73,7 @@ export function mockComplete(lessonId: string, results: { exerciseId: string; co
     xp_earned: xp,
     total_xp: xp,
     streak_count: 1,
-    hearts: 5 - results.filter((r) => !r.correct).length,
+    hearts: 5,
     results: results.map((r) => ({ exercise_id: r.exerciseId, correct: r.correct, xp: r.correct ? 10 : 0 })),
   };
 }

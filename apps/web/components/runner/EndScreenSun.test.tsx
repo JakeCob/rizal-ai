@@ -1,7 +1,8 @@
 /**
  * Behavior (plan 012): the completion screen shows a large faint sun centered
  * behind the score, accent gold in light and the warm dark gold in dark; the
- * out-of-hearts screen does not; the text over it stays at 4.5:1.
+ * text over it stays at 4.5:1. A learner who missed something is told it comes
+ * back in review (plan 014 D).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
@@ -32,11 +33,11 @@ function api(): ApiClient {
   };
 }
 
-function renderRunner(hearts: number) {
+function renderRunner() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <Runner lesson={SHORT} hearts={hearts} api={api()} />
+      <Runner lesson={SHORT} api={api()} />
     </QueryClientProvider>,
   );
 }
@@ -54,7 +55,7 @@ async function playEx1(user: ReturnType<typeof userEvent.setup>, tokens: string[
 describe("end screen sun", () => {
   it("sits behind the score on Lesson complete", async () => {
     const user = userEvent.setup();
-    const { container } = renderRunner(5);
+    const { container } = renderRunner();
     await playEx1(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     await user.click(screen.getByRole("button", { name: /continue/i }));
@@ -70,14 +71,17 @@ describe("end screen sun", () => {
     expect(sun?.parentElement).toHaveTextContent(/XP$/);
     expect(sun?.parentElement).toHaveClass("relative");
     expect(sun?.parentElement?.parentElement).toHaveClass("isolate");
+    expect(screen.queryByText(/come back in review/)).toBeNull();
   });
 
-  it("is absent on Out of hearts", async () => {
+  it("says missed exercises come back in review, only when there are some", async () => {
     const user = userEvent.setup();
-    const { container } = renderRunner(1);
+    renderRunner();
     await playEx1(user, ["gabi"]);
-    expect(await screen.findByRole("heading", { name: "Out of hearts" })).toBeInTheDocument();
-    expect(container.querySelector('svg[data-motif="sun"]')).toBeNull();
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    expect(await screen.findByRole("heading", { name: "Lesson complete" })).toBeInTheDocument();
+    expect(screen.getByText(/come back in review/)).toBeInTheDocument();
   });
 
   it.each([
