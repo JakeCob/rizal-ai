@@ -14,6 +14,7 @@ once, on a machine that has the model, and served as files.
 import array
 import functools
 import hashlib
+import importlib.util
 import io
 import json
 import logging
@@ -273,22 +274,20 @@ def voice_engines(casting: Casting, content_dir: Path) -> dict[str, TTSEngine]:
     return engines
 
 
-def available_engines(settings: Settings | None) -> list[TTSEngine]:
-    """Every engine that can be constructed right now. Fake is always there.
-    No engine reads the settings any more; the CLI still passes them."""
+def available_engines(settings: Settings | None, casting: Casting, content_dir: Path) -> list[TTSEngine]:
+    """Every engine the bake-off can use right now. Fake is always there. The
+    casting's VoxCPM voices are there when the voxcpm package is installed
+    (it is looked up, not imported, so listing loads nothing) and every
+    reference clip is in place. Google is there when its credentials are
+    configured. No engine reads the settings; the CLI still passes them."""
     engines: list[TTSEngine] = [FakeTTS()]
+    if casting.engine == "voxcpm" and importlib.util.find_spec("voxcpm") is not None:
+        clips = [voice.clip for voice in casting.voices.values()]
+        if all(clip is not None and (content_dir / clip).is_file() for clip in clips):
+            engines += voice_engines(casting, content_dir).values()
     if os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
         try:
             engines.append(GoogleTTS())
         except Exception as exc:  # noqa: BLE001
             log.info("google engine unavailable: %s", exc)
     return engines
-
-
-def engine_by_name(name: str, settings: Settings | None) -> TTSEngine:
-    for engine in available_engines(settings):
-        if engine.name == name:
-            return engine
-    raise ValueError(
-        f"TTS engine {name!r} is not available; installed: {[e.name for e in available_engines(settings)]}"
-    )

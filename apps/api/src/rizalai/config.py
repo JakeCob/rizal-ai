@@ -50,7 +50,8 @@ class Settings(BaseSettings):
     # Audio (D12, D33, plan 015): a local directory or an S3-compatible bucket
     # (Railway buckets). The local directory defaults to the audio folder of
     # the content directory, where the approved clips are committed, so the
-    # API serves them from its image with nothing else set.
+    # API serves them from its image with nothing else set. No setting names
+    # a TTS engine: content/audio.yaml does.
     audio_store: Literal["local", "s3"] = "local"
     audio_local_dir: Path = Field(default_factory=lambda data: data["content_dir"] / "audio")
     audio_base_url: str = "http://localhost:8000/audio"
@@ -59,8 +60,6 @@ class Settings(BaseSettings):
     s3_access_key_id: str = ""
     s3_secret_access_key: str = ""
     s3_region: str = "auto"
-    tts_engine: str = "fake"
-    xtts_speaker_wav: str = ""
 
     # LLM (D09, D32). openrouter is production; the model default depends on the provider.
     llm_provider: Literal["fake", "openrouter", "anthropic"] = "fake"

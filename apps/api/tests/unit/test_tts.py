@@ -15,21 +15,31 @@
 - samples that are not one-dimensional float32 are refused
 - every voice of the casting file gets its own engine
 - the local store writes, reports existence, and yields a URL
-- rendering a set of lines skips keys the store already has
 - the bake-off renders every line with every available engine into a
   samples folder, one file per voice per line, named by engine and voice
+- the engines available to it are the fake one, always; the casting's
+  VoxCPM voices when the voxcpm package is installed (looked up, never
+  imported) and every reference clip is there; and Google with credentials
+- `rizalai render-audio` renders the cast into a folder (the audio folder
+  of the content directory unless told otherwise), prints what it rendered,
+  skipped and could not render, names each failed line with the reason, and
+  exits 1 when a line failed; it asks for no audio store and no database
+- a mistake in the casting file is printed as it is, without a traceback
 """
 
 import array
 import hashlib
 import inspect
 import math
+import shutil
+import sys
 from pathlib import Path
 
 import pytest
 
+from rizalai import cli
 from rizalai.audio import encode
-from rizalai.audio.casting import Casting, CastingError, Voice, load_casting
+from rizalai.audio.casting import Casting, CastingError, CastLine, Line, Voice, load_casting
 from rizalai.audio.encode import EncodeError
 from rizalai.audio.engines import (
     CutOffError,
@@ -45,7 +55,7 @@ from rizalai.audio.engines import (
     voice_engines,
     voxcpm_seed,
 )
-from rizalai.audio.render import audio_key, bakeoff, key_for, render_lines
+from rizalai.audio.render import RenderReport, audio_key, bakeoff, key_for
 from rizalai.audio.store import LocalAudioStore
 
 CONTENT_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "content"
@@ -448,7 +458,7 @@ def test_a_voxcpm_voice_without_a_clip_is_named():
         voice_engines(casting, CONTENT_DIR)
 
 
-# The store, plain rendering and the bake-off
+# The store and the bake-off
 
 
 def test_local_store_put_exists_url(tmp_path: Path):
@@ -458,17 +468,6 @@ def test_local_store_put_exists_url(tmp_path: Path):
     assert store.exists("abc.wav") is True
     assert store.url("abc.wav") == "/audio/abc.wav"
     assert (tmp_path / "abc.wav").read_bytes() == b"RIFF...."
-
-
-def test_render_lines_skips_existing(tmp_path: Path):
-    store = LocalAudioStore(tmp_path, base_url="/audio")
-    engine = FakeTTS()
-    lines = ["Isa.", "Dalawa.", "Isa."]
-    report = render_lines(lines, engine, store)
-    assert report.rendered == 2 and report.skipped == 1
-    again = render_lines(lines, engine, store)
-    assert again.rendered == 0 and again.skipped == 3
-    assert len(list(tmp_path.iterdir())) == 2
 
 
 def test_bakeoff_writes_one_file_per_voice_per_line(tmp_path: Path):
@@ -489,14 +488,224 @@ def test_bakeoff_writes_one_file_per_voice_per_line(tmp_path: Path):
     assert (tmp_path / "README.md").exists() is False
 
 
-def test_available_engines_always_includes_fake():
-    names = [e.name for e in available_engines(settings=None)]
-    assert "fake" in names
+# The engines the bake-off can use
+
+VOXCPM_VOICES = {
+    "babae": Voice(clip="voices/babae.wav", sha256="a" * 64),
+    "lalaki": Voice(clip="voices/lalaki.wav", sha256="b" * 64),
+}
+VOXCPM_CASTING = Casting(engine="voxcpm", narrator="babae", voices=VOXCPM_VOICES, speakers={}, lines={})
+FAKE_CASTING = Casting(
+    engine="fake", narrator="babae", voices={"babae": Voice(), "lalaki": Voice()}, speakers={}, lines={}
+)
+JUST_FAKE = [("fake", "default")]
 
 
-def test_an_engine_that_cannot_be_made_is_left_out(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+def engines_of(casting: Casting, content_dir: Path) -> list[tuple[str, str]]:
+    return [(engine.name, engine.voice) for engine in available_engines(None, casting, content_dir)]
+
+
+@pytest.fixture(autouse=True)
+def no_google_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
-    assert [e.name for e in available_engines(settings=None)] == ["fake"]
+
+
+@pytest.fixture
+def voxcpm_installed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A voxcpm package that can be found, and that fails when anything imports it."""
+    package = tmp_path / "site-packages" / "voxcpm"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text('raise RuntimeError("voxcpm was imported")\n', encoding="utf-8")
+    monkeypatch.delitem(sys.modules, "voxcpm", raising=False)
+    monkeypatch.syspath_prepend(str(package.parent))
+
+
+@pytest.fixture
+def voxcpm_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No voxcpm package, whatever this environment has installed."""
+    monkeypatch.setitem(sys.modules, "voxcpm", None)
+
+
+@pytest.fixture
+def voices(tmp_path: Path) -> Path:
+    """A content folder that holds both reference clips of VOXCPM_CASTING."""
+    content = tmp_path / "content"
+    (content / "voices").mkdir(parents=True)
+    for voice in VOXCPM_VOICES.values():
+        assert voice.clip is not None
+        (content / voice.clip).write_bytes(CLIP)
+    return content
+
+
+def test_the_fake_engine_is_always_available(tmp_path: Path, voxcpm_missing: None):
+    assert engines_of(FAKE_CASTING, tmp_path) == JUST_FAKE
+    assert engines_of(VOXCPM_CASTING, tmp_path) == JUST_FAKE
+
+
+def test_the_castings_voxcpm_voices_are_available_with_the_package_and_the_clips(
+    voices: Path, voxcpm_installed: None
+):
+    found = available_engines(None, VOXCPM_CASTING, voices)
+
+    assert [(engine.name, engine.voice) for engine in found] == [
+        *JUST_FAKE,
+        ("voxcpm", "babae-aaaaaaaa"),
+        ("voxcpm", "lalaki-bbbbbbbb"),
+    ]
+    assert all(isinstance(engine, VoxCPMTTS) for engine in found[1:])
+    # The package was looked up, not imported: listing the engines loads nothing.
+    assert "voxcpm" not in sys.modules
+
+
+def test_without_the_voxcpm_package_its_voices_are_left_out(voices: Path, voxcpm_missing: None):
+    assert engines_of(VOXCPM_CASTING, voices) == JUST_FAKE
+
+
+def test_with_a_reference_clip_missing_the_voxcpm_voices_are_left_out(voices: Path, voxcpm_installed: None):
+    (voices / "voices" / "lalaki.wav").unlink()
+
+    assert engines_of(VOXCPM_CASTING, voices) == JUST_FAKE
+
+
+def test_a_voxcpm_voice_that_names_no_clip_is_left_out_too(voices: Path, voxcpm_installed: None):
+    nameless = Casting(
+        engine="voxcpm", narrator="babae", voices={"babae": Voice(sha256="a" * 64)}, speakers={}, lines={}
+    )
+
+    assert engines_of(nameless, voices) == JUST_FAKE
+
+
+def test_a_casting_for_the_fake_engine_offers_no_voxcpm_voice(voices: Path, voxcpm_installed: None):
+    assert engines_of(FAKE_CASTING, voices) == JUST_FAKE
+
+
+def test_an_engine_that_cannot_be_made_is_left_out(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, voxcpm_missing: None
+):
     # Credentials that lead nowhere: the Google engine fails to start and is not offered.
     monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(tmp_path / "no-such-key.json"))
-    assert [e.name for e in available_engines(settings=None)] == ["fake"]
+
+    assert engines_of(FAKE_CASTING, tmp_path) == JUST_FAKE
+
+
+# The commands
+
+
+def _line(ref: str, text: str) -> CastLine:
+    line = Line(lesson="scaffold-placeholder", ref=ref, kind="beat", speaker=None, text=text)
+    return CastLine(line=line, voice="babae", take=1)
+
+
+def test_a_render_report_says_what_was_done_and_names_each_failed_line():
+    clean = RenderReport(rendered=3, skipped=67)
+    failed = RenderReport(
+        rendered=1,
+        skipped=2,
+        failed=[(_line("b2", "Isa."), "the clip is cut off"), (_line("ex3", "Dalawa."), "too loud")],
+    )
+
+    assert clean.summary() == "rendered 3, skipped 67, failed 0"
+    assert failed.summary().splitlines() == [
+        "rendered 1, skipped 2, failed 2",
+        "scaffold-placeholder/b2: the clip is cut off",
+        "scaffold-placeholder/ex3: too loud",
+    ]
+
+
+def test_render_audio_renders_the_cast_into_the_folder_and_skips_what_is_there(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    out = tmp_path / "clips"
+    command = ["render-audio", "--content-dir", str(CONTENT_DIR), "--out", str(out)]
+
+    assert cli.main(command) == 0
+    # Five lines and four clips: the listen_tap is the whole of the fourth beat, in the same voice.
+    assert capsys.readouterr().out.splitlines() == ["rendered 4, skipped 1, failed 0"]
+    engines = voice_engines(load_casting(CONTENT_DIR), CONTENT_DIR)
+    assert (out / key_for(engines["babae"], "May hapunan sa bahay ni Kapitan Tiago.")).is_file()
+    assert (out / key_for(engines["lalaki"], "Siya si Crisostomo Ibarra.")).is_file()
+    assert len(list(out.iterdir())) == 4
+
+    assert cli.main(command) == 0
+    assert capsys.readouterr().out.splitlines() == ["rendered 0, skipped 5, failed 0"]
+
+
+def test_render_audio_writes_to_the_audio_folder_of_the_content_directory(tmp_path: Path):
+    content = tmp_path / "content"
+    shutil.copytree(CONTENT_DIR, content)
+
+    assert cli.main(["render-audio", "--content-dir", str(content)]) == 0
+
+    assert len(list((content / "audio").iterdir())) == 4
+
+
+def test_render_audio_asks_for_no_audio_store_and_no_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("render-audio must not ask for this")
+
+    for name in ("get_audio_store", "get_session_factory", "dispose_engine"):
+        monkeypatch.setattr(cli, name, forbidden)
+
+    assert (
+        cli.main(["render-audio", "--content-dir", str(CONTENT_DIR), "--out", str(tmp_path / "clips")]) == 0
+    )
+
+
+def test_render_audio_names_a_refused_line_renders_the_rest_and_exits_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+):
+    class Refusing(FakeTTS):
+        def synthesize(self, text: str, take: int = 1) -> bytes:
+            if text == "Marami ang bisita ngayong gabi.":
+                raise CutOffError("the clip stops at full level; add take: 2 for this line")
+            return super().synthesize(text, take)
+
+    def refusing_voices(casting: Casting, content_dir: Path) -> dict[str, FakeTTS]:
+        return {name: Refusing(voice=name) for name in casting.voices}
+
+    monkeypatch.setattr(cli, "voice_engines", refusing_voices)
+    out = tmp_path / "clips"
+
+    assert cli.main(["render-audio", "--content-dir", str(CONTENT_DIR), "--out", str(out)]) == 1
+
+    assert capsys.readouterr().out.splitlines() == [
+        "rendered 3, skipped 1, failed 1",
+        "scaffold-placeholder/b2: the clip stops at full level; add take: 2 for this line",
+    ]
+    assert len(list(out.iterdir())) == 3
+
+
+def test_a_mistake_in_the_casting_file_is_printed_without_a_traceback(tmp_path: Path):
+    content = tmp_path / "content"
+    shutil.copytree(CONTENT_DIR, content)
+    casting_file = content / "audio.yaml"
+    casting_file.write_text(
+        casting_file.read_text(encoding="utf-8").replace("Kapitan Tiago: lalaki", "Kapitan Tiago: tenor"),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["render-audio", "--content-dir", str(content)])
+
+    # SystemExit with a message: Python prints it and exits 1. It names the mistake.
+    assert isinstance(stopped.value.code, str) and "tenor" in stopped.value.code
+    assert not (content / "audio").exists()
+
+
+def test_the_bakeoff_command_renders_the_first_lines_with_every_available_engine(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], voxcpm_missing: None
+):
+    out = tmp_path / "samples"
+
+    assert (
+        cli.main(["tts-bakeoff", "--content-dir", str(CONTENT_DIR), "--out", str(out), "--lines", "2"]) == 0
+    )
+
+    assert sorted(path.name for path in out.iterdir()) == ["fake-default-01.wav", "fake-default-02.wav"]
+    printed = capsys.readouterr().out
+    assert (
+        "May hapunan sa bahay ni Kapitan Tiago." in printed and "Marami ang bisita ngayong gabi." in printed
+    )
+    assert "Dumating ang isang binata." not in printed

@@ -5,16 +5,21 @@ Usage:
   uv run rizalai export-contracts [path]
   uv run rizalai ingest noli_tl [--file PATH] [--no-embed]
   uv run rizalai bootstrap [--content-dir DIR] [--raw-dir DIR] [--embed]
+      [--dry-run] [--audio | --clear-audio] [--allow-audio-loss]
+  uv run rizalai render-audio [--out DIR] [--content-dir DIR]
   uv run rizalai smoke --base-url URL --origin ORIGIN [--expect-lessons N]
 """
 
 import argparse
 import asyncio
 import logging
+import os
 from pathlib import Path
 
-from rizalai.audio.engines import available_engines, engine_by_name
-from rizalai.audio.render import bakeoff, key_for, render_lines
+from rizalai.audio.casting import CastingError, CastLine, cast_lines, content_lines, load_casting
+from rizalai.audio.engines import TTSEngine, available_engines, voice_engines
+from rizalai.audio.publish import AudioPlan, copy_clips, plan_audio
+from rizalai.audio.render import bakeoff, render_cast
 from rizalai.audio.routes import get_audio_store
 from rizalai.audio.store import AudioStore
 from rizalai.config import get_settings
@@ -62,11 +67,36 @@ async def _ingest(key: str, file: Path | None, embed: bool, download: bool) -> N
     )
 
 
-async def _bootstrap(content_dir: Path, raw_dir: Path, embed: bool, dry_run: bool, allow_loss: bool) -> int:
+def _cast(content_dir: Path) -> tuple[list[CastLine], dict[str, TTSEngine]]:
+    """Every line of the content with its voice and take, and an engine per
+    voice. A mistake in content/audio.yaml is printed as it is, and exits 1."""
+    from rizalai.content.loader import load_content
+
+    try:
+        casting = load_casting(content_dir)
+        cast = cast_lines(content_lines(load_content(content_dir)), casting)
+        return cast, voice_engines(casting, content_dir)
+    except CastingError as err:
+        raise SystemExit(str(err)) from None
+
+
+async def _bootstrap(args: argparse.Namespace, content_dir: Path) -> int:
     from rizalai.db.session import get_engine
     from rizalai.ops.bootstrap import bootstrap, script_head
 
-    sources = {key: raw_path(key, raw_dir) for key in EDITIONS}
+    # The audio is planned, and the store asked and filled, before the lock is taken.
+    plan: AudioPlan | None = None
+    clips: int | None = None
+    if args.audio:
+        cast, engines = _cast(content_dir)
+        clips_dir = content_dir / "audio"
+        store = _store()
+        plan = plan_audio(cast, engines, clips_dir, store, database_is_local=get_settings().database_is_local)
+        # copy_clips copies nothing, and says 0, when the plan has a problem.
+        clips = len(plan.copy) if args.dry_run else copy_clips(plan, clips_dir, store)
+
+    sources = {key: raw_path(key, args.raw_dir) for key in EDITIONS}
+    embed, dry_run, allow_loss = args.embed, args.dry_run, args.allow_learner_data_loss
     embedder = embedder_from_settings(get_settings()) if embed else None
     async with get_engine().connect() as lock_conn, get_session_factory()() as session:
         report = await bootstrap(
@@ -79,8 +109,13 @@ async def _bootstrap(content_dir: Path, raw_dir: Path, embed: bool, dry_run: boo
             lock_conn=lock_conn,
             dry_run=dry_run,
             allow_learner_data_loss=allow_loss,
+            audio=plan,
+            clear_audio=args.clear_audio,
+            allow_audio_loss=args.allow_audio_loss,
         )
     await dispose_engine()
+    report.clips = clips
+    report.commit = os.environ.get("RAILWAY_GIT_COMMIT_SHA") or None
     print(report.summary())
     return 0 if report.ok else 1
 
@@ -111,26 +146,18 @@ def _content_lines(content_dir: Path) -> list[str]:
     return lines
 
 
-async def _render_audio(engine_name: str, content_dir: Path) -> None:
-    settings = get_settings()
-    engine = engine_by_name(engine_name, settings)
-    store = _store()
-    report = render_lines(_content_lines(content_dir), engine, store)
-    print(f"{engine.name}: rendered {report.rendered}, skipped {report.skipped}")
-
-    def rendered(lesson: str, ref: str, text: str) -> str | None:
-        key = key_for(engine, text)
-        return store.url(key) if store.exists(key) else None
-
-    async with get_session_factory()() as session:
-        seeded = await seed_content(session, content_dir, audio=rendered)
-    await dispose_engine()
-    print(f"re-seeded {seeded.lessons} lessons with audio urls")
+def _render_audio(content_dir: Path, out_dir: Path | None) -> int:
+    """Render every cast line that has no clip yet into a folder, and nothing
+    else: no audio store is read and no database is opened (plan 015)."""
+    cast, engines = _cast(content_dir)
+    report = render_cast(cast, engines, out_dir or content_dir / "audio")
+    print(report.summary())
+    return 1 if report.failed else 0
 
 
 def _bakeoff(content_dir: Path, out_dir: Path, count: int) -> None:
     settings = get_settings()
-    engines = available_engines(settings)
+    engines = available_engines(settings, load_casting(content_dir), content_dir)
     lines = _content_lines(content_dir)[:count]
     written = bakeoff(lines, engines, out_dir)
     print(f"engines: {[e.name for e in engines]}")
@@ -282,10 +309,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     ingest.add_argument("--no-embed", action="store_true", help="skip the embedding step")
 
-    render = sub.add_parser(
-        "render-audio", help="render vignette lines with a TTS engine and re-seed audio urls"
+    render = sub.add_parser("render-audio", help="render every cast line that has no clip yet into a folder")
+    render.add_argument(
+        "--out", type=Path, default=None, help="default: the audio folder of the content directory"
     )
-    render.add_argument("--engine", default=None, help="fake | mms | xtts | google (default: TTS_ENGINE)")
     render.add_argument("--content-dir", type=Path, default=None)
 
     bake = sub.add_parser("tts-bakeoff", help="render sample lines with every available engine")
@@ -332,6 +359,19 @@ def main(argv: list[str] | None = None) -> int:
         help="seed even when it deletes lessons or exercises that learners have rows for",
     )
 
+    boot_audio = boot.add_mutually_exclusive_group()
+    boot_audio.add_argument(
+        "--audio",
+        action="store_true",
+        help="give every line the URL of its committed clip, copying clips the audio store lacks",
+    )
+    boot_audio.add_argument("--clear-audio", action="store_true", help="set every line back to silent")
+    boot.add_argument(
+        "--allow-audio-loss",
+        action="store_true",
+        help="seed even when a line whose text changed loses its audio",
+    )
+
     smoke = sub.add_parser("smoke", help="check a running API the way the web app uses it")
     smoke.add_argument("--base-url", required=True, help="the API, for example https://api.example")
     smoke.add_argument("--origin", required=True, help="the web app's origin, for the CORS preflight")
@@ -356,25 +396,13 @@ def main(argv: list[str] | None = None) -> int:
 
         print(json.dumps(summarize(args.run_dir), indent=2))
     elif args.command == "render-audio":
-        asyncio.run(
-            _render_audio(
-                args.engine or get_settings().tts_engine, args.content_dir or get_settings().content_dir
-            )
-        )
+        return _render_audio(args.content_dir or get_settings().content_dir, args.out)
     elif args.command == "tts-bakeoff":
         _bakeoff(args.content_dir or get_settings().content_dir, args.out, args.lines)
     elif args.command == "orders":
         _orders(args)
     elif args.command == "bootstrap":
-        return asyncio.run(
-            _bootstrap(
-                args.content_dir or get_settings().content_dir,
-                args.raw_dir,
-                args.embed,
-                args.dry_run,
-                args.allow_learner_data_loss,
-            )
-        )
+        return asyncio.run(_bootstrap(args, args.content_dir or get_settings().content_dir))
     elif args.command == "smoke":
         return asyncio.run(_smoke(args.base_url, args.origin, args.expect_lessons))
     return 0

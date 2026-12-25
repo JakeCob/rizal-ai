@@ -1,4 +1,4 @@
-"""Render lines to a store, keyed by content hash, and the bake-off."""
+"""Render the cast lines into a folder, keyed by content hash, and the bake-off."""
 
 import hashlib
 from dataclasses import dataclass, field
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rizalai.audio.casting import CastLine
 from rizalai.audio.engines import TTSEngine, TTSError
-from rizalai.audio.store import AudioStore, LocalAudioStore
+from rizalai.audio.store import LocalAudioStore
 
 
 def audio_key(engine: str, voice: str, text: str, ext: str = "wav", take: int = 1) -> str:
@@ -31,20 +31,12 @@ class RenderReport:
     # Each line its engine refused, with the reason.
     failed: list[tuple[CastLine, str]] = field(default_factory=list)
 
-
-def render_lines(lines: list[str], engine: TTSEngine, store: AudioStore) -> RenderReport:
-    report = RenderReport()
-    seen: set[str] = set()
-    for text in lines:
-        key = key_for(engine, text)
-        if key in seen or store.exists(key):
-            report.skipped += 1
-            seen.add(key)
-            continue
-        store.put(key, engine.synthesize(text), engine.content_type)
-        seen.add(key)
-        report.rendered += 1
-    return report
+    def summary(self) -> str:
+        """What `rizalai render-audio` prints: the counts, then each failed
+        line as <lesson slug>/<line id> with the reason its engine gave."""
+        lines = [f"rendered {self.rendered}, skipped {self.skipped}, failed {len(self.failed)}"]
+        lines += [f"{cast.line.lesson}/{cast.line.ref}: {reason}" for cast, reason in self.failed]
+        return "\n".join(lines)
 
 
 def render_cast(cast: list[CastLine], engines: dict[str, TTSEngine], out_dir: Path) -> RenderReport:

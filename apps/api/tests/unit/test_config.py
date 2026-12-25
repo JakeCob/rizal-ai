@@ -23,6 +23,8 @@
   it set, then that folder.
 - Given the database the API would use, then the settings say whether it is
   on this machine, so a local audio URL is never published into another.
+- Given a settings file from before plan 015 that still names a TTS engine,
+  then it loads, and no setting names an engine: content/audio.yaml does.
 """
 
 from pathlib import Path
@@ -235,6 +237,21 @@ def test_under_test_it_is_the_test_database_that_counts(monkeypatch):
     assert test_is_here.database_is_local is True
     test_is_there = _env(monkeypatch, ENV="test", DATABASE_URL=here, TEST_DATABASE_URL=there)
     assert test_is_there.database_is_local is False
+
+
+def test_an_old_settings_file_that_names_a_tts_engine_still_loads(monkeypatch, tmp_path):
+    _env(monkeypatch)  # nothing in the environment decides the three settings below
+    for name in ("LOG_LEVEL", "TTS_ENGINE", "XTTS_SPEAKER_WAV"):
+        monkeypatch.delenv(name, raising=False)
+    old = tmp_path / "settings-from-before-plan-015.txt"
+    old.write_text(
+        "LOG_LEVEL=WARNING\nTTS_ENGINE=xtts\nXTTS_SPEAKER_WAV=/srv/speaker.wav\n", encoding="utf-8"
+    )
+
+    settings = Settings(_env_file=old)
+
+    assert settings.log_level == "WARNING"  # the file was read
+    assert not hasattr(settings, "tts_engine") and not hasattr(settings, "xtts_speaker_wav")
 
 
 def test_local_loads_with_the_same_gaps(monkeypatch):
