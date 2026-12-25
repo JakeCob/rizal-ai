@@ -11,8 +11,8 @@ it), is a failed check with the detail, never a traceback.
 With audio=True two more checks follow (plan 015): every vignette beat and
 every listen_tap of every published lesson has a clip under this API's own
 /audio/, the first of them can be fetched whole, and every clip answers a
-byte range request with 206, a Content-Range and exactly the two bytes asked
-for. Safari on iPhone asks for those two bytes first and plays nothing when
+byte range request with 206, a Content-Range, exactly the two bytes asked
+for and an audio content type. Safari on iPhone asks for those two bytes first and plays nothing when
 the answer is a plain 200. When the session or the tree failed, both are
 reported as skipped with that reason.
 """
@@ -274,10 +274,13 @@ async def _audio_checks(client: httpx.AsyncClient, visit: Visit) -> list[Check]:
             failures.append(f"{line}: 206 with no Content-Range")
         elif len(response.content) != 2:
             failures.append(f"{line}: 206 with {len(response.content)} bytes, not 2")
+        elif not response.headers.get("content-type", "").startswith("audio/"):
+            kind = response.headers.get("content-type", "no content type")
+            failures.append(f"{line}: 206 is {kind}, not audio")
     if failures:
         detail = f"{len(failures)} of {len(clips)} clips failed a `Range: bytes=0-1` request: "
         return [first, Check(ranges_name, False, detail + name_failures(failures))]
-    return [first, Check(ranges_name, True, f"{len(clips)} clips answered 206 with two bytes")]
+    return [first, Check(ranges_name, True, f"{len(clips)} clips answered 206 with two bytes of audio")]
 
 
 def format_checks(checks: list[Check]) -> str:

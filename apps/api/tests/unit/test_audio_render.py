@@ -77,6 +77,8 @@ def test_two_lines_of_the_real_content_share_a_key_only_when_they_share_voice_ta
     keys = [key_for(engines[line.voice], line.line.text, line.take) for line in lines]
 
     assert len(set(keys)) == len({(line.voice, line.take, line.line.text) for line in lines})
+    # Plan 015, behavior 5: all 70 keys differ, so no two lines share a clip today.
+    assert len(keys) == 70 and len(set(keys)) == 70
     # The shape the audio route serves: 16 hex characters and the extension.
     assert all(re.fullmatch(r"[a-f0-9]{16}\.mp3", key) for key in keys)
 

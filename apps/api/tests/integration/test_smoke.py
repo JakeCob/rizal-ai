@@ -10,13 +10,16 @@ check fails. Here it runs against the ASGI app through httpx.
 With the audio check (plan 015, behavior 30) two more checks follow the six:
 - Given every beat and listen_tap of every published lesson has a URL under
   the API's own /audio/, the first clip answers 200 with audio, and every
-  clip answers a range request with 206, a Content-Range and two bytes,
-  then both pass and say how many lines and clips they saw.
+  clip answers a range request with 206, a Content-Range, two bytes and an
+  audio content type, then both pass and say how many lines and clips they
+  saw.
 - Given a line with no URL, or with a URL on another host, then the first
   check fails and names the line.
 - Given a clip that answers 200 to a range request, then the first check
   passes and the second fails and says so: that is the state in which
   Safari on iPhone stays silent.
+- Given a 206 without a Content-Range, with other than two bytes or with a
+  content type that is not audio, then the second check fails and says which.
 - Given clips that answer 404, then both fail.
 - Given no session or no tree, then both are skipped with that reason; given
   no line has a URL, then the second is skipped with that reason.
@@ -325,15 +328,26 @@ class ShortRange(AudioStandIn):
         return await super().handle_async_request(request)
 
 
+RANGE_OF_TWO = {"Content-Range": "bytes 0-1/44"}
+
+
 @pytest.mark.parametrize(
     ("response", "said"),
     [
-        (httpx.Response(206, content=CLIP[:2]), "no Content-Range"),
-        (httpx.Response(206, content=CLIP, headers={"Content-Range": "bytes 0-1/44"}), "44 bytes, not 2"),
+        (httpx.Response(206, content=CLIP[:2], headers={"Content-Type": "audio/wav"}), "no Content-Range"),
+        (
+            httpx.Response(206, content=CLIP, headers={**RANGE_OF_TWO, "Content-Type": "audio/wav"}),
+            "44 bytes, not 2",
+        ),
+        (
+            httpx.Response(206, content=b"<h", headers={**RANGE_OF_TWO, "Content-Type": "text/html"}),
+            "206 is text/html, not audio",
+        ),
+        (httpx.Response(206, content=CLIP[:2], headers=RANGE_OF_TWO), "206 is no content type, not audio"),
     ],
-    ids=["no-content-range", "whole-clip-as-206"],
+    ids=["no-content-range", "whole-clip-as-206", "not-audio", "no-content-type"],
 )
-async def test_a_206_without_a_content_range_or_with_other_than_two_bytes_fails(client, db, response, said):
+async def test_a_206_that_is_not_two_bytes_of_audio_with_a_content_range_fails(client, db, response, said):
     await _seed_with_passages(db)
     await seed_content(db, CONTENT_DIR, audio=clip_url)
     transport = ShortRange(client._transport, response)

@@ -484,7 +484,8 @@ def test_the_real_content_casts_with_the_real_casting_file():
 
     cast = cast_lines(content_lines(units), casting_file)
 
-    assert beats > 0 and listen_taps > 0
+    # Plan 015, behavior 5: the 70 lines that were rendered and heard.
+    assert (beats, listen_taps) == (56, 14)
     assert len(cast) == beats + listen_taps
     assert casting_file.engine == "voxcpm"
     assert {c.voice for c in cast} <= {"lalaki", "babae"}
