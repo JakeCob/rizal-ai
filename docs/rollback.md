@@ -52,3 +52,7 @@ Revert the plan 013 web commits and redeploy from the CLI. The service worker ca
 ### Plan 014 E (contents page, flat buttons)
 
 Revert the web commit, bump the service worker cache name, and redeploy from the CLI. The API's two new fields on GET /tree (chapters, published) can stay: the old web app ignores them. The new web app also runs against an older API, without chapter numbers and with unwritten lessons listed as locked. No database change.
+
+### Plan 014 F (language picker)
+
+Web: revert the commit, bump the service worker cache name, and redeploy from the CLI; the stored `rizalai.lang` key is ignored by the old code. To hide the picker alone, remove `<LanguagePicker />` from the screens: English is the default. API: the two `title_tl` columns are nullable and additive, so an older API runs with them in place. Leave the migration applied.

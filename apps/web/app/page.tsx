@@ -6,12 +6,14 @@ import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ProgressPanel } from "@/components/tree/ProgressPanel";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Contents } from "@/components/tree/Contents";
 import { ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import { getApiClient } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { chaptersRead, nextLesson } from "@/lib/tree/summary";
 
 /**
@@ -25,6 +27,7 @@ import { chaptersRead, nextLesson } from "@/lib/tree/summary";
  * contents; the wider side columns and gutters start at 2xl (1536).
  */
 export default function TreePage() {
+  const t = useT();
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
@@ -60,13 +63,14 @@ export default function TreePage() {
         />
         <h1 className="mr-auto font-script text-3xl leading-none min-[375px]:text-4xl">RizalAI</h1>
         <div className="flex items-center gap-3 text-sm font-extrabold sm:gap-4 lg:hidden" aria-live="polite">
-          <span className="flex items-center gap-1 text-gold" aria-label="Streak">
+          <span className="flex items-center gap-1 text-gold" aria-label={t.streak}>
             <Flame aria-hidden className="h-5 w-5" />
             {me.data?.streak_count ?? "–"}
           </span>
         </div>
+        <LanguagePicker className="ml-2" />
         {/* The theme button (plan 013): the header's right end on every width, also from lg where the stats hide. */}
-        <ThemeToggle className="ml-2" />
+        <ThemeToggle className="sm:ml-1" />
       </header>
       {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
       <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
@@ -77,7 +81,7 @@ export default function TreePage() {
         {tree.isPending && <ContentsSkeleton />}
         {tree.isError && (
           <p role="alert" className="mt-8 text-center text-danger">
-            Could not load the contents. Check that the API is running.
+            {t.contentsFailed}
           </p>
         )}
         <ReviewEntry due={due.data} />
@@ -86,7 +90,7 @@ export default function TreePage() {
         <ReadingBar next={next} started={started} />
       </main>
 
-      <aside aria-label="Your progress" className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4 lg:self-start">
+      <aside aria-label={t.yourProgress} className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4 lg:self-start">
         <ProgressPanel user={me.data} chapters={chapters} />
         {tree.data && <NextLessonCard next={next} />}
       </aside>
@@ -95,8 +99,9 @@ export default function TreePage() {
 }
 
 function ContentsSkeleton() {
+  const t = useT();
   return (
-    <div className="mt-4 flex flex-col gap-5" aria-busy="true" aria-label="Loading contents">
+    <div className="mt-4 flex flex-col gap-5" aria-busy="true" aria-label={t.contentsLoading}>
       <div className="h-10 w-64 animate-pulse self-center rounded-[2px] bg-muted" />
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="h-6 w-full animate-pulse rounded-[2px] bg-muted" />

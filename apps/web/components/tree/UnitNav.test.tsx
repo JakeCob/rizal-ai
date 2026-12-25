@@ -16,12 +16,12 @@ import { UnitNav } from "./UnitNav";
 const CHAPTERS: Record<string, number> = { a: 1, b: 3, c: 10 };
 
 function lesson(id: string, status: TreeLesson["status"]): TreeLesson {
-  return { id, slug: id, title: id, order_index: 0, status, xp_reward: 10, estimated_minutes: 3, chapters: [CHAPTERS[id]], published: true };
+  return { id, slug: id, title: id, title_tl: null, order_index: 0, status, xp_reward: 10, estimated_minutes: 3, chapters: [CHAPTERS[id]], published: true };
 }
 
 const UNITS: TreeUnit[] = [
-  { id: "u1", slug: "u1", title: "Ibarra's return", order_index: 1, lessons: [lesson("a", "done"), lesson("b", "active")] },
-  { id: "u2", slug: "u2", title: "Noli Me Tangere: The sermon", order_index: 2, lessons: [lesson("c", "locked")] },
+  { id: "u1", slug: "u1", title: "Ibarra's return", title_tl: null, order_index: 1, lessons: [lesson("a", "done"), lesson("b", "active")] },
+  { id: "u2", slug: "u2", title: "Noli Me Tangere: The sermon", title_tl: null, order_index: 2, lessons: [lesson("c", "locked")] },
 ];
 
 afterEach(() => {

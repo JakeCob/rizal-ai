@@ -80,6 +80,21 @@ def test_a_new_defaulted_field_does_not_change_the_hash():
     assert content_hash(changed) != EXAMPLE_HASH
 
 
+def test_a_tagalog_title_does_not_change_the_hash():
+    """The hash is part of the reflection cache key, and a translated title
+    changes nothing a reflection is written from (plan 014 F)."""
+    titled = LessonContent.model_validate({**LESSON_EXAMPLE, "title_tl": "Ang hapunan"})
+    assert titled.title_tl == "Ang hapunan"
+    assert content_hash(titled) == EXAMPLE_HASH
+
+
+def test_every_published_lesson_and_every_unit_has_a_tagalog_title():
+    """Plan 014 F: the Tagalog interface never falls back to an English title."""
+    units = load_content(Path(__file__).resolve().parents[4] / "content")
+    assert [u.slug for u in units if not u.title_tl] == []
+    assert [x.slug for u in units for x in u.lessons if x.published and not x.title_tl] == []
+
+
 def test_content_hash_is_stable_and_sensitive():
     lesson = LessonContent.model_validate(LESSON_EXAMPLE)
     assert content_hash(lesson) == content_hash(LessonContent.model_validate(LESSON_EXAMPLE))

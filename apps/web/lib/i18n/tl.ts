@@ -1,0 +1,127 @@
+import type { Messages } from "./en";
+
+/**
+ * The interface in Tagalog (plan 014 F). A fluent speaker approves every line
+ * here before launch (SPEC.md section 5); the test for good is whether it
+ * reads as if it were written in Tagalog, not translated.
+ */
+const ORDINALS = ["Unang", "Ikalawang", "Ikatlong", "Ikaapat na", "Ikalimang", "Ikaanim na", "Ikapitong", "Ikawalong", "Ikasiyam na", "Ikasampung"];
+const DUE_LIMIT = 10;
+
+/** 4, 6 and 9 end in a consonant when read aloud (apat, anim, siyam), so they take "na". */
+const counted = (n: number) => ([4, 6, 9].includes(n % 10) ? `${n} na` : String(n));
+
+const PARTS_OF_SPEECH: Record<string, string> = {
+  noun: "pangngalan",
+  verb: "pandiwa",
+  adjective: "pang-uri",
+  adverb: "pang-abay",
+  pronoun: "panghalip",
+  conjunction: "pangatnig",
+  interjection: "pandamdam",
+  particle: "kataga",
+};
+
+const LAYERS: Record<string, string> = {
+  "Spanish (Rizal's original, 1887)": "Espanyol (orihinal ni Rizal, 1887)",
+  "Tagalog (Pascual Poblete's 1909 translation)": "Tagalog (salin ni Pascual Poblete, 1909)",
+  "English (Charles Derbyshire's 1912 translation)": "Ingles (salin ni Charles Derbyshire, 1912)",
+};
+
+export const tl: Messages = {
+  // Header
+  languageLabel: "Wika: Tagalog",
+  toDark: "Lumipat sa madilim na kulay",
+  toLight: "Lumipat sa maliwanag na kulay",
+  streak: "Tuloy-tuloy na araw",
+
+  // Home
+  contentsLoading: "Binubuksan ang talaan",
+  contentsFailed: "Hindi mabuksan ang talaan. Tingnan ang iyong koneksyon at subukan muli.",
+  chaptersRead: (read, total) => `${read} sa ${total} kabanata ang nabasa`,
+  part: (n) => (ORDINALS[n - 1] ? `${ORDINALS[n - 1]} bahagi` : `Bahagi ${n}`),
+  chapterColumn: "Kabanata",
+  chapters: (list) => (list.length === 1 ? `kabanata ${list[0]}` : `kabanata ${list.slice(0, -1).join(", ")} at ${list[list.length - 1]}`),
+  read: "nabasa na",
+  current: "kasalukuyan",
+  locked: "nakasara pa",
+  startHere: "Magsimula rito.",
+  youAreHere: "Narito ka na.",
+  minutes: (n) => `Mga ${counted(n)} minuto`,
+  lockedNote: "Magbubukas ito kapag nabasa mo na ang naunang kabanata.",
+  stillWritten: "Isinusulat pa",
+  moreWritten: "Isinusulat pa ang iba",
+  endLabel: "Hanggang dito muna",
+  endTitle: "Nabasa mo na ang lahat ng kabanata sa ngayon.",
+  endNote: "May mga isinusulat pa. Samantala, babalik dito ang mga hindi mo nakuha kapag oras na para balikan.",
+  startReading: "Simulan ang pagbasa",
+  continueReading: "Ituloy ang pagbasa",
+  sendFeedback: "Magpadala ng puna",
+  newTab: "(magbubukas sa bagong tab)",
+
+  // Home, side columns
+  parts: "Mga bahagi",
+  partProgress: (part) => `Pag-usad sa ${part}`,
+  yourProgress: "Ang iyong pag-usad",
+  chaptersReadTerm: "Nabasang kabanata",
+  xOfY: (x, y) => `${x} sa ${y}`,
+  days: (n) => `${counted(n)} araw`,
+  upNext: "Susunod",
+  allCaughtUp: "Nabasa mo na lahat",
+  allCaughtUpNote: "Dito magbubukas ang mga bagong kabanata kapag naisulat na.",
+  goToLesson: "Buksan ang aralin",
+
+  // Review
+  review: "Balik-aral",
+  due: (n) => `May ${n >= DUE_LIMIT ? `${DUE_LIMIT} o higit pang` : counted(n)} pagsasanay na puwede nang balikan.`,
+  practiceNow: "Magsanay na",
+  practiceLoading: "Binubuksan ang balik-aral",
+  nothingDue: "Wala pang babalikan ngayon",
+  practiceDone: "Tapos na ang pagsasanay",
+  comeBack: "Bumalik mamaya, o basahin muli ang isang kabanata mula sa talaan.",
+  closePractice: "Isara ang pagsasanay",
+  reviewOf: (i, n) => `Balik-aral ${i} sa ${n}`,
+  answerNotChecked: "Hindi nasuri ang sagot mo. Tingnan ang iyong koneksyon at subukan muli.",
+
+  // Lesson
+  lessonLoading: "Binubuksan ang aralin",
+  lessonFailed: "Hindi mabuksan ang araling ito.",
+  closeLesson: "Isara ang aralin",
+  lessonProgress: "Pag-usad sa aralin",
+  continue: "Magpatuloy",
+  check: "Suriin",
+  correct: "Tama!",
+  notQuite: "Hindi pa tama",
+  correctAnswer: "Tamang sagot:",
+  story: "Kuwento",
+  playLine: (n) => `Pakinggan ang linya ${n}`,
+  wordGloss: "Kahulugan ng salita",
+  close: "Isara",
+  partOfSpeech: (pos) => PARTS_OF_SPEECH[pos] ?? pos,
+
+  // Exercises
+  sentence_assembly: "Buuin ang pangungusap sa Tagalog",
+  translate_line: "Isalin ang linyang ito",
+  listen_tap: "Pindutin ang mga salitang maririnig mo",
+  comprehension_mc: "Tungkol sa binasa",
+  playAudio: "Pakinggan",
+  yourAnswer: "Ang sagot mo",
+  wordBank: "Mga salita",
+  options: "Mga pagpipilian",
+  keyboardHint: "1 hanggang 9 para pumili ng salita, Backspace para magbawas, Enter para suriin",
+
+  // The end of a lesson
+  lessonComplete: "Tapos na ang aralin",
+  notSaved: "Hindi naitala ang iyong pag-usad. Tingnan ang iyong koneksyon at tapusin muli ang aralin.",
+  xOfYCorrect: (x, y) => `${x} sa ${y} ang tama`,
+  nothingLost: "Walang nabawas sa iyo. Babalik sa balik-aral ang mga hindi mo nakuha.",
+  dayStreak: (n) => `${counted(n)} araw na tuloy-tuloy`,
+  backToContents: "Bumalik sa talaan",
+  thePassage: "Ang sipi",
+  layer: (label) => LAYERS[label] ?? label,
+  rizalsVoice: "Sa tinig ni Rizal",
+  generated: "Binuo mula sa mga siping nakatala rito. Ang mga salitang may kulay lamang ang mismong isinulat ni Rizal.",
+  noReflection: "Wala pang pagninilay ni Rizal para sa araling ito.",
+  reflectionLanguage: "Wika ng pagninilay",
+  plateCaption: "Jose Rizal, dekada 1890",
+};

@@ -22,7 +22,7 @@ import path from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PLATE_CAPTION } from "@/components/card/ReflectionCard";
+import { en } from "@/lib/i18n/en";
 import { createMockClient } from "@/lib/api/client";
 import { parseTokens, resolveValue, toRgba } from "./contrast";
 
@@ -67,9 +67,9 @@ describe("the portrait source", () => {
   });
 
   it("captions the plate with no more than the source records", () => {
-    expect(PLATE_CAPTION).toBe("Jose Rizal, 1890s");
+    expect(en.plateCaption).toBe("Jose Rizal, 1890s");
     const source = readFileSync(path.join(WEB, "public/rizal/SOURCE.md"), "utf8");
-    expect(source).toContain(PLATE_CAPTION.split(", ")[1]);
+    expect(source).toContain(en.plateCaption.split(", ")[1]);
   });
 
   it("matches every render to the checksum the script wrote", () => {

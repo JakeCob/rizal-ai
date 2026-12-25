@@ -161,6 +161,40 @@ async def test_tree_lists_the_noli_chapters_each_lesson_reads(client, db):
     ]
 
 
+async def test_tree_carries_tagalog_titles_and_null_where_there_is_none(client, db, tmp_path):
+    """Plan 014 F: given title_tl in unit.yaml and in a lesson file, when the
+    tree is read, then both are sent; a title with no Tagalog is null, and
+    taking one out of the YAML clears it on the next seed."""
+    import shutil
+
+    import yaml
+
+    work = tmp_path / "content"
+    shutil.copytree(CONTENT_DIR, work)
+    folder = work / "units" / "01-test-unit"
+
+    def set_title(name: str, title_tl: str | None) -> None:
+        data = yaml.safe_load((folder / name).read_text())
+        data.pop("title_tl", None)
+        if title_tl:
+            data["title_tl"] = title_tl
+        (folder / name).write_text(yaml.safe_dump(data, allow_unicode=True))
+
+    async def titles() -> tuple[str | None, list[str | None]]:
+        await seed_content(db, work)
+        _, token = mint_token()
+        response = await client.get("/tree", headers={"Authorization": f"Bearer {token}"})
+        unit = Tree.model_validate(response.json()).units[0]
+        return unit.title_tl, [lesson.title_tl for lesson in unit.lessons]
+
+    set_title("unit.yaml", "Ang pagsubok")
+    set_title("01-scaffold-placeholder.yaml", "Ang hapunan")
+    assert await titles() == ("Ang pagsubok", ["Ang hapunan", None, None, None])
+
+    set_title("01-scaffold-placeholder.yaml", None)
+    assert await titles() == ("Ang pagsubok", [None, None, None, None])
+
+
 async def test_seed_removes_dropped_lessons_and_survives_reorder(db, tmp_path):
     """Behavior: given a lesson removed from unit.yaml and the remaining
     lessons reordered, when the seed runs again, then the dropped lesson is

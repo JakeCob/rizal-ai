@@ -27,6 +27,7 @@ class UnitFile(BaseModel):
 
     slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=80)
     title: str = Field(min_length=1, max_length=160)
+    title_tl: str | None = Field(default=None, min_length=1, max_length=160)
     order_index: int = Field(ge=0)
     lessons: list[str] = Field(min_length=1)
 
@@ -34,6 +35,7 @@ class UnitFile(BaseModel):
 class UnitContent(BaseModel):
     slug: str
     title: str
+    title_tl: str | None = None
     order_index: int
     lessons: list[LessonContent]
 
@@ -79,7 +81,10 @@ def content_hash(lesson: LessonContent) -> str:
     (generation/prompt.py reflection_cache_key), so after a re-version every
     cached reflection misses and is regenerated on first view, including
     ones an operator had rejected: re-review reflections after it."""
-    canonical = json.dumps(_canonical(lesson), sort_keys=True, ensure_ascii=False)
+    fields = _canonical(lesson)
+    # A translated title is interface text: no reflection is written from it.
+    fields.pop("title_tl", None)
+    canonical = json.dumps(fields, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -112,6 +117,7 @@ def load_content(content_dir: Path) -> list[UnitContent]:
             UnitContent(
                 slug=unit.slug,
                 title=unit.title,
+                title_tl=unit.title_tl,
                 order_index=unit.order_index,
                 lessons=lessons,
             )

@@ -6,8 +6,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { ExerciseView } from "@/components/runner/ExerciseView";
 import { useShortcuts } from "@/components/runner/useShortcuts";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { getApiClient } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/client";
 import { correctAnswerText, isEmptyResponse, type ExerciseResponse } from "@/lib/runner/grade";
 import { PrintButton, printButton } from "@/components/ui/print-button";
@@ -22,6 +24,7 @@ let visits = 0;
  * item; the round trip is acceptable outside the lesson runner.
  */
 export default function PracticePage() {
+  const t = useT();
   const api = getApiClient();
   const queryClient = useQueryClient();
   // A key per visit, so the list is never reused: the API refuses an item that
@@ -80,14 +83,15 @@ export default function PracticePage() {
     },
   });
 
-  if (due.isPending) return <p className="p-6 text-center text-muted-foreground">Loading review items</p>;
+  if (due.isPending) return <p className="p-6 text-center text-muted-foreground">{t.practiceLoading}</p>;
   if (!item) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="text-2xl font-extrabold">{items.length === 0 ? "Nothing due right now" : "Practice done"}</h1>
-        <p className="text-muted-foreground">Come back later, or read a chapter again from the contents.</p>
+      <div className="relative flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+        <LanguagePicker className="absolute top-1.5 right-3 md:top-3 md:right-6" />
+        <h1 className="text-2xl font-extrabold">{items.length === 0 ? t.nothingDue : t.practiceDone}</h1>
+        <p className="text-muted-foreground">{t.comeBack}</p>
         <Link href="/" className={printButton({ className: "mt-2 w-full md:w-80" })}>
-          Back to contents
+          {t.backToContents}
         </Link>
       </div>
     );
@@ -96,20 +100,23 @@ export default function PracticePage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-3 border-b-2 border-danger px-4 md:h-16 md:px-8">
-        <Link href="/" aria-label="Close practice" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
+        <Link href="/" aria-label={t.closePractice} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
         <p className="flex-1 text-center text-sm font-bold text-muted-foreground">
-          Review {index + 1} of {items.length}
+          {t.reviewOf(index + 1, items.length)}
         </p>
-        <ThemeToggle />
+        <div className="flex">
+          <LanguagePicker />
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="flex-1 px-4 pb-40 pt-2 md:flex md:flex-col md:px-10 md:pt-6">
         <ExerciseView key={item.exercise.id} exercise={item.exercise.exercise} disabled={result !== null} onResponse={setResponse} />
         {failed && (
           <p role="alert" className="mt-4 text-center text-danger-foreground">
-            Your answer could not be checked. Check your connection and try again.
+            {t.answerNotChecked}
           </p>
         )}
       </main>
@@ -131,10 +138,10 @@ export default function PracticePage() {
             )}
           >
             <div className="md:py-5">
-              <p className="text-lg font-extrabold">{result.correct ? "Tama!" : "Not quite"}</p>
+              <p className="text-lg font-extrabold">{result.correct ? t.correct : t.notQuite}</p>
               {!result.correct && (
                 <p className="mt-1 text-sm">
-                  Correct answer: <span className="font-bold">{correctAnswerText(item.exercise.exercise)}</span>
+                  {t.correctAnswer} <span className="font-bold">{correctAnswerText(item.exercise.exercise)}</span>
                 </p>
               )}
             </div>
@@ -143,7 +150,7 @@ export default function PracticePage() {
                 onClick={() => setIndex((i) => i + 1)}
                 className="w-full md:w-auto md:min-w-56 md:px-10"
               >
-                Continue
+                {t.continue}
               </PrintButton>
             </div>
           </div>
@@ -154,7 +161,7 @@ export default function PracticePage() {
               disabled={!response || isEmptyResponse(response) || busy}
               className="w-full md:w-auto md:min-w-56 md:px-10"
             >
-              Check
+              {t.check}
             </PrintButton>
           </div>
         )}

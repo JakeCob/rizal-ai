@@ -147,6 +147,7 @@ async def _seed_lesson(
         "unit_id": unit_uuid,
         "slug": lesson.slug,
         "title": lesson.title,
+        "title_tl": lesson.title_tl,
         "order_index": order_index,
         "version": content_hash(lesson),
         "published": lesson.published,
@@ -216,6 +217,7 @@ async def seed_content(
             "id": uid,
             "slug": unit.slug,
             "title": unit.title,
+            "title_tl": unit.title_tl,
             "order_index": unit.order_index,
         }
         stmt = insert(Unit).values(**values)
