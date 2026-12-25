@@ -1,6 +1,6 @@
 # Plan 015: audio with VoxCPM2 (plan 014 task B)
 
-Workflow phases 0 to 5. Status: in flight. Opened 2026-12-25. This is task B of plan 014, grown large enough to need its own plan. Builders: Claude Code agents, each tests first. The design was read by five reviewers and each finding checked by a second agent before any code was written; what changed is in the Phase 0 record at the end.
+Workflow phases 0 to 5. Status: built and reviewed; waiting on the owner (listening verdict, Tagalog, storage choice, production). Opened 2026-12-25. This is task B of plan 014, grown large enough to need its own plan. Builders: Claude Code agents, each tests first. The design was read by five reviewers and each finding checked by a second agent before any code was written; what changed is in the Phase 0 record at the end.
 
 Scope: every vignette line and every listen_tap transcript (70 lines) gets a clip that plays in production, in two voices the owner chose by ear, with a visible note that the voices are AI-generated.
 
@@ -29,7 +29,7 @@ Three code pull requests instead of one, so that neither the note's Tagalog appr
 1. VoxCPM2 (openbmb/VoxCPM2, Apache-2.0) renders on the VPS CPU in float32: about 6 seconds of compute per second of speech, about 15 GB of memory, one model at a time. voxcpm 2.0.3 on torch 2.16 needs a stand-in for `torch.jit.script`, a float32 copy of the model config, and `torch.manual_seed` before each call.
 2. A first render of all 70 lines with the two chosen voices: 398 seconds of speech. Whisper large-v3 heard every clip at 0.97 or better against its text; 49 of 70 word for word, the rest spelling variants (teniente, yan, niyo).
 3. Three of the 70 first takes lose the end of their last word, all in noli-the-town: b2 ("bayan") and b5 ("kinabukasan") stop dead, and b7 ("tumatawa") loses its final vowel. The model's stop flag fires early; its own retry only catches clips that run too long. Whisper's last word differs from the text's last word in exactly these three. A level rule finds the same three and no other among 100 clips (the 70, one retake, and 29 lines rendered in the other voice): in each, the voice is still at about the clip's average level 12 ms before it goes quiet, where the loudest clean ending is 6.7 dB below it. Take 2 of each line is complete.
-4. A render is repeatable: the same line, seed and thread count gave identical samples; another thread count gave differences of 2 in 65,536. So a take is the same sound every time, not the same bytes on every machine.
+4. A render is repeatable: the same line, seed and thread count gave identical samples; with 16 threads the largest difference was 1 in 32,768 and with 8 threads 72 in 32,768, at the same length. So a take is the same sound every time, not the same bytes on every machine.
 5. Raw clips differ in loudness by 11.6 dB (-29.5 to -17.9 LUFS), and the male voice has spikes 1 to 2 ms long, up to 9 dB over full scale once leveled (one recurring half-millisecond shape, in 25 of the 34 male clips and in none of the female ones, so retakes will not remove it). The leveling rule used for the audition clips (gain capped 6 dB past the ceiling, then a limiter) leaves the male voice 1 to 5 dB quieter than the female one across the 70 lines. A plain gain to -16 LUFS followed by a hard ceiling at -3 dBFS puts all 70 between -17.0 and -16.3 LUFS and alters a median of 6 ms of sound per male clip; the limiter alters 290 ms. Two of the 29 other-voice clips still decoded above full scale as MP3 (by 0.2 and 0.6 dB); with the ceiling one or two dB lower they do not.
 6. No request had ever reached the production bucket. From inside the production container every S3 call (head, get, list) is refused with `SignatureDoesNotMatch`, with any region and either URL style. The bucket variables on the API service are wrong or stale.
 7. `railway ssh ... -- rizalai bootstrap --dry-run` works from the VPS with a key that is already registered, and writes nothing.
@@ -108,12 +108,12 @@ ffmpeg is needed to render, not to serve. `run` is injected so the parsing and a
 - `rizalai render-audio [--out DIR]` renders every cast line that has no clip yet into a folder (`<content dir>/audio` by default) and nothing else: it never reads `AUDIO_STORE` and never touches a database. A line that fails (a cut-off ending) is reported with the fix and the run goes on; the exit code says whether any failed.
 - `rizalai bootstrap --audio` computes the 70 keys from the casting file, refuses (database untouched) unless every clip is in `<content dir>/audio`, copies any the configured store lacks, refuses when the store holds other bytes under one of the keys, and then runs the normal guarded bootstrap with the URLs. It also refuses to write a local audio URL into a database that is not local. With `--dry-run` it reports and writes nothing.
 - `rizalai bootstrap --clear-audio` sets every line back to silent, through the same guarded path. This is the way back when clips cannot be played: a listen_tap without audio is skipped.
-- A plain `bootstrap` keeps the URL of every line whose text is unchanged, as today, and now refuses (rolled back, nothing written) when a line that had audio would lose it, unless `--allow-audio-loss` is given. Every bootstrap summary has an audio line: how many lines have a URL, how many were set, and each one dropped.
+- A plain `bootstrap` keeps the URL of every line whose text is unchanged, as today, and now refuses (rolled back, nothing written) when a line that had audio would lose it, unless `--allow-audio-loss` is given. Every bootstrap that reaches the seed step has an audio line: how many lines have a URL, how many were set, and each one dropped.
 - The store is asked before the lock and before any transaction; the seed gets a plain lookup.
 - `rizalai smoke --audio`: every beat and listen_tap of every published lesson has a URL under the API's own `/audio/`, and each answers a `Range: bytes=0-1` request with 206, a `Content-Range`, two bytes and an audio type; the first is also fetched whole and must answer 200.
 - No upload command. The handoff's "upload" becomes commit and deploy; nothing with a production key runs on the VPS.
 
-**7. The route.** `GET /audio/{key}`: the store is read in a thread (closes tech debt 28). One byte range is honored (206 with `Content-Range`; an end past the clip is clamped; a suffix longer than the clip is the whole clip); a start at or past the end and `bytes=-0` get 416 with `Content-Range: bytes */len` and no cache header; a malformed or multi-part header is ignored (200). Every answer carries `Accept-Ranges: bytes` and a strong `ETag` (the key), so Chrome can cache a 206; `If-Range` that does not match means the whole clip. The content type comes from the key's extension.
+**7. The route.** `GET /audio/{key}`: the store is read in a thread (closes tech debt 28). One byte range is honored (206 with `Content-Range`; an end past the clip is clamped; a suffix longer than the clip is the whole clip); a start at or past the end and `bytes=-0` get 416 with `Content-Range: bytes */len` and no cache header; a malformed or multi-part header is ignored (200). Every 200 and 206 carries `Accept-Ranges: bytes` and a strong `ETag` (the key); a 416 carries `Accept-Ranges` and `Content-Range`, so Chrome can cache a 206; `If-Range` that does not match means the whole clip. The content type comes from the key's extension.
 
 **8. The web player.** `apps/web/lib/audio/player.ts`, a plain module: one element for the whole app, made on the first tap and never at import (server rendering has no Audio). `play(url)` pauses, sets `src` when the url changed or the element reports an error, otherwise rewinds, then plays and swallows a rejected promise, a thrown error and a missing return value. A rejected promise changes nothing else: pausing or changing the source rejects the pending promise of the clip before, and treating that as a failure would make an impatient second tap reload the clip. `stop()` pauses. Both runner components call it and stop when they unmount, so a line cannot read out the answer to the exercise built on it. The line button gets a pressed and a focus style and a 44px hit area without moving its 36px box. No layout baseline moves in this branch, and the gate proves it.
 
@@ -246,12 +246,12 @@ Red first, per task:
 ### Checklist
 
 - [x] B0. Plan, D44 (proposed), plan 014 and SPEC edits: architect
-- [ ] B1. Casting, engine, encoder, rendering: builder, reviewer
-- [ ] B2. Publishing: builder, reviewer
-- [ ] B3. Route: builder, reviewer
-- [ ] B4. Shared player: builder, reviewer
+- [x] B1. Casting, engine, encoder, rendering: builder, reviewer
+- [x] B2. Publishing: builder, reviewer
+- [x] B3. Route: builder, reviewer
+- [x] B4. Shared player: builder, reviewer
 - [ ] B5. AI audio note: builder, reviewer, owner approves the Tagalog
-- [ ] B6. Review and fixes
+- [x] B6. Review and fixes
 - [ ] B7. 70 final clips rendered, machine-checked and committed; owner has heard every one
 - [ ] B8. Pushed, merged, deployed, published, smoke green, phone checklist done: owner
 
@@ -281,12 +281,89 @@ Five reviewers (API fit, operations, iPhone and web, scope, requirements), 85 fi
 
 ## Phase 3 record
 
-Not started.
+Built on 2026-12-25, tests first. Four branches, all stacked: `feat/audio-api` (#18), `feat/audio-player` (#15) and `feat/audio-note` (#16) on #13, and this docs branch (#17) on #9. CI is green on all four, including the home layout baseline on GitHub's runner.
+
+What was built, against the tasks:
+
+- B1 (casting, encoder, engine, rendering): as planned. MMS and XTTS are removed.
+- B2 (publishing): as planned, with `smoke --audio` and the runbook in docs/deploy.md.
+- B3 (route): one byte range, ETag, If-Range, the store read in a thread. The key is matched with `fullmatch`, because `$` lets a final newline through and the key is now echoed in a header.
+- B4 (shared player): one Audio element for the app; both components stop it on unmount; the line button has a 44px hit area on an unchanged 36px box.
+- B5 (note): one line above the feedback link, both languages, service worker cache v8. The Tagalog still needs the owner's approval. Its top padding is 12px, not the 24px first written, because the contents list already ends with 32px.
+- B7 (clips): 70 MP3 files, 6.6 MB, committed under `content/audio/`, rendered by the product engine with `OMP_NUM_THREADS=12`, plus a test that every cast line has a clip, that no clip is unused, and that each is a labeled MP3. The box stays unticked until the owner has heard every line.
+
+Red first: each builder ran its new tests before the code and kept the failing output. The proofs name the test, the command and the failure for casting, the encoder, the engine, keys and rendering, the seed source, publishing, bootstrap, the settings, the command line, the smoke checks, the route (slow store, ranges, If-Range, the newline key), the player (import, skeleton, today's behavior), the two components, the note (strings, home, cache name), the cut-off fix and the committed clips. They are not in the repo: they were kept in the build session's scratch folder.
+
+Not red first, said plainly: tests that pin behavior that already held (a button with no clip plays nothing, a missing key is 404, the first take's key is unchanged, the counts 56, 14 and 70, five of the six command-level bootstrap tests, the smoke run against the real route, which was written after the route). Those were checked by breaking the code on purpose instead: 31 breakages of the route, 34 of the player and its components, about 160 of the API's audio modules, and 6 of the cut-off rule. One survived by design and was then removed with the rule it belonged to.
+
+What changed while building:
+
+- The cut-off rule was replaced twice. The tail rule in the first brief missed the third clipped take; a frame rule could miss a stop that falls between frames; the shipped rule follows the level every millisecond (decision 3).
+- The encoder lowers its ceiling for a clip whose MP3 would pass full scale (decision 4, step 4). Two of the 97 rendered clips need it.
+- The final clips are the same takes as the ones on the listening page, but not the same bytes. The page's MP3s were encoded from 16-bit files, and the engine hands the encoder the model's float samples. Each final clip has the same length as its page clip and differs from it by about as much as two MP3s of inputs one 16-bit step apart differ from each other (22 to 44 dB down, measured per clip).
+
+Machine checks on the 97 final clips (the 70, plus the narration and the children's shout in the other voice): none refused by the cut-off rule; -17.2 to -16.3 LUFS; highest true peak -0.07 dBTP; every file labeled; Whisper's last word matches the line's in all 97. Whisper heard another word in four of the shipping 70 (noli-ibarra-arrival b7 "Ibarra", noli-azotea b5 "naaalala", noli-the-town b6 "pinaderan", noli-fishing ex2 "buwaya"); the listening page points the owner at each.
+
+Run for real, on the VPS:
+
+- The API image built from the branch, against a fresh local database: 70 clips in `/app/content/audio`; `bootstrap --audio --dry-run` then `bootstrap --audio` set 70 URLs and copy nothing; a plain `bootstrap` and a plain `seed` afterwards keep all 70; `smoke --audio` passes all eight checks.
+- Chromium and WebKit with the iPhone profile, against that image and a production build of the player branch: one Audio element, a second tap replaces the first, the same line restarts, three fast taps end on the last, leaving the story stops the clip. Chromium asks with `Range: bytes=0-` and gets 206 with the ETag.
+
+Skipped, and why:
+
+- Safari on a real iPhone: no such device here. It is the owner's step 6.
+- Anything against production: the owner's.
+- The two tests that run the real ffmpeg skip in CI, which has none. Adding it is a workflow change, and the push token has no workflow scope.
+- `load_voxcpm` has no unit test (it needs the 7.5 GB model). It is proven by the render itself.
+- The S3 store against a real bucket: the bucket refuses the API's credentials.
 
 ## Phase 4: Review
 
-Not started.
+The design was reviewed before the build (see the Phase 0 record). After the build, two independent reviewers read the API branch: one as the operator running the runbook, one checking the work against this plan. Neither found a blocker. What they found, all fixed with tests on the API branch unless marked:
+
+- A local store that is not the committed clip folder (a leftover `AUDIO_LOCAL_DIR`) would take a copy of the clips into the running container, and they would vanish at the next deploy. `bootstrap --audio` now refuses that when the database is not local, and the image no longer makes `/app/data/audio`.
+- A plain `rizalai seed` dropped a reworded line's audio without a word. It now prints the audio tally and refuses to lose audio.
+- A renamed or removed line lost its audio with "0 dropped". It now counts as dropped, so the refusal fires. A whole lesson removed from the content is not covered: it shows only in the deletion list (open).
+- A wrong `AUDIO_BASE_URL` passed validation. Production now requires https and a path ending in `/audio`.
+- Clips were copied to the store before the bootstrap's checks. They are now copied after every check and before the seed.
+- The local store made its folder when constructed, so a dry run could create one. It is now made on the first write.
+- `--content-dir` and the default store could point at different folders. The default store now follows the content directory.
+- No test ran `bootstrap` through the command line, which is outside coverage. Eight tests now do, for `seed` and `bootstrap`.
+- The smoke's range check did not look at the content type. It does now.
+- Docs: the rollback text claimed a refusal that cannot act when the store is the clip folder itself; the runbook did not say `bootstrap --audio` must run inside the container; one new rollback case (after rolling the image back, run that image's `bootstrap --audio`). That case is written from the code and has not been exercised.
+
+After the fixes: 711 API tests pass at 93.3 percent coverage (709 and 2 skipped without ffmpeg); ruff and mypy clean; web 364 tests on the player branch and 344 on the note branch, lint and type check clean, Playwright 28 passed on each.
+
+Security and performance: the route reads only keys that match sixteen hex digits and an extension; no shell is involved in calling ffmpeg; nothing new runs on the request path except a file read in a worker thread. Feature flag: none. The audio appears when the owner runs `bootstrap --audio` and disappears with `bootstrap --clear-audio`, which is the switch.
+
+Knowledge share: docs/deploy.md (the runbook), docs/rollback.md (six audio cases), apps/api/README.md (how to render), and the pull request descriptions, which explain the frontend parts for a reader who knows Python better.
 
 ## Phase 5: Retrospective
 
-Not started.
+What went well:
+
+- Measuring before deciding. Rendering all 70 lines on the first day found the clipped takes, the loudness spread and the spikes before any product code existed, and the listening page went out while the build ran.
+- Rendering both narrator voices up front, so the owner's casting choice costs a file edit, not another hour of rendering.
+- Running the real image and real browsers locally. It proved the runbook, the byte ranges and the player together before anything was pushed.
+- The second review. It found the leftover-setting trap, which would have passed every check and failed at the next deploy.
+
+What went badly:
+
+- The cut-off rule was written into a brief from two examples and had to be replaced twice. A rule tuned on examples needs the adversarial cases (noise after the stop, a stop between frames) before it is specified.
+- The plan changed under the builders. One builder followed the brief where the plan had moved on, which was right by its rules and cost a separate fix and a cherry-pick.
+- The build session restarted mid-task and one builder was cut off with uncommitted work. Small commits limited the damage: one commit had to be finished by hand.
+- The listening page was made from 16-bit files and the product encodes float samples, so "the files you heard" and "the files that ship" differ in bytes. The page should have been built from the product engine's output from the start.
+
+Next time:
+
+- Build any listening page from the product's own output.
+- Give a heuristic its hostile test cases before writing its constants into a brief.
+- Freeze the plan when builders start; collect changes in one list and apply them as a fix round.
+
+Open after this plan:
+
+- The owner's verdict on the 70 clips, the casting choices and the Tagalog note.
+- Where production serves clips from (D44 is proposed).
+- ffmpeg in CI, so the two real-encoder tests run there.
+- A lesson removed from the content does not count as audio loss.
+- The listed tech debt: no playing or failure indicator on the play button, the iPhone and Chrome caching notes, S3 timeouts.
