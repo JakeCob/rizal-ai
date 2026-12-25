@@ -28,9 +28,9 @@ Three code pull requests instead of one, so that neither the note's Tagalog appr
 
 1. VoxCPM2 (openbmb/VoxCPM2, Apache-2.0) renders on the VPS CPU in float32: about 6 seconds of compute per second of speech, about 15 GB of memory, one model at a time. voxcpm 2.0.3 on torch 2.16 needs a stand-in for `torch.jit.script`, a float32 copy of the model config, and `torch.manual_seed` before each call.
 2. A first render of all 70 lines with the two chosen voices: 398 seconds of speech. Whisper large-v3 heard every clip at 0.97 or better against its text; 49 of 70 word for word, the rest spelling variants (teniente, yan, niyo).
-3. Two of the 70 clips stop in the middle of their last word (noli-the-town b2 "bayan" and b5 "kinabukasan"). The model's stop flag fires early; its own retry only catches clips that run too long. In both, the last 10 ms of sound is as loud as the clip (within 2 dB), where every clean clip has dropped by 19 dB or more.
+3. Three of the 70 first takes lose the end of their last word, all in noli-the-town: b2 ("bayan") and b5 ("kinabukasan") stop dead, and b7 ("tumatawa") loses its final vowel. The model's stop flag fires early; its own retry only catches clips that run too long. Whisper's last word differs from the text's last word in exactly these three. A level rule finds the same three and no other among 100 clips (the 70, one retake, and 29 lines rendered in the other voice): in each, the speech is still within 6 dB of its recent loudest level in its last 10 ms. Take 2 of each line is complete.
 4. A render is repeatable: the same line, seed and thread count gave identical samples; another thread count gave differences of 2 in 65,536. So a take is the same sound every time, not the same bytes on every machine.
-5. Raw clips differ in loudness by 11.6 dB (-29.5 to -17.9 LUFS), and the male voice has spikes 1 to 2 ms long, up to 9 dB over full scale once leveled. The leveling rule used for the audition clips (gain capped 6 dB past the ceiling, then a limiter) leaves the male voice 1 to 5 dB quieter than the female one across the 70 lines. A plain gain to -16 LUFS followed by a hard ceiling at -3 dBFS puts all 70 between -17.0 and -16.3 LUFS and alters a median of 6 ms of sound per male clip; the limiter alters 290 ms.
+5. Raw clips differ in loudness by 11.6 dB (-29.5 to -17.9 LUFS), and the male voice has spikes 1 to 2 ms long, up to 9 dB over full scale once leveled (one recurring half-millisecond shape, in 25 of the 34 male clips and in none of the female ones, so retakes will not remove it). The leveling rule used for the audition clips (gain capped 6 dB past the ceiling, then a limiter) leaves the male voice 1 to 5 dB quieter than the female one across the 70 lines. A plain gain to -16 LUFS followed by a hard ceiling at -3 dBFS puts all 70 between -17.0 and -16.3 LUFS and alters a median of 6 ms of sound per male clip; the limiter alters 290 ms. Two of the 29 other-voice clips still decoded above full scale as MP3 (by 0.2 and 0.6 dB); with the ceiling one or two dB lower they do not.
 6. No request had ever reached the production bucket. From inside the production container every S3 call (head, get, list) is refused with `SignatureDoesNotMatch`, with any region and either URL style. The bucket variables on the API service are wrong or stale.
 7. `railway ssh ... -- rizalai bootstrap --dry-run` works from the VPS with a key that is already registered, and writes nothing.
 8. The existing layout baselines pass unchanged on the VPS (28 end-to-end tests), so a baseline made there is likely to match GitHub's runner. It is still confirmed on the runner after the first push.
@@ -67,6 +67,7 @@ speakers:
 lines:
   noli-the-town/b2: {take: 2}   # take 1 stops inside "bayan"
   noli-the-town/b5: {take: 2}   # take 1 stops inside "kinabukasan"
+  noli-the-town/b7: {take: 2}   # take 1 loses the last vowel of "tumatawa"
 ```
 
 Rules, in `apps/api/src/rizalai/audio/casting.py`:
@@ -86,7 +87,7 @@ Rules, in `apps/api/src/rizalai/audio/casting.py`:
 - `VoxCPMTTS(voice, clip, sha256, synth=load_voxcpm, encode=to_mp3)`, name `voxcpm`, MP3 out. Constructing it loads nothing and reads nothing, so keys can be computed where there is no model. Its `voice` (the string hashed into keys) is `<name>-<first 8 of the clip's sha256>`, so a new reference clip gives new keys.
 - `synthesize` refuses text that starts with "(" (the model reads a leading parenthesis as a voice description), checks the clip against its checksum, seeds with `voxcpm_seed(text, take) = int.from_bytes(sha256(f"{take}|{text}".encode()).digest()[:4], "big")`, asks the model, refuses a clip that is cut off at the end (the error says to add a take), and returns the encoder's MP3.
 - The model sits behind `Synth` (`sample_rate`, `speak(text, clip, seed) -> bytes` of mono float32 PCM), so tests inject a fake. The real one is loaded once and shared by both voices: the `torch.jit.script` stand-in, the float32 config copy under `~/.cache/rizalai/`, CPU, `cfg_value=2.0, inference_timesteps=10, normalize=False, retry_badcase=True`. `pcm_bytes(wav)` turns the model's array into bytes without numpy and refuses anything that is not one-dimensional float32.
-- `is_cut_off(pcm, rate)`: true when the 10 ms before the clip goes quiet (samples under 0.0001) is within 10 dB of the whole clip's level. On the 70 first-pass clips it flags exactly the two cut ones (levels -0.9 and +1.5 dB; the nearest clean clip is at -19.7).
+- `is_cut_off(pcm, rate)`: the level of each 10 ms frame, in dB relative to the whole clip. The speech ends at the last frame above -20 dB. The clip is cut off when the loudest of the seven frames that end there is above -6 dB and that last frame is within 6 dB of it: the voice was still at full level when it stopped. On 100 rendered clips it flags exactly the three whose last word Whisper heard differently, and it does so for any quiet threshold from -22 to -17 dB. It is a heuristic: a word that ends in a hard stop can look the same, and then the cure is the same, another take.
 - `MMSTTS` and `XTTS` are deleted, with `XTTS_SPEAKER_WAV` (tech debt 14 orders it; MMS is CC BY-NC, XTTS has no Tagalog, and MMS would otherwise load in the render environment). `GoogleTTS` stays as it is apart from the take argument: nobody has credentials to prove a change.
 - `voice_engines(casting, content_dir)` maps each casting voice to an engine. `available_engines(settings, casting, content_dir)` lists fake, the VoxCPM voices when `voxcpm` is installed and the clips exist, and Google when credentials exist; only the bake-off uses it. `engine_by_name` and the `TTS_ENGINE` setting go: the engine is named in `content/audio.yaml` and nowhere else.
 - voxcpm and torch stay out of `pyproject.toml` and `uv.lock` (169 packages). `apps/api/requirements-render.txt` pins the environment that rendered the clips; the README says to install it in a venv outside the project's, with `pip install -e apps/api`, and to run `rizalai render-audio` from there.
@@ -94,9 +95,9 @@ Rules, in `apps/api/src/rizalai/audio/casting.py`:
 **4. Leveling and encoding.** `apps/api/src/rizalai/audio/encode.py`, `to_mp3(pcm, rate, run=subprocess.run)`:
 
 1. Refuse empty input. Measure integrated loudness with ffmpeg's `loudnorm=print_format=json`; a silent clip (a measurement that is not finite) is an error.
-2. One gain to -16 LUFS, then `asoftclip=type=hard:threshold=0.708` (a ceiling at -3 dBFS, so the decoded MP3 stays under full scale), a 10 ms fade at the end, and 150 ms of silence after it.
+2. One gain to -16 LUFS, then a hard ceiling (`asoftclip=type=hard:threshold=0.708`, which is -3 dBFS), a 10 ms fade at the end, and 150 ms of silence after it.
 3. Mono, 48 kHz, libmp3lame at 128 kbit/s (the bitrate the owner approved), no Xing frame (`-write_xing 0`, so a pipe and a file give the same bytes), bitexact flags, and the tag `comment=AI-generated speech (VoxCPM2)`.
-4. Measure the MP3 and refuse it when it is more than 1.5 dB from -16 LUFS.
+4. Measure the MP3. When its true peak is above full scale, encode again with the ceiling at -4 and then -5 dBFS, and refuse the clip if that is not enough. Refuse it too when it lands more than 1.5 dB from -16 LUFS.
 
 ffmpeg is needed to render, not to serve. `run` is injected so the parsing and arithmetic are tested without ffmpeg, against loudnorm output captured from the real program; one test runs the real ffmpeg and is skipped (and reported as skipped) where it is missing.
 
@@ -191,7 +192,7 @@ Web:
 
 Rules that keep every commit green: B1 leaves `engine_by_name`, `render_lines`, the tuple audio source and `TTS_ENGINE` alone, and B2 removes them in the commit that rewrites `cli.py` and `seed.py`. `FakeTTS()` with no arguments and `key_for(engine, text)` keep working, and only B3 touches `routes.py` and `test_audio_route.py`. Whoever changes `config.py` changes both `.env.example` files in the same commit.
 
-The owner's listening does not wait for the build. The first-pass clips use the same voices, seeds and takes as the engine will, so a listening page goes out at once; when the engine has rendered the final files, each is compared with the clip that was heard, and the owner hears again only those that differ.
+The owner's listening does not wait for the build. The first-pass clips use the same voices, seeds and takes as the engine will, so a listening page went out on 2026-12-25 with all 70 lines, the 26 narration lines and the children's shout in both voices, and two casting questions; when the engine has rendered the final files, each is compared with the clip that was heard, and the owner hears again only those that differ. The machine checks on every final clip are the cut-off rule, the loudness and peak of the MP3, and Whisper's last word against the text's last word (run by hand in the render environment, since Whisper is not a dependency of the app).
 
 The lesson text is frozen before the final render: a text change after it means a new clip, a new listen and a new publish for that line, and a new version of the lesson, which drops its reviewed reflection.
 
@@ -205,6 +206,10 @@ New tech debt rows:
 - Two voices for thirteen speakers, and adjacent speakers often share one.
 - Changing render settings after publication needs a new voice suffix, or cached clips stay.
 - No respelling or style control for a mispronounced word: the cures are a retake or rewording.
+- The cut-off check is a heuristic tuned on 100 clips, and the Whisper last-word comparison is a manual step of the render checklist.
+- The male voice carries a recurring half-millisecond spike that the ceiling flattens; nobody has compared it by ear with and without.
+- iPhone Safari does not keep media in its HTTP cache, so every load of a clip is a probe plus a data request; with a bucket behind the route each would be a full read.
+- Chrome retries a failed media load about 30 times before the element reports an error (33.5 s measured), and the play button shows nothing in that time.
 - The Google adapter has never run with credentials.
 - A playing line cannot be stopped except by leaving the screen, a failed play is silent, and Enter after a click on a play button replays the clip.
 - The end-to-end tests do not exercise audio: fixtures have no clips, and the test browser is not Safari.
@@ -266,7 +271,7 @@ Five reviewers (API fit, operations, iPhone and web, scope, requirements), 85 fi
 - Rendering no longer writes to "the configured store", and no command uploads: with bucket variables on the VPS the first retake would have gone live unheard.
 - Clips are committed and ship in the image. The first real request to the bucket was made during the review, and it failed.
 - The leveling rule was measured on all 70 clips and replaced; the bitrate went back to the 128 kbit/s the owner approved.
-- A check for clips that stop early, after two were found.
+- A check for clips that stop early, after three were found (the third only by comparing Whisper's last word with the text).
 - Overrides are keyed by lesson and line id. Keyed by the full text, 48 of 70 lines did not survive YAML's inline form.
 - The engine is named in one place. `TTS_ENGINE=fake` in a copied `.env` would have rendered and published 70 tones with a success message.
 - A plain bootstrap can no longer drop audio quietly, audio can be turned off, and the summary counts audio.
