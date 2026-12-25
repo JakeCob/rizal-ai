@@ -14,9 +14,9 @@
 # Variables: ENV=production (Railway's injected RAILWAY_ENVIRONMENT also
 # means production when ENV is unset; any other ENV there refuses to start).
 # In production the API refuses to start, naming the variable, when any of
-# SESSION_JWT_SECRET, CORS_ORIGINS, DATABASE_URL or LLM_PROVIDER is unset or
-# still a local default, and under AUDIO_STORE=s3 when an S3 setting or
-# AUDIO_BASE_URL is. See docs/deploy.md section 2.
+# SESSION_JWT_SECRET, CORS_ORIGINS, DATABASE_URL, LLM_PROVIDER or
+# AUDIO_BASE_URL is unset or still a local default, and under AUDIO_STORE=s3
+# when an S3 setting is. See docs/deploy.md section 2.
 # The private database domain resolves only at runtime and in pre-deploy,
 # never during the build, so nothing here touches the database.
 

@@ -12,16 +12,24 @@
   its local default, then startup is refused with a message naming the
   variable: SESSION_JWT_SECRET, CORS_ORIGINS (localhost-only counts as
   missing), DATABASE_URL (localhost counts as missing), LLM_PROVIDER (must be
-  written out; fake is allowed), the four S3 settings and AUDIO_BASE_URL under
-  AUDIO_STORE=s3, and the key of the chosen LLM provider. Given ENV=local, the
-  same settings load and start fine.
+  written out; fake is allowed), AUDIO_BASE_URL with either audio store
+  (localhost counts as missing: the URL is written into every lesson), the
+  four S3 settings under AUDIO_STORE=s3, and the key of the chosen LLM
+  provider. Given ENV=local, the same settings load and start fine.
 - Given Railway's RAILWAY_ENVIRONMENT with ENV unset, then the API runs as
   production; with ENV set to anything else, it refuses to start.
+- Given AUDIO_LOCAL_DIR unset, then the local audio store is the audio folder
+  of the content directory, where the committed clips are (plan 015); given
+  it set, then that folder.
+- Given the database the API would use, then the settings say whether it is
+  on this machine, so a local audio URL is never published into another.
 """
+
+from pathlib import Path
 
 import pytest
 
-from rizalai.config import ProductionConfigError, Settings, get_settings
+from rizalai.config import LOCAL_HOSTS, ProductionConfigError, Settings, get_settings, is_local_host
 
 
 def _settings(monkeypatch, **env: str) -> Settings:
@@ -159,13 +167,74 @@ def test_embeddings_are_not_checked(monkeypatch):
 
 
 def test_s3_and_openrouter_settings_are_needed_only_when_chosen(monkeypatch):
-    settings = _env(
-        monkeypatch,
-        drop=("S3_BUCKET", "S3_ACCESS_KEY_ID", "AUDIO_BASE_URL", "OPENROUTER_API_KEY"),
-        AUDIO_STORE="local",
-        LLM_PROVIDER="fake",
-    )
+    s3 = ("S3_ENDPOINT_URL", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY")
+    settings = _env(monkeypatch, drop=(*s3, "OPENROUTER_API_KEY"), AUDIO_STORE="local", LLM_PROVIDER="fake")
     settings.validate_for_production()
+
+
+@pytest.mark.parametrize("store", ["local", "s3"])
+@pytest.mark.parametrize(
+    "value", [None, "", "  ", "http://localhost:8000/audio", "http://127.0.0.1:8000/audio"]
+)
+def test_production_needs_a_public_audio_base_url_with_either_store(monkeypatch, store, value):
+    """The clips are served from the image under AUDIO_STORE=local (plan 015),
+    and the base URL is written into every lesson whichever store holds them."""
+    if value is None:
+        settings = _env(monkeypatch, drop=("AUDIO_BASE_URL",), AUDIO_STORE=store)
+    else:
+        settings = _env(monkeypatch, AUDIO_STORE=store, AUDIO_BASE_URL=value)
+    with pytest.raises(ProductionConfigError, match="AUDIO_BASE_URL"):
+        settings.validate_for_production()
+
+
+def test_the_local_audio_folder_is_the_audio_folder_of_the_content_directory(monkeypatch):
+    default = _env(monkeypatch)  # neither CONTENT_DIR nor AUDIO_LOCAL_DIR is set
+    assert default.audio_local_dir == default.content_dir / "audio" == Path("../../content/audio")
+    # It follows CONTENT_DIR, which is how the API image finds the clips baked into it.
+    assert _env(monkeypatch, CONTENT_DIR="/app/content").audio_local_dir == Path("/app/content/audio")
+
+
+def test_an_explicit_local_audio_folder_is_used_as_given(monkeypatch):
+    settings = _env(monkeypatch, CONTENT_DIR="/app/content", AUDIO_LOCAL_DIR="/srv/audio")
+    assert settings.audio_local_dir == Path("/srv/audio")
+    assert settings.content_dir == Path("/app/content")
+
+
+@pytest.mark.parametrize("host", [None, "localhost", "LocalHost", "127.0.0.1", "::1"])
+def test_these_hosts_are_this_machine(host):
+    assert is_local_host(host) is True
+
+
+def test_every_listed_local_host_is_this_machine():
+    assert len(LOCAL_HOSTS) == 4 and all(is_local_host(host) for host in LOCAL_HOSTS)
+
+
+@pytest.mark.parametrize("host", ["rizal-ai.up.railway.app", "db.internal", "10.0.0.5", "localhost.example"])
+def test_these_hosts_are_not(host):
+    assert is_local_host(host) is False
+
+
+@pytest.mark.parametrize(
+    ("url", "local"),
+    [
+        ("postgresql+asyncpg://postgres:postgres@localhost:5432/rizalai", True),
+        ("postgresql://postgres:postgres@127.0.0.1/rizalai", True),
+        ("postgresql+asyncpg:///rizalai", True),  # a socket on this machine
+        ("postgresql+asyncpg://u:p@db.internal:5432/rizalai", False),
+        ("postgresql://u:p@shuttle.proxy.rlwy.net:34659/rizalai", False),
+    ],
+)
+def test_the_settings_say_whether_the_database_is_on_this_machine(monkeypatch, url, local):
+    assert _env(monkeypatch, DATABASE_URL=url).database_is_local is local
+
+
+def test_under_test_it_is_the_test_database_that_counts(monkeypatch):
+    here = "postgresql+asyncpg://postgres:postgres@localhost:5432/rizalai_test"
+    there = "postgresql+asyncpg://u:p@db.internal:5432/rizalai"
+    test_is_here = _env(monkeypatch, ENV="test", DATABASE_URL=there, TEST_DATABASE_URL=here)
+    assert test_is_here.database_is_local is True
+    test_is_there = _env(monkeypatch, ENV="test", DATABASE_URL=here, TEST_DATABASE_URL=there)
+    assert test_is_there.database_is_local is False
 
 
 def test_local_loads_with_the_same_gaps(monkeypatch):
