@@ -7,7 +7,7 @@ Usage:
   uv run rizalai bootstrap [--content-dir DIR] [--raw-dir DIR] [--embed]
       [--dry-run] [--audio | --clear-audio] [--allow-audio-loss]
   uv run rizalai render-audio [--out DIR] [--content-dir DIR]
-  uv run rizalai smoke --base-url URL --origin ORIGIN [--expect-lessons N]
+  uv run rizalai smoke --base-url URL --origin ORIGIN [--expect-lessons N] [--audio]
 """
 
 import argparse
@@ -120,13 +120,13 @@ async def _bootstrap(args: argparse.Namespace, content_dir: Path) -> int:
     return 0 if report.ok else 1
 
 
-async def _smoke(base_url: str, origin: str, expect_lessons: int | None) -> int:
+async def _smoke(base_url: str, origin: str, expect_lessons: int | None, audio: bool) -> int:
     import httpx
 
     from rizalai.ops.smoke import format_checks, run_smoke
 
     async with httpx.AsyncClient(base_url=base_url, timeout=30) as client:
-        checks = await run_smoke(client, origin, expect_lessons)
+        checks = await run_smoke(client, origin, expect_lessons, audio=audio)
     print(format_checks(checks))
     return 0 if all(c.ok for c in checks) else 1
 
@@ -376,6 +376,11 @@ def main(argv: list[str] | None = None) -> int:
     smoke.add_argument("--base-url", required=True, help="the API, for example https://api.example")
     smoke.add_argument("--origin", required=True, help="the web app's origin, for the CORS preflight")
     smoke.add_argument("--expect-lessons", type=int, default=None, help="lessons the tree should show")
+    smoke.add_argument(
+        "--audio",
+        action="store_true",
+        help="also check that every line has a clip and that clips answer byte ranges",
+    )
 
     args = parser.parse_args(argv)
     if args.command == "seed":
@@ -404,5 +409,5 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "bootstrap":
         return asyncio.run(_bootstrap(args, args.content_dir or get_settings().content_dir))
     elif args.command == "smoke":
-        return asyncio.run(_smoke(args.base_url, args.origin, args.expect_lessons))
+        return asyncio.run(_smoke(args.base_url, args.origin, args.expect_lessons, args.audio))
     return 0
