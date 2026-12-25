@@ -380,3 +380,12 @@ Decision: the primary, danger and accent tokens are the flag's exact values (blu
 
 Consequences: no AI-generated art; the symbols are drawn as SVG and the portrait is the public domain photograph. A font traced from the Noli manuscript is a separate project (tech debt 34). The contrast test keeps every text pair at 4.5 and non-text at 3 in both schemes, so the exact yellow and red are constrained to fills, rings and the stripe. Learners who never touch the button see no change in behavior from D39. The theme choice does not follow the learner across devices until account linking exists (tech debt 32). Layout baselines are regenerated where new elements land (tech debt 33).
 
+## D41. Spec 1.1: launch rules
+
+Status: proposed, 2026-12-25, amends D16
+
+Context: SPEC.md defined done as one playable lesson. Seven are published and a public launch is planned for Rizal Day. Production has no audio, so the 14 listen_tap exercises can only be guessed.
+
+Decision: the spec gains a launch definition of done and a success measure. A listen_tap without audio is skipped. Lines are tap-to-play; automatic playback and word audio come later. Authored Tagalog is held to the same quality bar as generated Tagalog. Lesson 1 costs no hearts. Heritage learners and foreigners are the launch audience.
+
+Consequences: the runner, the completion check and the end-of-content state need code changes. Those get their own plan.
