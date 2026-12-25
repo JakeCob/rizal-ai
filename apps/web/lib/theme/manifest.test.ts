@@ -71,7 +71,7 @@ describe("manifest.json", () => {
 describe("sw.js", () => {
   const sw = readFileSync(path.join(WEB, "public/sw.js"), "utf8");
   it("bumps the shell cache and holds the header portrait", () => {
-    expect(sw).toMatch(/const CACHE = "rizalai-shell-v7";/);
+    expect(sw).toMatch(/const CACHE = "rizalai-shell-v8";/);
     const shell = sw.match(/const SHELL = (\[[^\]]*\]);/)?.[1] ?? "[]";
     const list = JSON.parse(shell) as string[];
     expect(list).toEqual(expect.arrayContaining(["/", "/manifest.json", "/rizal/portrait-64.png", "/rizal/portrait-128.png"]));
