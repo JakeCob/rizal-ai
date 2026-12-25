@@ -1,6 +1,6 @@
 # RizalAI
 
-Learn Tagalog through the world of Jose Rizal. A Duolingo Stories style app whose story spine is the Noli, the Fili, and Rizal's essays and letters.
+Learn Tagalog through the world of Jose Rizal. An old book you learn from, one short chapter at a time. Its story spine is the Noli, with the Fili and Rizal's essays and letters planned.
 
 - Product spec: [SPEC.md](SPEC.md)
 - Decisions: [DECISIONS.md](DECISIONS.md)

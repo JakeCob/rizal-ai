@@ -4,9 +4,9 @@ Version 1.1, 2026-12-25 (1.0 was 2026-09-17). Owner-approved architecture in doc
 
 ## 1. Purpose
 
-RizalAI teaches Tagalog and Rizal's literature at the same time. Learners work through a skill tree of short lessons. Each lesson is a narrative vignette from Rizal's world, broken into tap-through exercises, and ends with the original passage the vignette was drawn from plus a reflection in Rizal's voice grounded in his writings.
+RizalAI teaches Tagalog and Rizal's literature at the same time. Learners read through a table of contents of short lessons. Each lesson is a narrative vignette from Rizal's world, broken into tap-through exercises, and ends with the original passage the vignette was drawn from plus a reflection in Rizal's voice grounded in his writings.
 
-The product is Duolingo Stories with Rizal as the story spine. Production quality, not a demo.
+The product is a book you learn from: Rizal's novel, opened one short chapter at a time. It takes inspiration from Duolingo (short lessons, a daily habit, quick feedback, spaced review) but does not look or play like it. Production quality, not a demo.
 
 ## 2. Audience
 
@@ -23,13 +23,14 @@ Design bias: assume the learner knows nothing. Scaffold everything, including 19
 4. Latency. Exercise transitions under 200ms perceived. Generated content is prefetched or streamed behind a skeleton.
 5. Accessibility. Keyboard-navigable, screen-reader labels on every tap target, audio for every vignette line.
 6. No em dashes in user-facing copy or comments.
+7. Its own identity. A screenshot with the logo removed should read as an old Filipino book, not as a Duolingo clone. See section 4.1.
 
 ## 4. MVP scope
 
 In scope:
-- Skill tree of units. Each unit 3 to 6 lessons. Each lesson 3 to 7 minutes.
+- A table of contents of units. Each unit 3 to 6 lessons. Each lesson 3 to 7 minutes.
 - Lesson structure: 4 to 8 line vignette, then 6 to 12 exercises across four types: sentence_assembly, translate_line, listen_tap, comprehension_mc.
-- XP per exercise, daily streak, hearts, spaced repetition review queue.
+- Chapters read, daily streak, spaced repetition review queue. XP is recorded but not shown on the main screens.
 - "In Rizal's voice" card: original passage in Spanish, 1909 Tagalog, and English, plus a bilingual generated reflection with cited quotes.
 - Anonymous sessions issued by the API with persistent progress.
 - Corpus: Noli Me Tangere in three languages.
@@ -37,6 +38,21 @@ In scope:
 Out of scope for MVP: voice input and output, Ilokano, social features, multiplayer, fine-tuning, word_picture exercises, offline lessons, streak freezes, account linking UI, personalized reflections.
 
 Architected for later without rewrite: voice (TTSClient and a future STTClient protocol), Ilokano (language column on every content row), the other three works (work and translator columns), word_picture (discriminated union).
+
+### 4.1 Identity: a book, not a game path
+
+Learning ideas we keep: short lessons, one line at a time, tapping words into order, immediate feedback, spaced review.
+
+| Duolingo signature | RizalAI instead | When |
+|---|---|---|
+| Winding path of round nodes | A table of contents: units as parts, lessons as numbered chapters (kabanata), a ribbon bookmark on the current one | Launch |
+| Hearts and running out of lives | No lives. A mistake costs nothing and the exercise returns in review | Launch |
+| Chunky buttons with a raised lip | Flat, printed buttons with an ink border | Launch |
+| XP as the main reward | Chapters read is the main number; XP stays in the data but leaves the main screens | Launch |
+| Green or red sheet sliding up | A margin note beside the answer, in ink, with an icon and words as well as color | After launch |
+| Streak flame | An oil lamp (gasera) that stays lit on the days you read | After launch |
+
+No mascot, no confetti, no guilt-based reminders. The look follows D40: aged paper, sepia ink, period type, engraved ornaments.
 
 ## 5. Launch definition of done
 
@@ -46,8 +62,9 @@ The first deliverable (one playable lesson, Chapter 1) shipped with version 1.0 
 - Audio plays in production for every vignette line and every listen_tap exercise.
 - A fluent speaker has read every authored Tagalog line aloud and approved it.
 - Each lesson shows either a reviewed reflection or the original passages alone. Live reflections are not required for launch.
-- A learner who finishes the last published lesson sees a clear end state, not only a locked node.
+- A learner who finishes the last published lesson sees a clear end state, not only a locked chapter.
 - 3 people have finished lesson 1 on their own phones without help.
+- The launch rows of the identity table in section 4.1 are built. If they threaten the date, audio comes first and the date moves before audio is dropped.
 - A feedback link is reachable from the home screen and the end of a lesson.
 
 ### Measuring success
@@ -61,16 +78,16 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 
 ### 6.1 Identity and progress
 
-- Given a first-time visitor, when they open the app, then the API issues an anonymous session token, the browser keeps it, and the skill tree renders without a sign-up form.
-- Given a learner with progress, when they reload the page, then XP, streak, hearts, and lesson completion are unchanged.
+- Given a first-time visitor, when they open the app, then the API issues an anonymous session token, the browser keeps it, and the table of contents renders without a sign-up form.
+- Given a learner with progress, when they reload the page, then chapters read, streak, and lesson completion are unchanged.
 
-### 6.2 Skill tree
+### 6.2 Table of contents
 
-- Given the seeded content, when the tree loads, then the Chapter 1 lesson node is active and later nodes are locked.
-- Given a locked node, when tapped, then a popover explains it is locked and no lesson starts.
-- Given the active node, when tapped, then a popover shows the lesson title, estimated minutes, and a Start button with the XP reward.
-- Given a completed lesson, when the tree loads, then its node shows as done and the next node is active.
-- Given every published lesson is completed, when the tree loads, then the learner sees that more chapters are coming and is offered review.
+- Given the seeded content, when the home screen loads, then the first chapter carries the bookmark and later chapters are locked.
+- Given a locked chapter, when tapped, then a short note explains it is locked and no lesson starts.
+- Given the bookmarked chapter, when tapped, then the lesson title, estimated minutes, and a Start button show.
+- Given a completed lesson, when the home screen loads, then its chapter shows as read and the bookmark moves to the next one.
+- Given every published lesson is completed, when the home screen loads, then the learner sees that more chapters are coming and is offered review.
 
 ### 6.3 Lesson runner
 
@@ -78,12 +95,10 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 - Given a vignette, when the learner taps continue, then the next line reveals and previous lines dim.
 - Given a vignette line with audio, when the learner taps its play button, then the line plays. Automatic playback is a later improvement.
 - Given a vignette line, when the learner taps a Tagalog word, then a bottom sheet shows its English gloss. Word audio is a later improvement.
-- Given an exercise, when the learner submits a correct answer, then a green feedback sheet appears, XP for the exercise is shown, and Continue advances within 200ms of tap.
-- Given an exercise, when the learner submits a wrong answer, then a red feedback sheet shows the correct answer and one heart is removed.
+- Given an exercise, when the learner submits a correct answer, then correct feedback appears and Continue advances within 200ms of tap.
+- Given an exercise, when the learner submits a wrong answer, then feedback shows the correct answer, nothing is taken away, and the exercise is scheduled for review.
 - Given a listen_tap exercise with no audio, when the runner reaches it, then it is skipped, nothing is graded, and the lesson can still be completed.
-- Given lesson 1, when the learner answers wrong, then no heart is removed.
 - Given a wrong answer, when the attempt is posted, then the UI does not wait on the response.
-- Given zero hearts, when the next wrong answer happens, then the runner exits to the practice-to-refill screen.
 - Given the last exercise is completed, when the completion request succeeds, then the "In Rizal's voice" card shows with the cached reflection already present.
 
 ### 6.4 In Rizal's voice card
@@ -93,18 +108,17 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 - Given a quoted span in the reflection, when rendered, then it is visually distinct, and it is a verbatim substring of the cited passage.
 - Given a reflection that failed validation twice, when the card renders, then only the passage layers show and no generated text appears.
 
-### 6.5 Completion, XP, streak, hearts
+### 6.5 Completion, XP, streak
 
 - Given attempts for a lesson, when completion is posted, then the server re-grades them and total_xp increases by the sum of correct exercise XP.
 - Given last_activity_date is yesterday in the learner's timezone, when a lesson completes, then streak_count increments by one.
 - Given last_activity_date is today, when a second lesson completes, then streak_count is unchanged.
 - Given last_activity_date is two or more days ago, when a lesson completes, then streak_count resets to one.
-- Given hearts were spent 4 hours ago, when the user is read, then one heart has regenerated.
 
 ### 6.6 Review queue
 
 - Given a completed lesson, when completion is posted, then each exercise has a review_queue row with an FSRS state and due_at.
-- Given a practice-to-refill session, when 10 due items are answered, then hearts refill to 5.
+- Given due items, when the learner opens review, then only due items are served and each answer updates its schedule.
 
 ### 6.7 Reflection pipeline
 

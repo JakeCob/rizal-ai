@@ -389,3 +389,13 @@ Context: SPEC.md defined done as one playable lesson. Seven are published and a 
 Decision: the spec gains a launch definition of done and a success measure. A listen_tap without audio is skipped. Lines are tap-to-play; automatic playback and word audio come later. Authored Tagalog is held to the same quality bar as generated Tagalog. Lesson 1 costs no hearts. Heritage learners and foreigners are the launch audience.
 
 Consequences: the runner, the completion check and the end-of-content state need code changes. Those get their own plan.
+
+## D42. Inspired by Duolingo, not a copy of it: the app is a book
+
+Status: proposed, 2026-12-25, amends D28, D38 and D40, supersedes D16 and the hearts refill in D31 and D41
+
+Context: the owner wants inspiration from Duolingo, not the same UI and UX. D39 and D40 gave the app its own colors, type and ornaments, but the structure underneath is still Duolingo's: a zigzag node path, raised-lip buttons, hearts, XP and a streak flame.
+
+Decision: keep the learning ideas and replace the signature screens, following the table in SPEC.md section 4.1. Home becomes a table of contents with a ribbon bookmark. Hearts are removed. Buttons become flat and printed. Chapters read replaces XP on the main screens. Margin-note feedback and the oil lamp streak follow after launch.
+
+Consequences: SkillTree, PathNode, NextLessonCard, ProgressPanel, the button lip and the hearts UI change, and the layout baselines are regenerated. The API stops taking hearts; the columns can stay until a later migration. Tech debt 21 (the refill loophole) goes away with the refill. Needs a plan before any code.

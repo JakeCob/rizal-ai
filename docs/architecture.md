@@ -2,7 +2,7 @@
 
 Status: proposed, awaiting review. Date: 2026-09-17.
 
-RizalAI teaches Tagalog and Rizal's literature together, Duolingo Stories style, with Rizal's world as the story spine. This document is the source of truth for repo layout, data model, and the decisions behind them. Update it whenever a decision changes.
+RizalAI teaches Tagalog and Rizal's literature together, as a book read one short chapter at a time, with Rizal's world as the story spine. This document is the source of truth for repo layout, data model, and the decisions behind them. Update it whenever a decision changes.
 
 ## 1. Repo layout
 
