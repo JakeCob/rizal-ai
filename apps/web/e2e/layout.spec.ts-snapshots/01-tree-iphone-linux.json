@@ -49,6 +49,7 @@
   {"tag":"span","x":362,"y":249,"w":12,"h":25,"font":"20px | 25px | \"Old Standard TT\", \"Old Standard TT Fallback\" | 700 | normal"},
   {"tag":"span","x":56,"y":303,"w":318,"h":20,"font":"14px | 20px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"p","x":16,"y":341,"w":358,"h":28,"font":"18px | 28px | \"Old Standard TT\", \"Old Standard TT Fallback\" | 400 | normal"},
+  {"tag":"p","x":16,"y":477,"w":358,"h":44,"font":"12px | 16px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"a","x":135,"y":521,"w":120,"h":44,"font":"14px | 20px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"span","x":194.5,"y":542.5,"w":1,"h":1,"font":"14px | 20px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"div","x":0,"y":581,"w":390,"h":83,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
