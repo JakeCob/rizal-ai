@@ -19,12 +19,29 @@ with the small Gutenberg fixtures and the fixture content:
 - Given --dry-run, then it prints the plan and writes nothing.
 - Given an edition already present, when --embed is passed, then it still
   embeds the missing vectors.
-- Given audio URLs in the database, when bootstrap seeds without an audio
-  source, then vignette and listen_tap URLs are kept; a seed with a source
-  overwrites them; a changed line drops its URL.
 - Given the database counts disagree with the content after seeding, then
   it fails.
 - Given another run holding the advisory lock, then bootstrap waits for it.
+
+Audio (plan 015, decision 6). A line is a vignette beat or a listen_tap, and
+an audio plan is what `rizalai bootstrap --audio` builds first, from the
+casting, the committed clips and the audio store:
+- Given a plan with every clip, when bootstrap runs with it, then every line
+  gets its URL and the summary says how many were set.
+- Given a plan with a problem (a clip that is not committed), then bootstrap
+  stops before it writes anything, and the database is exactly as it was.
+- Given published audio, when a plain bootstrap runs on unchanged text, then
+  every URL is kept and no lesson changes.
+- Given published audio and a line whose text changed, when a plain
+  bootstrap runs, then it refuses, names the line and writes nothing, on a
+  dry run too; with audio loss allowed it goes through and the summary names
+  the dropped line; with a plan that has the new clip the line gets it.
+- Given clear_audio, then no line has a URL and the summary names them all.
+- Given a dry run with a plan, then it reports what it would set and copy,
+  and writes nothing.
+- Given a seed that does not do to the audio what was planned, then it is
+  rolled back.
+- The summary says which commit the image was built from when it is known.
 """
 
 import asyncio
@@ -39,8 +56,13 @@ import pytest
 import yaml
 from sqlalchemy import func, select, text
 
-from rizalai.content.loader import exercise_id, lesson_id, unit_id
-from rizalai.content.seed import SeedReport, seed_content
+from rizalai.audio.casting import cast_lines, content_lines, load_casting
+from rizalai.audio.engines import voice_engines
+from rizalai.audio.publish import AudioPlan, copy_clips, plan_audio
+from rizalai.audio.render import key_for, render_cast
+from rizalai.audio.store import LocalAudioStore
+from rizalai.content.loader import exercise_id, lesson_id, load_content, unit_id
+from rizalai.content.seed import AudioTally, SeedReport
 from rizalai.corpus.embeddings import FakeEmbedder
 from rizalai.db.models import (
     Exercise,
@@ -240,48 +262,9 @@ async def test_embed_runs_on_an_edition_already_present(db):
     assert missing == 0
 
 
-async def test_audio_urls_are_kept_overwritten_and_dropped(db, tmp_path):
-    await _run(db)
-    lesson = await db.get(Lesson, SCAFFOLD)
-    assert lesson is not None
-    vignette = [dict(b) for b in lesson.vignette]
-    vignette[0]["audio_url"] = "https://cdn.test/audio/b1.mp3"
-    lesson.vignette = vignette
-    listen = await db.get(Exercise, exercise_id("scaffold-placeholder", "ex3"))
-    assert listen is not None
-    listen.payload = {**listen.payload, "audio_url": "https://cdn.test/audio/ex3.mp3"}
-    await db.commit()
-
-    kept = await _run(db)
-    assert kept.ok, kept.problems
-    await db.refresh(lesson)
-    await db.refresh(listen)
-    assert lesson.vignette[0]["audio_url"] == "https://cdn.test/audio/b1.mp3"
-    assert listen.payload["audio_url"] == "https://cdn.test/audio/ex3.mp3"
-
-    def rendered(slug: str, ref: str, text: str) -> str | None:
-        return "https://cdn.render/audio/b1.mp3" if (slug, ref) == ("scaffold-placeholder", "b1") else None
-
-    await seed_content(db, CONTENT_DIR, audio=rendered)
-    await db.refresh(lesson)
-    await db.refresh(listen)
-    assert lesson.vignette[0]["audio_url"] == "https://cdn.render/audio/b1.mp3"
-    assert listen.payload["audio_url"] == "https://cdn.test/audio/ex3.mp3"  # the source has none: kept
-
-    work = _copy_content(tmp_path)
-    lesson_file = work / "units" / "01-test-unit" / "01-scaffold-placeholder.yaml"
-    data = yaml.safe_load(lesson_file.read_text(encoding="utf-8"))
-    data["vignette"][0]["tl"] = "Nagkaroon ng hapunan sa bahay ni Kapitan Tiago."
-    lesson_file.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
-    changed = await _run(db, content_dir=work)
-    assert changed.ok, changed.problems
-    await db.refresh(lesson)
-    assert lesson.vignette[0]["audio_url"] is None  # the old file speaks the old line
-
-
 async def test_a_count_mismatch_fails(db, monkeypatch):
     async def seed_nothing(session, content_dir, audio=None, **kwargs):
-        return SeedReport()
+        return SeedReport(audio=AudioTally(total=5))  # the audio is as planned: five silent lines
 
     monkeypatch.setattr(ops, "seed_content", seed_nothing)
     result = await _run(db)
@@ -350,3 +333,327 @@ async def test_renaming_a_completed_exercise_key_is_refused(db, tmp_path):
     assert await _count(db, ExerciseAttempt) == 0 and await _count(db, ReviewQueue) == 0
     assert await _count(db, UserProgress) == 1  # the lesson stays, so its progress stays
     assert await db.get(Exercise, ex1) is None
+
+
+# Audio (plan 015)
+
+SLUG = "scaffold-placeholder"
+# The lines of the fixture lesson: four beats and the listen_tap, which is cut from b4.
+REFS = ["b1", "b2", "b3", "b4", "ex3"]
+AUDIO_BASE = "https://api.test/audio"
+ALL_SET = AudioTally(total=5, with_url=5, newly_set=5, kept=0, dropped=[])
+ALL_KEPT = AudioTally(total=5, with_url=5, newly_set=0, kept=5, dropped=[])
+
+
+def _audio_plan(
+    folder: Path, content_dir: Path = CONTENT_DIR, *, without: tuple[str, ...] = ()
+) -> tuple[AudioPlan, Path, LocalAudioStore]:
+    """What `rizalai bootstrap --audio` builds before it calls bootstrap: the
+    plan, the clips folder it read and the store it asked. The fake voices of
+    the fixture audio.yaml render the clips that stand in for the committed
+    ones, here without the clips of the lines named in `without`."""
+    casting = load_casting(content_dir)
+    engines = voice_engines(casting, content_dir)
+    cast = cast_lines(content_lines(load_content(content_dir)), casting)
+    clips = folder / "clips"
+    assert render_cast(cast, engines, clips).failed == []
+    for line in cast:
+        if line.line.ref in without:
+            (clips / key_for(engines[line.voice], line.line.text, line.take)).unlink(missing_ok=True)
+    store = LocalAudioStore(folder / "store", AUDIO_BASE)
+    return plan_audio(cast, engines, clips, store, database_is_local=False), clips, store
+
+
+def _reword_b1(tmp_path: Path) -> Path:
+    """A copy of the fixture content in which the first line says something else."""
+    work = _copy_content(tmp_path)
+    lesson_file = work / "units" / "01-test-unit" / "01-scaffold-placeholder.yaml"
+    data = yaml.safe_load(lesson_file.read_text(encoding="utf-8"))
+    data["vignette"][0]["tl"] = "Nagkaroon ng hapunan sa bahay ni Kapitan Tiago."
+    lesson_file.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    return work
+
+
+async def _audio_urls(db) -> dict[str, str | None]:
+    """The URL of each line of the fixture lesson, read from the database itself."""
+    vignette = await db.scalar(select(Lesson.vignette).where(Lesson.id == SCAFFOLD))
+    found = {beat["line_id"]: beat["audio_url"] for beat in vignette}
+    payload = await db.scalar(select(Exercise.payload).where(Exercise.id == exercise_id(SLUG, "ex3")))
+    found["ex3"] = payload["audio_url"]
+    return found
+
+
+async def _snapshot(db) -> dict[str, object]:
+    """Everything a bootstrap writes, read fresh, to show that a refusal wrote nothing."""
+    units = await db.execute(select(Unit.id, Unit.slug, Unit.order_index).order_by(Unit.id))
+    lessons = await db.execute(
+        select(Lesson.id, Lesson.unit_id, Lesson.order_index, Lesson.version, Lesson.vignette).order_by(
+            Lesson.id
+        )
+    )
+    exercises = await db.execute(
+        select(Exercise.id, Exercise.order_index, Exercise.payload, Exercise.answer).order_by(Exercise.id)
+    )
+    return {
+        "units": [tuple(row) for row in units],
+        "lessons": [tuple(row) for row in lessons],
+        "exercises": [tuple(row) for row in exercises],
+        "passages": await _count(db, SourcePassage),
+    }
+
+
+async def test_bootstrap_with_an_audio_plan_gives_every_line_its_url(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    assert plan.problems == []
+
+    result = await _run(db, audio=plan)
+
+    assert result.ok, result.problems
+    urls = await _audio_urls(db)
+    assert urls == {ref: plan.urls[(SLUG, ref)] for ref in REFS}
+    assert all(url is not None and url.startswith(f"{AUDIO_BASE}/") for url in urls.values())
+    assert urls["ex3"] == urls["b4"]  # the listen_tap plays the clip of the beat it is cut from
+    assert result.audio == ALL_SET
+    assert "audio: 5 of 5 lines have a clip (5 set, 0 kept, 0 dropped)" in result.summary().splitlines()
+
+
+async def test_a_plain_bootstrap_keeps_every_published_url(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+    published = await _snapshot(db)
+
+    plain = await _run(db)
+
+    assert plain.ok, plain.problems
+    assert plain.lessons_changed == 0
+    assert await _snapshot(db) == published
+    assert await _audio_urls(db) == {ref: plan.urls[(SLUG, ref)] for ref in REFS}
+    assert plain.audio == ALL_KEPT
+    assert "audio: 5 of 5 lines have a clip (0 set, 5 kept, 0 dropped)" in plain.summary().splitlines()
+
+
+async def test_a_second_bootstrap_with_audio_keeps_every_url_and_copies_nothing(db, tmp_path):
+    plan, clips, store = _audio_plan(tmp_path)
+    assert copy_clips(plan, clips, store) == 4
+    await _run(db, audio=plan)
+
+    again, _, _ = _audio_plan(tmp_path)
+    result = await _run(db, audio=again)
+    result.clips = copy_clips(again, clips, store)
+
+    assert (again.problems, again.copy) == ([], [])
+    assert result.ok, result.problems
+    assert result.lessons_changed == 0
+    assert result.audio == ALL_KEPT
+    # Nothing to copy is still said: it is what a store that serves the clips folder always answers.
+    assert "clips: 0 copied to the audio store" in result.summary().splitlines()
+
+
+async def test_a_plan_with_a_missing_clip_stops_before_anything_is_written(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path, without=("b2",))
+
+    refused = await _run(db, audio=plan, digests=DIGESTS)
+
+    assert not refused.ok
+    assert refused.problems == plan.problems
+    assert refused.problems[0].startswith("scaffold-placeholder/b2: clip ")
+    # Not even the corpus went in: the plan is checked before the first write.
+    assert await _count(db, SourcePassage) == 0
+    assert await _count(db, Unit) == 0 and await _count(db, Lesson) == 0
+    assert refused.audio == AudioTally()
+    assert refused.summary().splitlines()[-1] == "bootstrap FAILED"
+
+
+async def test_a_plan_with_a_missing_clip_leaves_published_audio_as_it_was(db, tmp_path):
+    first, _, _ = _audio_plan(tmp_path / "first")
+    await _run(db, audio=first)
+    published = await _snapshot(db)
+    work = _reword_b1(tmp_path)
+    plan, _, _ = _audio_plan(tmp_path / "second", work, without=("b1",))  # the new line was not rendered
+
+    refused = await _run(db, content_dir=work, audio=plan)
+
+    assert not refused.ok
+    assert len(refused.problems) == 1 and refused.problems[0].startswith("scaffold-placeholder/b1: clip ")
+    assert await _snapshot(db) == published
+
+
+async def test_a_plain_bootstrap_refuses_to_silence_a_line_whose_text_changed(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+    published = await _snapshot(db)
+    work = _reword_b1(tmp_path)
+
+    refused = await _run(db, content_dir=work)
+
+    assert not refused.ok
+    assert len(refused.problems) == 1
+    problem = refused.problems[0]
+    assert problem.startswith("1 line ") and "scaffold-placeholder/b1" in problem
+    assert "--audio" in problem and "--allow-audio-loss" in problem
+    assert await _snapshot(db) == published
+    assert refused.audio == AudioTally(total=5, with_url=4, kept=4, dropped=["scaffold-placeholder/b1"])
+    lines = refused.summary().splitlines()
+    assert "audio: 4 of 5 lines would have a clip (0 set, 4 kept, 1 dropped)" in lines
+    assert "would be dropped: scaffold-placeholder/b1" in lines
+    assert lines[-1] == "bootstrap FAILED"
+
+
+async def test_a_dry_run_refuses_a_lost_line_the_same_way(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+    work = _reword_b1(tmp_path)
+
+    refused = await _run(db, content_dir=work, dry_run=True)
+
+    assert not refused.ok
+    assert "scaffold-placeholder/b1" in refused.problems[0] and "--allow-audio-loss" in refused.problems[0]
+
+
+async def test_allowing_audio_loss_lets_the_changed_line_go_silent_and_names_it(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+    work = _reword_b1(tmp_path)
+
+    allowed = await _run(db, content_dir=work, allow_audio_loss=True)
+
+    assert allowed.ok, allowed.problems
+    kept = {ref: plan.urls[(SLUG, ref)] for ref in REFS if ref != "b1"}
+    assert await _audio_urls(db) == {"b1": None, **kept}
+    assert allowed.audio == AudioTally(total=5, with_url=4, kept=4, dropped=["scaffold-placeholder/b1"])
+    lines = allowed.summary().splitlines()
+    assert "audio: 4 of 5 lines have a clip (0 set, 4 kept, 1 dropped)" in lines
+    assert "dropped: scaffold-placeholder/b1" in lines
+    assert lines[-1] == "bootstrap ok"
+
+
+async def test_a_plan_made_after_the_change_gives_the_line_its_new_clip(db, tmp_path):
+    """The standing command after a content change: render, listen, commit, bootstrap --audio."""
+    first, _, _ = _audio_plan(tmp_path / "first")
+    await _run(db, audio=first)
+    work = _reword_b1(tmp_path)
+    second, _, _ = _audio_plan(tmp_path / "second", work)
+
+    result = await _run(db, content_dir=work, audio=second)
+
+    assert result.ok, result.problems
+    assert result.audio == AudioTally(total=5, with_url=5, newly_set=1, kept=4, dropped=[])
+    urls = await _audio_urls(db)
+    assert urls["b1"] == second.urls[(SLUG, "b1")] != first.urls[(SLUG, "b1")]
+    assert {ref: urls[ref] for ref in REFS[1:]} == {ref: first.urls[(SLUG, ref)] for ref in REFS[1:]}
+    assert "audio: 5 of 5 lines have a clip (1 set, 4 kept, 0 dropped)" in result.summary().splitlines()
+
+
+async def test_clear_audio_silences_every_line(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+
+    cleared = await _run(db, clear_audio=True)
+
+    assert cleared.ok, cleared.problems
+    assert await _audio_urls(db) == dict.fromkeys(REFS)
+    assert cleared.audio == AudioTally(total=5, dropped=[f"scaffold-placeholder/{ref}" for ref in REFS])
+    lines = cleared.summary().splitlines()
+    assert "audio: 0 of 5 lines have a clip (0 set, 0 kept, 5 dropped)" in lines
+    dropped = [line for line in lines if line.startswith("dropped: ")]
+    assert dropped == [f"dropped: scaffold-placeholder/{ref}" for ref in REFS]
+    # And the way back is the plan again.
+    assert (await _run(db, audio=plan)).audio == ALL_SET
+
+
+async def test_a_dry_run_with_audio_says_what_it_would_do_and_writes_nothing(db, tmp_path):
+    await _run(db)
+    before = await _snapshot(db)
+    plan, _, store = _audio_plan(tmp_path)
+
+    result = await _run(db, audio=plan, dry_run=True)
+    result.clips = len(plan.copy)  # the command copies nothing on a dry run, and says how many it would
+
+    assert result.ok, result.problems
+    assert await _snapshot(db) == before
+    assert await _audio_urls(db) == dict.fromkeys(REFS)
+    assert not any((tmp_path / "store").iterdir())
+    assert store.get(plan.copy[0]) is None
+    assert result.audio == ALL_SET
+    lines = result.summary().splitlines()
+    assert "dry run: nothing written" in lines
+    assert "audio: 5 of 5 lines would have a clip (5 set, 0 kept, 0 dropped)" in lines
+    assert "clips: 4 would be copied to the audio store" in lines
+
+
+async def test_a_dry_run_on_an_empty_database_with_audio_writes_nothing(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+
+    result = await _run(db, audio=plan, dry_run=True)
+
+    assert result.ok, result.problems
+    assert await _count(db, SourcePassage) == 0 and await _count(db, Lesson) == 0
+    assert result.audio == ALL_SET
+
+
+async def test_a_dry_run_of_clear_audio_names_the_lines_it_would_silence(db, tmp_path):
+    plan, _, _ = _audio_plan(tmp_path)
+    await _run(db, audio=plan)
+    published = await _snapshot(db)
+
+    result = await _run(db, clear_audio=True, dry_run=True)
+
+    assert result.ok, result.problems
+    assert await _snapshot(db) == published
+    lines = result.summary().splitlines()
+    assert "audio: 0 of 5 lines would have a clip (0 set, 0 kept, 5 dropped)" in lines
+    assert [line for line in lines if "dropped: " in line] == [
+        f"would be dropped: scaffold-placeholder/{ref}" for ref in REFS
+    ]
+
+
+async def test_the_summary_says_how_many_clips_were_copied_and_from_which_commit(db, tmp_path):
+    plan, clips, store = _audio_plan(tmp_path)
+    copied = copy_clips(plan, clips, store)  # the command copies first, then seeds
+
+    result = await _run(db, audio=plan)
+    plain = result.summary().splitlines()
+    result.clips = copied
+    result.commit = "0eac31c5d2f1"
+
+    assert not any(line.startswith(("clips:", "image commit:")) for line in plain)
+    lines = result.summary().splitlines()
+    assert "clips: 4 copied to the audio store" in lines
+    assert "image commit: 0eac31c5d2f1" in lines
+
+
+async def test_a_seed_that_does_not_do_what_was_planned_is_rolled_back(db, tmp_path, monkeypatch):
+    await _run(db)
+    before = await _snapshot(db)
+    plan, _, _ = _audio_plan(tmp_path)
+    real_seed = ops.seed_content
+
+    async def seed_without_b3(session, content_dir, audio=None, **kwargs):
+        def source(lesson: str, ref: str, text: str) -> str | None:
+            return None if ref == "b3" else audio(lesson, ref, text)
+
+        return await real_seed(session, content_dir, source, **kwargs)
+
+    monkeypatch.setattr(ops, "seed_content", seed_without_b3)
+
+    result = await _run(db, audio=plan)
+
+    assert not result.ok
+    assert len(result.problems) == 1 and "rolled back" in result.problems[0]
+    assert "planned" in result.problems[0] and "5 set" in result.problems[0] and "4 set" in result.problems[0]
+    assert await _snapshot(db) == before
+    assert await _audio_urls(db) == dict.fromkeys(REFS)
+
+
+def test_the_audio_loss_problem_counts_the_lines_and_names_the_first_five():
+    one = ops.audio_loss_problem(["aralin/b1"])
+    five = ops.audio_loss_problem([f"aralin/b{n}" for n in range(1, 6)])
+    seven = ops.audio_loss_problem([f"aralin/b{n}" for n in range(1, 8)])
+
+    assert one.startswith("1 line ") and "aralin/b1" in one and "more" not in one
+    assert five.startswith("5 lines ") and "aralin/b5" in five and "more" not in five
+    assert seven.startswith("7 lines ")
+    assert "aralin/b1, aralin/b2, aralin/b3, aralin/b4, aralin/b5 and 2 more" in seven
+    assert "aralin/b6" not in seven and "aralin/b7" not in seven
+    for problem in (one, five, seven):
+        assert "--audio" in problem and "--allow-audio-loss" in problem
