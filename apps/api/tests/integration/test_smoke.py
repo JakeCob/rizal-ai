@@ -219,6 +219,31 @@ async def test_the_audio_checks_pass_when_every_line_has_a_clip_that_answers_a_r
     assert len(transport.ranged) == 4 and len(set(transport.ranged)) == 4
 
 
+async def test_the_audio_checks_pass_against_the_real_route_and_a_local_store(client, db, tmp_path):
+    # No stand-in: the app's own /audio/ answers, from clips in a folder.
+    from rizalai.audio.routes import get_audio_store
+    from rizalai.audio.store import LocalAudioStore
+    from rizalai.main import app
+
+    store = LocalAudioStore(tmp_path, base_url="http://test/audio")
+
+    def stored(lesson: str, ref: str, text: str) -> str | None:
+        key = f"{hashlib.sha256(text.encode()).hexdigest()[:16]}.mp3"
+        store.put(key, b"ID3" + text.encode(), "audio/mpeg")
+        return store.url(key)
+
+    await _seed_with_passages(db)
+    await seed_content(db, CONTENT_DIR, audio=stored)
+    app.dependency_overrides[get_audio_store] = lambda: store
+    try:
+        checks = {c.name: c for c in await run_smoke(client, ORIGIN, expect_lessons=4, audio=True)}
+    finally:
+        app.dependency_overrides.pop(get_audio_store, None)
+
+    assert all(c.ok for c in checks.values()), format_checks(list(checks.values()))
+    assert checks[BYTE_RANGES].detail.startswith("4 clips")
+
+
 async def test_without_the_audio_check_the_checks_are_the_six_of_before(client, db):
     await _seed_with_passages(db)
     await seed_content(db, CONTENT_DIR, audio=clip_url)
