@@ -54,7 +54,7 @@ tests/           unit (no db), integration (real db, rolled back per test)
 | POST | /lessons/{id}/complete | yes | re-grades attempts since the last completion, awards XP, streak, FSRS |
 | GET | /review/due | yes | up to ten due review items |
 | POST | /review/answer | yes | reschedules through FSRS; 409 when the exercise is not due |
-| GET | /audio/{key} | no | pre-rendered audio from the local or S3 store, cached for a year |
+| GET | /audio/{key} | no | pre-rendered audio from the local or S3 store, cached for a year; one byte range is answered with 206 |
 
 ## Commands
 

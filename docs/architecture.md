@@ -24,8 +24,9 @@ rizal-ai/
         generation/         reflection pipeline, validator, judge, cache
         audio/              casting, TTS engines, encoder, rendering, publishing,
                             the audio store, GET /audio/{key} (plan 015)
-        providers/          LLMClient, EmbeddingsClient, TTSClient protocols
-                            plus one adapter per vendor
+        providers/          LLMClient, EmbeddingsClient protocols plus one
+                            adapter per vendor (the TTS protocol is TTSEngine,
+                            in audio/engines.py)
       scripts/
         ingest_noli.py      Gutenberg text to source_passages
         seed_content.py     content/ YAML to units/lessons/exercises
