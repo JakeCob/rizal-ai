@@ -4,6 +4,8 @@ Status: research complete, design direction proposed. Date: 2026-09-17.
 
 Six apps were studied as references for the RizalAI web app: Duolingo, LingQ, 80 Days by Inkle, Brilliant, Bunpro, Memrise. Findings come from public HTML, shipped CSS and JS bundles, help centers, engineering blogs, and reviews. Logged-in screens were not rendered for any of them, so anything about live layout behind a login is marked as inferred. Nothing here licenses us to copy assets, fonts, mascots, or brand colors. Section 8 lists what to avoid.
 
+Update 2026-12-25: D42 proposes replacing several patterns borrowed below (the vertical node path, the button lip, hearts, and later the bottom feedback sheet and streak flame) with a book identity. Where this file and SPEC.md section 4.1 disagree, the spec wins.
+
 ## 1. Stack findings per app
 
 | App | Framework (evidence) | Styling | Product fonts | Font license |
