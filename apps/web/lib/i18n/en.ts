@@ -37,6 +37,8 @@ export const en = {
   endNote: "More are being written. Until then, what you missed comes back here for review when it is ready.",
   startReading: "Start reading",
   continueReading: "Continue reading",
+  /** The voice model's card asks that generated speech is labeled (plan 015, D44). */
+  aiVoicesNote: "The voices here are AI-generated, not recordings of real people.",
   sendFeedback: "Send feedback",
   newTab: "(opens in a new tab)",
 

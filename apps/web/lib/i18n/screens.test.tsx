@@ -6,6 +6,9 @@
  * - a story line's English is hidden, and its word glosses still open
  * - an exercise's English sentence stays, since it is what is practiced
  * - the feedback sheet follows a switch made in the middle of a lesson
+ * - plan 015 (behavior 37): home says that the voices are AI-generated, in
+ *   English on a first visit and in Tagalog once it is picked, as plain words
+ *   directly above the feedback link
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
@@ -62,6 +65,32 @@ it("home", async () => {
   expect(screen.getByRole("link", { name: "Pansamantala: ang hapunan kina Kapitan Tiago, kabanata 1, kasalukuyan" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Simulan ang pagbasa" })).toBeInTheDocument();
   expectTagalogScreen();
+});
+
+it("home says the voices are AI-generated, in English first and in Tagalog once it is picked", async () => {
+  const ENGLISH_NOTE = "The voices here are AI-generated, not recordings of real people.";
+  const TAGALOG_NOTE = "Gawa ng AI ang mga boses dito, hindi boses ng totoong tao.";
+  // A first visit: nothing stored, and <html lang> as the server sends it.
+  localStorage.clear();
+  document.documentElement.lang = "en";
+  const { default: TreePage } = await import("@/app/page");
+  withQuery(<TreePage />);
+  await screen.findByRole("link", { name: "Start reading" });
+
+  const note = screen.getByText(ENGLISH_NOTE);
+  const feedback = screen.getByRole("link", { name: "Send feedback (opens in a new tab)" });
+  // Plain words, not a control, directly above the feedback link.
+  expect(note.tagName).toBe("P");
+  expect(note.parentElement?.tagName).toBe("MAIN");
+  expect(note.nextElementSibling).toBe(feedback);
+  // The note takes the free space above it, so on a short page the note and
+  // the link stay together at the bottom.
+  expect(note).toHaveClass("mt-auto");
+  expect(feedback).not.toHaveClass("mt-auto");
+
+  act(() => setLang("tl"));
+  expect(screen.getByText(TAGALOG_NOTE)).toBeInTheDocument();
+  expect(screen.queryByText(ENGLISH_NOTE)).toBeNull();
 });
 
 it("a lesson, from the story to the end", async () => {

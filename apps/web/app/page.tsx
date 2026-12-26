@@ -86,7 +86,12 @@ export default function TreePage() {
         )}
         <ReviewEntry due={due.data} />
         {tree.data && <Contents tree={tree.data} />}
-        <FeedbackLink className="mt-auto mb-4" />
+        {/* The AI audio note (plan 015, D44). In a flex column an auto top margin takes the free
+            space, so mt-auto on the note, not on the link, keeps the two together at the bottom of
+            a short page. text-balance evens out the two lines a phone needs (an older browser just
+            wraps); the link's 44px tap area already leaves room above its words. */}
+        <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
+        <FeedbackLink className="mb-4" />
         <ReadingBar next={next} started={started} />
       </main>
 

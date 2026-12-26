@@ -56,6 +56,7 @@ export const tl: Messages = {
   endNote: "May mga isinusulat pa. Samantala, babalik dito ang mga hindi mo nakuha kapag oras na para balikan.",
   startReading: "Simulan ang pagbasa",
   continueReading: "Ituloy ang pagbasa",
+  aiVoicesNote: "Gawa ng AI ang mga boses dito, hindi boses ng totoong tao.",
   sendFeedback: "Magpadala ng puna",
   newTab: "(magbubukas sa bagong tab)",
 

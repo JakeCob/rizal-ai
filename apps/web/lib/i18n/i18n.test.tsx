@@ -8,6 +8,7 @@
  * - every Tagalog message differs from the English one, names aside, and
  *   neither file has an em dash (a missing one already fails the type check)
  * - numbers read right in both: one and many, and the Tagalog linker
+ * - plan 015: both say that the voices are AI-generated, each in its own words
  */
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
@@ -81,6 +82,13 @@ describe("the messages", () => {
 
   it("have no em dash", () => {
     for (const messages of [en, tl]) expect(JSON.stringify(messages) + Object.values(messages).map(String).join()).not.toMatch(/\u2014|\\u2014/);
+  });
+
+  it("say that the voices are AI-generated", () => {
+    // Plan 015, decision 9. "are all translated" lets a missing Tagalog line
+    // through (undefined is not the English), so both are spelled out here.
+    expect(en.aiVoicesNote).toBe("The voices here are AI-generated, not recordings of real people.");
+    expect(tl.aiVoicesNote).toBe("Gawa ng AI ang mga boses dito, hindi boses ng totoong tao.");
   });
 
   it("count right", () => {
