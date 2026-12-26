@@ -10,7 +10,7 @@ from rizalai.contracts.lesson import Beat, LessonOut, VocabItem
 from rizalai.contracts.tree import LessonStatus, Tree, TreeLesson, TreeUnit
 from rizalai.db.models import Exercise, Lesson, Unit, UserProgress
 from rizalai.db.session import get_session
-from rizalai.lessons.service import get_published_lesson, to_exercise_out
+from rizalai.lessons.service import get_published_lesson, playable_filter, to_exercise_out
 
 router = APIRouter(tags=["lessons"])
 
@@ -57,7 +57,7 @@ async def get_tree(user: CurrentUser, session: Session) -> Tree:
     )
 
     xp_by_lesson: dict[uuid.UUID, int] = {}
-    xp_rows = await session.execute(select(Exercise.lesson_id, Exercise.xp))
+    xp_rows = await session.execute(select(Exercise.lesson_id, Exercise.xp).where(playable_filter()))
     for lesson_id_, xp in xp_rows:
         xp_by_lesson[lesson_id_] = xp_by_lesson.get(lesson_id_, 0) + xp
 

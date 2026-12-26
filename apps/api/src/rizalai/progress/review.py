@@ -18,7 +18,7 @@ from rizalai.auth.deps import CurrentUser
 from rizalai.contracts.lesson import ExerciseOut
 from rizalai.db.models import Exercise, ExerciseAttempt, Lesson, ReviewQueue
 from rizalai.db.session import get_session
-from rizalai.lessons.service import get_published_exercise, to_exercise_out
+from rizalai.lessons.service import get_published_exercise, playable_filter, to_exercise_out
 from rizalai.progress.rules import MAX_HEARTS, apply_regen, grade_response
 from rizalai.srs.scheduler import record_review
 
@@ -62,7 +62,12 @@ async def due(user: CurrentUser, session: Session) -> ReviewDueOut:
         select(ReviewQueue, Exercise)
         .join(Exercise, Exercise.id == ReviewQueue.exercise_id)
         .join(Lesson, Lesson.id == Exercise.lesson_id)
-        .where(ReviewQueue.user_id == user.id, ReviewQueue.due_at <= now, Lesson.published.is_(True))
+        .where(
+            ReviewQueue.user_id == user.id,
+            ReviewQueue.due_at <= now,
+            Lesson.published.is_(True),
+            playable_filter(),
+        )
         .order_by(ReviewQueue.due_at)
         .limit(DUE_LIMIT)
     )

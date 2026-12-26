@@ -4,11 +4,13 @@
  *
  * Flow: vignette beats in order. A beat with exercise_after runs that
  * exercise before the next beat. After the last beat, every exercise not yet
- * run plays in order. Wrong answers spend hearts; zero hearts ends the
+ * run plays in order. A listen_tap with no audio counts as already run, so it
+ * never shows (plan 014 C). Wrong answers spend hearts; zero hearts ends the
  * session. Nothing here talks to the network.
  */
 import type { LessonOut } from "@/lib/types.generated";
 import { grade, isEmptyResponse, type ExerciseResponse } from "./grade";
+import { isPlayable } from "./playable";
 
 export type Phase = "vignette" | "exercise" | "feedback" | "complete" | "out_of_hearts";
 
@@ -47,7 +49,7 @@ export function initialState(lesson: LessonOut, opts: { hearts: number }): Runne
     beatIndex: 0,
     exerciseIndex: null,
     resumeBeat: null,
-    ranKeys: [],
+    ranKeys: lesson.exercises.filter((e) => !isPlayable(e)).map((e) => e.exercise.key),
     hearts: opts.hearts,
     xp: 0,
     response: null,
@@ -138,7 +140,7 @@ export function reduce(state: RunnerState, action: RunnerAction): RunnerState {
 }
 
 export function progressFraction(state: RunnerState): number {
-  const total = state.lesson.exercises.length;
+  const total = state.lesson.exercises.filter(isPlayable).length;
   if (total === 0) return state.phase === "complete" ? 1 : 0;
   return state.results.length / total;
 }
