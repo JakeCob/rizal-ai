@@ -17,7 +17,7 @@ import type { Tree, TreeLesson } from "@/lib/types.generated";
 import { Contents } from "./Contents";
 
 function lesson(id: string, title: string, status: TreeLesson["status"], chapters: number[], published = true): TreeLesson {
-  return { id, slug: id, title, order_index: 0, status, xp_reward: 60, estimated_minutes: 6, chapters, published };
+  return { id, slug: id, title, title_tl: null, order_index: 0, status, xp_reward: 60, estimated_minutes: 6, chapters, published };
 }
 
 function book(statuses: [TreeLesson["status"], TreeLesson["status"], TreeLesson["status"]]): Tree {
@@ -27,6 +27,7 @@ function book(statuses: [TreeLesson["status"], TreeLesson["status"], TreeLesson[
         id: "u1",
         slug: "u1",
         title: "Noli Me Tangere: Ibarra's return",
+        title_tl: null,
         order_index: 1,
         lessons: [
           lesson("a", "Ibarra arrives at the dinner", statuses[0], [1, 2]),
@@ -38,6 +39,7 @@ function book(statuses: [TreeLesson["status"], TreeLesson["status"], TreeLesson[
         id: "u2",
         slug: "u2",
         title: "Noli Me Tangere: The fiesta",
+        title_tl: null,
         order_index: 2,
         lessons: [lesson("z", "Chapter 24: In the wood", "locked", [], false)],
       },

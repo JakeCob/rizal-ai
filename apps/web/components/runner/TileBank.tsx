@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,6 +20,7 @@ export function TileBank({
   onChange: (picked: number[]) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   const pick = (i: number) => !disabled && onChange([...picked, i]);
   const unpick = (pos: number) => !disabled && onChange(picked.filter((_, p) => p !== pos));
 
@@ -26,14 +28,14 @@ export function TileBank({
     <div className="flex flex-col gap-4">
       <div
         role="group"
-        aria-label="Your answer"
+        aria-label={t.yourAnswer}
         className="flex min-h-[3.5rem] flex-wrap gap-2 border-b-2 border-dashed border-border pb-2 md:min-h-16 md:gap-3"
       >
         {picked.map((bankIndex, pos) => (
           <Tile key={`${bankIndex}-${pos}`} label={bank[bankIndex]} onClick={() => unpick(pos)} disabled={disabled} />
         ))}
       </div>
-      <div role="group" aria-label="Word bank" className="flex flex-wrap gap-2 md:gap-3">
+      <div role="group" aria-label={t.wordBank} className="flex flex-wrap gap-2 md:gap-3">
         {bank.map((word, i) => {
           const used = picked.includes(i);
           return used ? (
@@ -47,7 +49,7 @@ export function TileBank({
       </div>
       {/* Keyboard hint from 1024px (plan 010). Plain text, not a live region;
           the phone keeps it in the DOM but hidden. */}
-      <p className="hidden text-xs font-semibold text-muted-foreground lg:block">1 to 9 picks a word, Backspace removes, Enter checks</p>
+      <p className="hidden text-xs font-semibold text-muted-foreground lg:block">{t.keyboardHint}</p>
     </div>
   );
 }

@@ -22,13 +22,6 @@ export function bookAndPart(title: string): { book: string | null; part: string 
   return at < 0 ? { book: null, part: title } : { book: title.slice(0, at), part: title.slice(at + 2) };
 }
 
-const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-
-/** A unit's place in the book: Part one, Part two. */
-export function partLabel(n: number): string {
-  return `Part ${NUMBER_WORDS[n - 1] ?? n}`;
-}
-
 /** False only for a stub the API says is not published. */
 export function isWritten(lesson: TreeLesson): boolean {
   return lesson.published !== false;

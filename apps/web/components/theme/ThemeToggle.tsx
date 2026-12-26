@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { Moon, Sun as SunIcon } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { THEME_EVENT, apply, effective, onStorage, store, type Scheme } from "./theme";
 
@@ -32,6 +33,7 @@ const serverScheme = (): Scheme => "light";
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const scheme = useSyncExternalStore(subscribe, effective, serverScheme);
+  const t = useT();
   const next: Scheme = scheme === "dark" ? "light" : "dark";
 
   // Bring the theme-color metas in line with the applied scheme once hydrated.
@@ -53,7 +55,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="sr-only">{`Switch to ${next} mode`}</span>
+      <span className="sr-only">{next === "dark" ? t.toDark : t.toLight}</span>
       {scheme === "dark" ? <SunIcon aria-hidden className="h-5 w-5" /> : <Moon aria-hidden className="h-5 w-5" />}
     </button>
   );

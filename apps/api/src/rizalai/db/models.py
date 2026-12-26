@@ -64,6 +64,7 @@ class Unit(Base):
     id: Mapped[uuid.UUID] = _uuid_pk()
     slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
+    title_tl: Mapped[str | None] = mapped_column(String(160))
     order_index: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = _created_at()
 
@@ -75,6 +76,7 @@ class Lesson(Base):
     unit_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("units.id", ondelete="CASCADE"), nullable=False)
     slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
+    title_tl: Mapped[str | None] = mapped_column(String(160))
     order_index: Mapped[int] = mapped_column(Integer, nullable=False)
     version: Mapped[str] = mapped_column(String(64), nullable=False)
     published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

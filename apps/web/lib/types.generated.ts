@@ -161,11 +161,13 @@ export type Published = boolean;
 export type Slug1 = string;
 export type Status1 = "locked" | "active" | "done";
 export type Title1 = string;
+export type TitleTl = string | null;
 export type XpReward = number;
 export type Lessons = TreeLesson[];
 export type OrderIndex2 = number;
 export type Slug2 = string;
 export type Title2 = string;
+export type TitleTl1 = string | null;
 export type Units = TreeUnit[];
 export type Hearts3 = number;
 export type Id5 = string;
@@ -440,6 +442,7 @@ export interface TreeUnit {
   order_index: OrderIndex2;
   slug: Slug2;
   title: Title2;
+  title_tl: TitleTl1;
 }
 /**
  * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
@@ -454,6 +457,7 @@ export interface TreeLesson {
   slug: Slug1;
   status: Status1;
   title: Title1;
+  title_tl: TitleTl;
   xp_reward: XpReward;
 }
 /**

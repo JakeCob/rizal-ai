@@ -1,8 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { printButton } from "@/components/ui/print-button";
-
-/** GET /review/due lists at most this many, so a full list means "or more". */
-const DUE_LIMIT = 10;
+import { useT } from "@/lib/i18n";
 
 /**
  * The way into review from home (plan 014 D). It used to sit only on the
@@ -10,18 +10,18 @@ const DUE_LIMIT = 10;
  * due, so a new learner sees only the contents.
  */
 export function ReviewEntry({ due }: { due: number | undefined }) {
+  const t = useT();
   if (!due) return null;
-  const count = due >= DUE_LIMIT ? `${DUE_LIMIT} or more` : String(due);
   return (
-    <section aria-label="Review" className="mb-6 flex items-center justify-between gap-4 rounded-[2px] border border-border bg-card p-4">
+    <section aria-label={t.review} className="mb-6 flex items-center justify-between gap-4 rounded-[2px] border border-border bg-card p-4">
       <p className="font-serif text-lg leading-snug">
-        {count} {due === 1 ? "exercise is" : "exercises are"} ready to review.
+        {t.due(due)}
       </p>
       <Link
         href="/practice"
         className={printButton({ tone: "plain", size: "small", className: "shrink-0" })}
       >
-        Practice now
+        {t.practiceNow}
       </Link>
     </section>
   );

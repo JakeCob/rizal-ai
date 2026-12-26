@@ -2,18 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Volume2 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Exercise } from "@/lib/types.generated";
 import type { ExerciseResponse } from "@/lib/runner/grade";
 import { TileBank } from "./TileBank";
 import { useShortcuts } from "./useShortcuts";
-
-const INSTRUCTION: Record<Exercise["type"], string> = {
-  sentence_assembly: "Build the Tagalog sentence",
-  translate_line: "Translate this line",
-  listen_tap: "Tap what you hear",
-  comprehension_mc: "About the passage",
-};
 
 /**
  * Start a screen at the top of the window. Called from mount effects only
@@ -36,13 +30,14 @@ export function ExerciseView({
   disabled: boolean;
   onResponse: (response: ExerciseResponse) => void;
 }) {
+  const t = useT();
   useEffect(() => {
     scrollWindowToTop();
   }, []);
 
   return (
     <div className="flex flex-col gap-5 md:my-auto md:gap-7 xl:mb-auto xl:mt-[min(12vh,7rem)]">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{INSTRUCTION[exercise.type]}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t[exercise.type]}</p>
       <Body exercise={exercise} disabled={disabled} onResponse={onResponse} />
     </div>
   );
@@ -61,7 +56,7 @@ function Body({
     case "sentence_assembly":
       return (
         <>
-          <Prompt text={exercise.prompt_en} />
+          <Prompt text={exercise.prompt_en} lang="en" />
           <Tokens key={exercise.key} bank={exercise.bank} disabled={disabled} onResponse={onResponse} />
         </>
       );
@@ -82,7 +77,7 @@ function Body({
     case "comprehension_mc":
       return (
         <>
-          <Prompt text={exercise.question} />
+          <Prompt text={exercise.question} lang="en" />
           <Options key={exercise.key} options={exercise.options} disabled={disabled} onResponse={onResponse} />
         </>
       );
@@ -98,12 +93,13 @@ function Prompt({ text, lang }: { text: string; lang?: "tl" | "en" }) {
 }
 
 function AudioButton({ url }: { url: string | null }) {
+  const t = useT();
   // Audio is pre-rendered at seed time (D12). Until plan 002 renders it,
   // audio_url is null and the control is shown disabled.
   return (
     <button
       type="button"
-      aria-label="Play audio"
+      aria-label={t.playAudio}
       disabled={!url}
       onClick={() => url && new Audio(url).play()}
       className={cn(
@@ -155,6 +151,7 @@ function Options({
   disabled: boolean;
   onResponse: (response: ExerciseResponse) => void;
 }) {
+  const t = useT();
   const [chosen, setChosen] = useState<number | null>(null);
   const items = useMemo(() => options.map((label, index) => ({ label, index })), [options]);
   const choose = (index: number) => {
@@ -169,7 +166,7 @@ function Options({
     },
   });
   return (
-    <div role="radiogroup" aria-label="Options" className="flex flex-col gap-3">
+    <div role="radiogroup" aria-label={t.options} className="flex flex-col gap-3">
       {items.map(({ label, index }) => (
         <button
           key={index}

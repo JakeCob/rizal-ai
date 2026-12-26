@@ -2,7 +2,7 @@
  * Behaviors:
  * - nextLesson returns the single active lesson in path order, with its unit,
  *   or null when no lesson is active (every lesson done, or none unlocked)
- * - bookAndPart splits "Noli Me Tangere: San Diego"; partLabel spells "Part two"
+ * - bookAndPart splits "Noli Me Tangere: San Diego"
  * - chaptersRead counts distinct Noli chapters of the written lessons
  * - isWritten and allRead tell a stub from a locked chapter
  * - currentUnitId is the unit holding the active lesson, else the first
@@ -11,14 +11,14 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_TREE } from "@/lib/api/fixtures";
 import type { Tree, TreeLesson, TreeUnit } from "@/lib/types.generated";
-import { allRead, bookAndPart, chaptersRead, currentUnitId, isWritten, nextLesson, partLabel } from "./summary";
+import { allRead, bookAndPart, chaptersRead, currentUnitId, isWritten, nextLesson } from "./summary";
 
 function lesson(id: string, status: TreeLesson["status"]): TreeLesson {
-  return { id, slug: id, title: `Lesson ${id}`, order_index: 0, status, xp_reward: 10, estimated_minutes: 3, chapters: [], published: true };
+  return { id, slug: id, title: `Lesson ${id}`, title_tl: null, order_index: 0, status, xp_reward: 10, estimated_minutes: 3, chapters: [], published: true };
 }
 
 function unit(id: string, lessons: TreeLesson[]): TreeUnit {
-  return { id, slug: id, title: `Unit ${id}`, order_index: 1, lessons };
+  return { id, slug: id, title: `Unit ${id}`, title_tl: null, order_index: 1, lessons };
 }
 
 describe("nextLesson", () => {
@@ -53,12 +53,6 @@ describe("bookAndPart", () => {
 
   it("keeps a title with no book as the part", () => {
     expect(bookAndPart("San Diego")).toEqual({ book: null, part: "San Diego" });
-  });
-});
-
-describe("partLabel", () => {
-  it("spells the number out up to ten, then uses digits", () => {
-    expect([1, 3, 10, 11].map(partLabel)).toEqual(["Part one", "Part three", "Part ten", "Part 11"]);
   });
 });
 

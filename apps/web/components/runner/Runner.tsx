@@ -7,10 +7,12 @@ import { ReflectionCard } from "@/components/card/ReflectionCard";
 import { BarongPair } from "@/components/motif/BarongPair";
 import { Divider } from "@/components/motif/Divider";
 import { Sun } from "@/components/motif/Sun";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import { PrintButton, printButton } from "@/components/ui/print-button";
 import { Progress } from "@/components/ui/progress";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { getApiClient } from "@/lib/api";
 import type { ApiClient } from "@/lib/api/client";
@@ -36,6 +38,7 @@ export function Runner({
   api?: ApiClient;
   onCompleted?: (result: CompleteOut) => void;
 }) {
+  const t = useT();
   const client = useMemo(() => api ?? getApiClient(), [api]);
   const [state, dispatch] = useReducer(reduce, lesson, initialState);
   const [reflection, setReflection] = useState<ReflectionOut | null>(null);
@@ -106,12 +109,12 @@ export function Runner({
   if (state.phase === "complete") {
     return (
       <EndScreen
-        title="Lesson complete"
+        title={t.lessonComplete}
         xp={completion?.xp_earned ?? state.xp}
         streak={completion?.streak_count ?? null}
         correct={state.results.filter((r) => r.correct).length}
         total={state.results.length}
-        note={completionFailed ? "Progress could not be saved. Check your connection and finish again." : null}
+        note={completionFailed ? t.notSaved : null}
         reflection={reflection}
       />
     );
@@ -119,11 +122,14 @@ export function Runner({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-3 border-b-2 border-danger px-4 md:h-16 md:px-8">
-        <Link href="/" aria-label="Close lesson" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
+        <Link href="/" aria-label={t.closeLesson} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
-        <Progress value={progressFraction(state) * 100} aria-label="Lesson progress" className="h-4 flex-1" />
-        <ThemeToggle />
+        <Progress value={progressFraction(state) * 100} aria-label={t.lessonProgress} className="h-4 flex-1" />
+        <div className="flex">
+          <LanguagePicker />
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 pb-40 pt-2 md:flex md:flex-col md:px-10 md:pt-6">
@@ -160,12 +166,12 @@ export function Runner({
             )}
           >
             {state.lastResult.correct ? (
-              <p className="text-lg font-extrabold md:py-5">Tama! +{current.exercise.xp} XP</p>
+              <p className="text-lg font-extrabold md:py-5">{t.correct} +{current.exercise.xp} XP</p>
             ) : (
               <div className="md:py-5">
-                <p className="text-lg font-extrabold">Not quite</p>
+                <p className="text-lg font-extrabold">{t.notQuite}</p>
                 <p className="mt-1 text-sm">
-                  Correct answer: <span className="font-bold">{correctAnswerText(current.exercise)}</span>
+                  {t.correctAnswer} <span className="font-bold">{correctAnswerText(current.exercise)}</span>
                 </p>
                 {current.exercise.type === "comprehension_mc" && current.exercise.explanation && (
                   <p className="mt-1 text-sm text-muted-foreground">{current.exercise.explanation}</p>
@@ -174,20 +180,20 @@ export function Runner({
             )}
             <div className="py-4 md:shrink-0 md:py-5">
               <BigButton onClick={() => dispatch({ type: "CONTINUE" })} tone={state.lastResult.correct ? "success" : "danger"}>
-                Continue
+                {t.continue}
               </BigButton>
             </div>
           </div>
         )}
         {state.phase === "vignette" && (
           <div className="bg-background/95 px-5 py-4 backdrop-blur md:flex md:justify-end md:px-10 md:py-5 xl:border-t xl:border-border xl:shadow-[0_-10px_24px_-18px_var(--bar-shadow)]">
-            <BigButton onClick={() => dispatch({ type: "NEXT_BEAT" })}>Continue</BigButton>
+            <BigButton onClick={() => dispatch({ type: "NEXT_BEAT" })}>{t.continue}</BigButton>
           </div>
         )}
         {state.phase === "exercise" && (
           <div className="bg-background/95 px-5 py-4 backdrop-blur md:flex md:justify-end md:px-10 md:py-5 xl:border-t xl:border-border xl:shadow-[0_-10px_24px_-18px_var(--bar-shadow)]">
             <BigButton onClick={check} disabled={!canCheck}>
-              Check
+              {t.check}
             </BigButton>
           </div>
         )}
@@ -231,13 +237,15 @@ function EndScreen({
   note: string | null;
   reflection: ReflectionOut | null;
 }) {
+  const t = useT();
   // The end screen opens at the top.
   useEffect(() => {
     scrollWindowToTop();
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col gap-6 px-5 pb-10 pt-10 md:px-10 md:pt-14">
+    <div className="relative flex min-h-dvh flex-col gap-6 px-5 pb-10 pt-10 md:px-10 md:pt-14">
+      <LanguagePicker className="absolute top-1.5 right-3 z-10 md:top-3 md:right-6" />
       {/* isolate keeps the sun's -z-10 inside this group, so the column's own
           background (the framed card from md) does not paint over it. */}
       <div className="relative isolate flex flex-col items-center gap-3 text-center">
@@ -256,15 +264,15 @@ function EndScreen({
           {xp} XP
         </p>
         <p className="text-muted-foreground">
-          {correct} of {total} correct
+          {t.xOfYCorrect(correct, total)}
         </p>
         {correct < total && (
-          <p className="text-sm text-muted-foreground">Nothing lost. The ones you missed come back in review.</p>
+          <p className="text-sm text-muted-foreground">{t.nothingLost}</p>
         )}
         {streak !== null && (
           <p className="rule-double-top flex items-center gap-1 pt-2 font-bold text-gold">
             <Flame aria-hidden className="h-5 w-5" />
-            {streak} day streak
+            {t.dayStreak(streak)}
           </p>
         )}
         {note && <p className="text-sm text-danger-foreground">{note}</p>}
@@ -281,7 +289,7 @@ function EndScreen({
         href="/"
         className={printButton({ className: "w-full md:mx-auto md:w-80" })}
       >
-        Back to contents
+        {t.backToContents}
       </Link>
       <FeedbackLink className="-mt-3" />
     </div>
