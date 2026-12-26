@@ -1,8 +1,8 @@
 /* App-shell service worker (DECISIONS.md D25). Caches the shell so the
    installed app opens instantly; lesson data and audio always go to the
    network. No offline lessons at MVP. */
-// v7: the language picker (plan 014 F); activating it drops the older caches.
-const CACHE = "rizalai-shell-v7";
+// v8: the AI audio note on home (plan 015); activating it drops the older caches.
+const CACHE = "rizalai-shell-v8";
 const SHELL = ["/", "/manifest.json", "/icon.svg", "/icon-192.png", "/rizal/portrait-64.png", "/rizal/portrait-128.png"];
 
 self.addEventListener("install", (event) => {
