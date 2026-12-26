@@ -8,10 +8,13 @@
  * - checking a wrong answer spends a heart and enters feedback
  * - zero hearts ends the session as "out_of_hearts"
  * - after the last exercise, continue enters "complete" with the xp total
+ * - a listen_tap with no audio never runs, attached to a beat or in the tail,
+ *   and the progress bar still reaches the end (plan 014 C)
  */
 import { describe, expect, it } from "vitest";
-import { initialState, reduce, type RunnerState } from "./reducer";
+import { initialState, progressFraction, reduce, type RunnerState } from "./reducer";
 import { MOCK_LESSON } from "@/lib/api/fixtures";
+import type { LessonOut } from "@/lib/types.generated";
 
 function run(state: RunnerState, ...actions: Parameters<typeof reduce>[1][]): RunnerState {
   return actions.reduce((s, a) => reduce(s, a), state);
@@ -107,5 +110,42 @@ describe("runner reducer", () => {
     expect(s.results).toHaveLength(6);
     expect(s.results.filter((r) => r.correct)).toHaveLength(5);
     expect(s.xp).toBe(50);
+  });
+});
+
+describe("a listen_tap with no audio (plan 014 C)", () => {
+  function silent(attachToBeat: boolean): LessonOut {
+    return {
+      ...MOCK_LESSON,
+      vignette: MOCK_LESSON.vignette.map((b) => (attachToBeat && b.line_id === "b3" ? { ...b, exercise_after: "ex3" } : b)),
+      exercises: MOCK_LESSON.exercises.map((e) =>
+        e.exercise.type === "listen_tap" ? { ...e, exercise: { ...e.exercise, audio_url: null } } : e,
+      ),
+    };
+  }
+
+  function playAll(lesson: LessonOut) {
+    let s = initialState(lesson, { hearts: 5 });
+    const keys: string[] = [];
+    for (let i = 0; i < 40 && s.phase !== "complete"; i++) {
+      if (s.phase === "vignette") s = run(s, { type: "NEXT_BEAT" });
+      else {
+        keys.push(lesson.exercises[s.exerciseIndex!].exercise.key);
+        s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
+      }
+    }
+    return { s, keys };
+  }
+
+  it.each([false, true])("is skipped and the lesson still completes (attached to a beat: %s)", (attached) => {
+    const { s, keys } = playAll(silent(attached));
+    expect(s.phase).toBe("complete");
+    expect(keys).toEqual(["ex1", "ex2", "ex4", "ex5", "ex6"]);
+    expect(s.results).toHaveLength(5);
+    expect(progressFraction(s)).toBe(1);
+  });
+
+  it("still runs when it has audio", () => {
+    expect(playAll(MOCK_LESSON).keys).toContain("ex3");
   });
 });

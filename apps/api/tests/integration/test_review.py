@@ -23,9 +23,12 @@ CONTENT_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "content"
 LESSON = lesson_id("scaffold-placeholder")
 
 
-async def _queue_all(db, uid, due_offset: timedelta):
+async def _queue_all(db, uid, due_offset: timedelta, audio: bool = True):
     await seed_content(db, CONTENT_DIR)
     rows = (await db.scalars(select(Exercise).where(Exercise.lesson_id == LESSON))).all()
+    for row in rows:
+        if audio and row.type == "listen_tap":
+            row.payload = {**row.payload, "audio_url": "https://cdn.test/audio/ex3.mp3"}
     now = datetime.now(UTC)
     for row in rows:
         item = await record_review(db, uid, row.id, correct=True, now=now)
@@ -55,6 +58,16 @@ async def test_due_lists_only_due_items_for_this_user(client, db):
 
     none_due = await client.get("/review/due", headers={"Authorization": f"Bearer {other_token}"})
     assert none_due.json()["items"] == []
+
+
+async def test_due_leaves_out_a_listen_tap_with_no_audio(client, db):
+    """Plan 014 C: rows queued before the skip existed must not come back silent."""
+    uid, token = mint_token()
+    await client.get("/me", headers={"Authorization": f"Bearer {token}"})
+    await _queue_all(db, uid, timedelta(minutes=-1), audio=False)
+    items = (await client.get("/review/due", headers={"Authorization": f"Bearer {token}"})).json()["items"]
+    assert len(items) == 5
+    assert "listen_tap" not in {i["exercise"]["exercise"]["type"] for i in items}
 
 
 async def test_future_items_are_not_due(client, db):

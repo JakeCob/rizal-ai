@@ -17,6 +17,7 @@ import type {
   UserOut,
 } from "@/lib/types.generated";
 import { grade } from "@/lib/runner/grade";
+import { isPlayable } from "@/lib/runner/playable";
 import { MOCK_LESSON, MOCK_TREE, MOCK_USER } from "./fixtures";
 import { MOCK_REFLECTION } from "./fixtures.reflection";
 
@@ -110,7 +111,7 @@ export function createMockClient(delayMs = 0): ApiClient {
     completeLesson: (id) => {
       if (id !== MOCK_LESSON.id) return Promise.reject(new ApiError(404, "lesson not found"));
       if (state.latest.size === 0) return Promise.reject(new ApiError(409, "no attempts"));
-      const results = MOCK_LESSON.exercises.map((e) => {
+      const results = MOCK_LESSON.exercises.filter(isPlayable).map((e) => {
         const correct = state.latest.get(e.id) ?? false;
         return { exercise_id: e.id, correct, xp: correct ? e.exercise.xp : 0 };
       });
@@ -131,7 +132,7 @@ export function createMockClient(delayMs = 0): ApiClient {
     getReviewDue: () =>
       later({
         items: state.done
-          ? MOCK_LESSON.exercises.map((e) => ({
+          ? MOCK_LESSON.exercises.filter(isPlayable).map((e) => ({
               exercise: e,
               due_at: new Date().toISOString(),
               state: "learning",

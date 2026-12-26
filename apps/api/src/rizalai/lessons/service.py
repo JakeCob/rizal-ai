@@ -6,7 +6,7 @@ load, grade, or complete them."""
 import uuid
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rizalai.contracts.lesson import ExerciseAdapter, ExerciseOut
@@ -29,6 +29,18 @@ async def get_published_exercise(session: AsyncSession, exercise_id: uuid.UUID) 
     if exercise is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="exercise not found")
     return exercise
+
+
+def is_playable(row: Exercise) -> bool:
+    """False for a listen_tap with no audio: it can only be guessed, so the
+    runner skips it and nothing may grade or schedule it (plan 014 C). The web
+    mirror is lib/runner/playable.ts."""
+    return row.type != "listen_tap" or bool(row.payload.get("audio_url"))
+
+
+def playable_filter() -> ColumnElement[bool]:
+    """is_playable as SQL, for queries that limit or sum."""
+    return or_(Exercise.type != "listen_tap", func.coalesce(Exercise.payload["audio_url"].astext, "") != "")
 
 
 def to_exercise_out(row: Exercise) -> ExerciseOut:

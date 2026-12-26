@@ -120,7 +120,9 @@ async def test_tree_marks_first_published_active_and_stubs_locked(client, db):
         ("noli-ch03-placeholder", "locked"),
         ("noli-ch04-placeholder", "locked"),
     ]
-    assert tree.units[0].lessons[0].xp_reward == 60
+    assert (
+        tree.units[0].lessons[0].xp_reward == 50
+    )  # five of six: the fixture listen_tap has no audio (plan 014 C)
 
 
 async def test_seed_removes_dropped_lessons_and_survives_reorder(db, tmp_path):
