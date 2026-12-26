@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Heart, Star } from "lucide-react";
+import { Flame, Star } from "lucide-react";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ProgressPanel } from "@/components/tree/ProgressPanel";
+import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SkillTree } from "@/components/tree/SkillTree";
@@ -25,6 +26,13 @@ export default function TreePage() {
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
+  // Its own key, not the practice page's: refetching here must not reshuffle a
+  // session in progress. Always fresh, since items fall due by the minute.
+  const due = useQuery({
+    queryKey: ["review-due-count"],
+    queryFn: async () => (await api.getReviewDue()).items.length,
+    staleTime: 0,
+  });
 
   return (
     <div
@@ -54,10 +62,6 @@ export default function TreePage() {
             <Star aria-hidden className="h-5 w-5" />
             {me.data?.total_xp ?? "–"}
           </span>
-          <span className="flex items-center gap-1 text-danger" aria-label="Hearts">
-            <Heart aria-hidden className="h-5 w-5 fill-current" />
-            {me.data?.hearts ?? "–"}
-          </span>
         </div>
         {/* The theme button (plan 013): the header's right end on every width, also from lg where the stats hide. */}
         <ThemeToggle className="ml-2" />
@@ -74,6 +78,7 @@ export default function TreePage() {
             Could not load the path. Check that the API is running.
           </p>
         )}
+        <ReviewEntry due={due.data} />
         {tree.data && <SkillTree tree={tree.data} />}
       </main>
 

@@ -30,7 +30,7 @@ async function checkWith(tokens: string[]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <Runner lesson={MOCK_LESSON} hearts={5} api={api} />
+      <Runner lesson={MOCK_LESSON} api={api} />
     </QueryClientProvider>,
   );
   await user.click(screen.getByRole("button", { name: /continue/i }));

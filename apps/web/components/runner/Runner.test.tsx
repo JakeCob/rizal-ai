@@ -78,7 +78,7 @@ async function tapTokens(user: ReturnType<typeof userEvent.setup>, tokens: strin
 describe("Runner", () => {
   it("plays the vignette line by line", async () => {
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     expect(screen.getByText(line("May hapunan sa bahay ni Kapitan Tiago."))).toBeInTheDocument();
     expect(screen.queryByText(line("Marami ang bisita ngayong gabi."))).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /continue/i }));
@@ -91,7 +91,7 @@ describe("Runner", () => {
 
   it("runs the attached exercise and grades a correct answer green", async () => {
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     await user.click(screen.getByRole("button", { name: /continue/i }));
     expect(screen.getByText("There are many guests tonight.")).toBeInTheDocument();
@@ -102,9 +102,9 @@ describe("Runner", () => {
     expect(sheet).toHaveTextContent(/\+10 XP/);
   });
 
-  it("shows the correct answer and spends a heart on a wrong answer", async () => {
+  it("shows the correct answer on a wrong answer, and no hearts anywhere", async () => {
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     await user.click(screen.getByRole("button", { name: /continue/i }));
     await tapTokens(user, ["gabi"]);
@@ -112,12 +112,12 @@ describe("Runner", () => {
     const sheet = await screen.findByRole("status");
     expect(sheet).toHaveAttribute("data-result", "wrong");
     expect(sheet).toHaveTextContent("Marami ang bisita ngayong gabi");
-    expect(screen.getByLabelText(/hearts/i)).toHaveTextContent("4");
+    expect(screen.queryByLabelText(/hearts/i)).toBeNull();
   });
 
   it("plays through every exercise type to the completion screen without waiting on the network", async () => {
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     const check = () => user.click(screen.getByRole("button", { name: /^check$/i }));
 
@@ -157,7 +157,7 @@ describe("Runner scrolling", () => {
 
   it("scrolls the newly revealed beat into view", async () => {
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     const li = screen.getByText(line("Marami ang bisita ngayong gabi.")).closest("li");
     expect(li).toHaveAttribute("aria-current", "step");
@@ -168,7 +168,7 @@ describe("Runner scrolling", () => {
   it("scrolls the current beat into view when the vignette remounts after an exercise", async () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     await user.click(screen.getByRole("button", { name: /continue/i })); // ex1
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
@@ -186,7 +186,7 @@ describe("Runner scrolling", () => {
   it("does not smooth-scroll under prefers-reduced-motion", async () => {
     reducedMotion = true;
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     expect(scrollSpy).toHaveBeenLastCalledWith(expect.objectContaining({ block: "nearest", behavior: "auto" }));
   });
@@ -194,25 +194,11 @@ describe("Runner scrolling", () => {
   it("scrolls the window to the top when an exercise mounts", async () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={5} api={stalledApi} />);
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
     scrollTo.mockClear();
     await user.click(screen.getByRole("button", { name: /continue/i })); // ex1 mounts
     expect(screen.getByText("There are many guests tonight.")).toBeInTheDocument();
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0, behavior: "auto" }));
-  });
-
-  it("scrolls the window to the top when the out-of-hearts screen mounts", async () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-    const user = userEvent.setup();
-    render(<Runner lesson={MOCK_LESSON} hearts={1} api={stalledApi} />);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i })); // ex1
-    await tapTokens(user, ["gabi"]);
-    await user.click(screen.getByRole("button", { name: /^check$/i })); // wrong, last heart
-    scrollTo.mockClear();
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    expect(screen.getByRole("heading", { name: /out of hearts/i })).toBeInTheDocument();
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0, behavior: "auto" }));
   });
 });

@@ -1,9 +1,9 @@
-import { Flame, Heart, Star } from "lucide-react";
+import { Flame, Star } from "lucide-react";
 import type { UserOut } from "@/lib/types.generated";
 
 /**
  * The learner's stats in the desktop progress column (plan 010). A definition
- * list, not aria-labels: the header keeps the Streak, Total XP and Hearts
+ * list, not aria-labels: the header keeps the Streak and Total XP
  * labels, and duplicating them would make those names ambiguous. From lg the
  * header's live stats are hidden, so this list is the polite live region.
  */
@@ -15,7 +15,6 @@ export function ProgressPanel({ user }: { user: UserOut | undefined }) {
       <dl aria-live="polite" className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3">
         <Stat icon={<Flame aria-hidden className="h-5 w-5 text-gold" />} term="Streak" value={streak} />
         <Stat icon={<Star aria-hidden className="h-5 w-5 text-gold" />} term="Total XP" value={user?.total_xp ?? "–"} />
-        <Stat icon={<Heart aria-hidden className="h-5 w-5 fill-current text-danger" />} term="Hearts" value={user?.hearts ?? "–"} />
       </dl>
     </section>
   );

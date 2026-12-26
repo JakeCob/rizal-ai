@@ -80,7 +80,7 @@ export function createHttpClient(baseUrl: string, getToken: TokenSource): ApiCli
 
 export function createMockClient(delayMs = 0): ApiClient {
   const later = <T>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), delayMs));
-  const state = { user: { ...MOCK_USER }, latest: new Map<string, boolean>(), done: false };
+  const state = { user: { ...MOCK_USER }, latest: new Map<string, boolean>(), done: false, due: new Set<string>() };
   const exerciseById = new Map(MOCK_LESSON.exercises.map((e) => [e.id, e]));
 
   return {
@@ -105,7 +105,6 @@ export function createMockClient(delayMs = 0): ApiClient {
       if (!item) return Promise.reject(new ApiError(404, "exercise not found"));
       const correct = grade(item.exercise, body.response as Parameters<typeof grade>[1]);
       state.latest.set(body.exercise_id, correct);
-      if (!correct) state.user.hearts = Math.max(0, state.user.hearts - 1);
       return later({ correct, hearts: state.user.hearts });
     },
     completeLesson: (id) => {
@@ -119,6 +118,7 @@ export function createMockClient(delayMs = 0): ApiClient {
       state.user.total_xp += xp;
       state.user.streak_count = Math.max(1, state.user.streak_count);
       state.done = true;
+      state.due = new Set(results.map((r) => r.exercise_id));
       state.latest.clear();
       return later({
         lesson_id: id,
@@ -131,20 +131,15 @@ export function createMockClient(delayMs = 0): ApiClient {
     },
     getReviewDue: () =>
       later({
-        items: state.done
-          ? MOCK_LESSON.exercises.filter(isPlayable).map((e) => ({
-              exercise: e,
-              due_at: new Date().toISOString(),
-              state: "learning",
-              reps: 1,
-            }))
-          : [],
+        items: MOCK_LESSON.exercises
+          .filter((e) => state.due.has(e.id))
+          .map((e) => ({ exercise: e, due_at: new Date().toISOString(), state: "learning", reps: 1 })),
       }),
     postReviewAnswer: (body) => {
       const item = exerciseById.get(body.exercise_id);
       if (!item) return Promise.reject(new ApiError(404, "exercise not found"));
       const correct = grade(item.exercise, body.response as Parameters<typeof grade>[1]);
-      state.user.hearts = Math.min(5, state.user.hearts + 1);
+      if (!state.due.delete(body.exercise_id)) return Promise.reject(new ApiError(409, "exercise is not due for review"));
       return later({
         correct,
         hearts: state.user.hearts,

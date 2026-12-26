@@ -46,14 +46,14 @@ tests/           unit (no db), integration (real db, rolled back per test)
 |---|---|---|---|
 | GET | /health | no | db check |
 | POST | /session/anonymous | no | issues a year-long anonymous token and creates the learner |
-| GET | /me | yes | regenerates hearts, reads X-Timezone |
+| GET | /me | yes | the learner, reads X-Timezone |
 | GET | /tree | yes | units and lessons with locked, active, done status |
 | GET | /lessons/{id} | yes | whole lesson including answers, for local grading |
 | GET | /lessons/{id}/reflection | yes | passage layers plus the cached or freshly generated reflection |
-| POST | /attempts | yes | one answer, graded server-side, spends a heart when wrong |
+| POST | /attempts | yes | one answer, graded server-side |
 | POST | /lessons/{id}/complete | yes | re-grades attempts since the last completion, awards XP, streak, FSRS |
 | GET | /review/due | yes | up to ten due review items |
-| POST | /review/answer | yes | reschedules through FSRS, refills hearts every ten answers |
+| POST | /review/answer | yes | reschedules through FSRS; 409 when the exercise is not due |
 | GET | /audio/{key} | no | pre-rendered audio from the local or S3 store, cached for a year |
 
 ## Commands

@@ -6,8 +6,7 @@
  *   never mid-story, never in the exercises
  * - the badge leads the first line of a two-line title (top-aligned)
  * - a divider above the passage card on Lesson complete
- * - the barong and baro't saya pair beside "Lesson complete", not on
- *   "Out of hearts"
+ * - the barong and baro't saya pair beside "Lesson complete"
  * - every unit banner and every unit nav entry carries its badge before the
  *   title, with the unit's figure
  */
@@ -96,7 +95,7 @@ describe("the runner", () => {
 
   it("closes the story with the garland on its final beat, and only there", async () => {
     const user = userEvent.setup();
-    const { container } = withQuery(<Runner lesson={SHORT} hearts={5} api={api()} />);
+    const { container } = withQuery(<Runner lesson={SHORT} api={api()} />);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     // Beats 1 and 2 (the next Continue starts ex1): mid-story, no garland.
     expect(dividers(container)).toHaveLength(0);
@@ -126,20 +125,5 @@ describe("the runner", () => {
     const pair = container.querySelector('[data-motif="barong-pair"]');
     expect(pair).not.toBeNull();
     expect(pair?.parentElement).toBe(title.parentElement);
-  });
-
-  it("leaves the pair and the divider off Out of hearts", async () => {
-    const user = userEvent.setup();
-    const { container } = withQuery(<Runner lesson={SHORT} hearts={1} api={api()} />);
-    const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
-    await cont();
-    await cont();
-    const bank = screen.getByRole("group", { name: /word bank/i });
-    await user.click(within(bank).getByRole("button", { name: "gabi" }));
-    await user.click(screen.getByRole("button", { name: /^check$/i }));
-    await cont();
-    await screen.findByRole("heading", { name: "Out of hearts" });
-    expect(container.querySelector('[data-motif="barong-pair"]')).toBeNull();
-    expect(dividers(container)).toHaveLength(0);
   });
 });

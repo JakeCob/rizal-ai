@@ -176,36 +176,14 @@ test("a lesson, its end screens and practice at 768x1024 keep the phone type ins
   expect(await fontSize(page.getByRole("region", { name: "In Rizal's voice" }).locator("p[lang]"))).toBe(17);
   await expectNoHorizontalOverflow(page);
 
-  // Replay it wrong five times to reach the out-of-hearts screen.
+  // Review opens from home once something is due.
   await page.getByRole("link", { name: "Back to the path" }).click();
-  await page.getByRole("button", { name: /Placeholder: the dinner.*done/ }).click();
-  await page.getByRole("link", { name: "Review" }).click();
-  await cont(page);
-  await cont(page);
-  await tapTokens(page, ["gabi"]);
-  await check(page);
-  await cont(page);
-  await cont(page);
-  await cont(page);
-  await tapTokens(page, ["arrived"]);
-  await check(page);
-  await cont(page);
-  await tapTokens(page, ["Ibarra"]);
-  await check(page);
-  await cont(page);
-  await page.getByRole("radio", { name: "At the church" }).click();
-  await check(page);
-  await cont(page);
-  await tapTokens(page, ["binata"]);
-  await check(page);
-  await cont(page);
-  await expect(page.getByRole("heading", { name: "Out of hearts" })).toBeVisible();
-  expect(await fontSize(page.getByRole("heading", { name: "Out of hearts" }))).toBe(30);
-  const refill = page.getByRole("link", { name: "Practice to refill" });
-  await expectInsideColumn(page, refill);
+  const practice = page.getByRole("link", { name: "Practice now" });
+  await expect(practice).toBeVisible();
+  await expectNoHorizontalOverflow(page);
 
   // Practice with due items: its footer matches the frame like the runner's.
-  await refill.click();
+  await practice.click();
   await expect(page.getByText(/Review 1 of \d+/)).toBeVisible();
   await expectFooterMatchesFrame(page);
   await expectNoHorizontalOverflow(page);

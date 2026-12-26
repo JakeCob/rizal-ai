@@ -11,10 +11,10 @@ export default function LessonPage() {
   const api = getApiClient();
   const queryClient = useQueryClient();
   const lesson = useQuery({ queryKey: ["lesson", id], queryFn: () => api.getLesson(id) });
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
   const onCompleted = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["me"] });
     void queryClient.invalidateQueries({ queryKey: ["tree"] });
+    void queryClient.invalidateQueries({ queryKey: ["review-due-count"] });
   }, [queryClient]);
 
   if (lesson.isError) {
@@ -24,7 +24,7 @@ export default function LessonPage() {
       </p>
     );
   }
-  if (!lesson.data || !me.data) {
+  if (!lesson.data) {
     return (
       <div className="flex flex-col gap-4 p-4 md:px-10" aria-busy="true" aria-label="Loading lesson">
         <div className="h-4 w-full animate-pulse rounded-full bg-muted" />
@@ -33,5 +33,5 @@ export default function LessonPage() {
       </div>
     );
   }
-  return <Runner lesson={lesson.data} hearts={me.data.hearts} api={api} onCompleted={onCompleted} />;
+  return <Runner lesson={lesson.data} api={api} onCompleted={onCompleted} />;
 }

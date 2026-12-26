@@ -5,8 +5,8 @@
  * - after the last beat, remaining exercises run in order, skipping any
  *   already run
  * - checking a correct answer awards xp and enters feedback
- * - checking a wrong answer spends a heart and enters feedback
- * - zero hearts ends the session as "out_of_hearts"
+ * - checking a wrong answer enters feedback and takes nothing away
+ * - any number of wrong answers still reaches the end (D42)
  * - after the last exercise, continue enters "complete" with the xp total
  * - a listen_tap with no audio never runs, attached to a beat or in the tail,
  *   and the progress bar still reaches the end (plan 014 C)
@@ -28,16 +28,15 @@ const correctFor = (state: RunnerState) => {
 };
 
 describe("runner reducer", () => {
-  it("starts on the first beat with full hearts and zero xp", () => {
-    const s = initialState(MOCK_LESSON, { hearts: 5 });
+  it("starts on the first beat with zero xp", () => {
+    const s = initialState(MOCK_LESSON);
     expect(s.phase).toBe("vignette");
     expect(s.beatIndex).toBe(0);
-    expect(s.hearts).toBe(5);
     expect(s.xp).toBe(0);
   });
 
   it("runs the exercise attached to a beat before the next beat", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 5 });
+    let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }); // now on b2, which has exercise_after ex1
     expect(s.beatIndex).toBe(1);
     s = run(s, { type: "NEXT_BEAT" });
@@ -49,7 +48,7 @@ describe("runner reducer", () => {
   });
 
   it("after the last beat, runs remaining exercises in order and skips ex1", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 5 });
+    let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }); // ex1
     s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }); // past b4
@@ -65,34 +64,43 @@ describe("runner reducer", () => {
   });
 
   it("a correct check awards xp and enters feedback", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 5 });
+    let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
     s = run(s, correctFor(s), { type: "CHECK" });
     expect(s.phase).toBe("feedback");
     expect(s.lastResult).toEqual({ correct: true, exerciseId: MOCK_LESSON.exercises[0].id });
     expect(s.xp).toBe(10);
-    expect(s.hearts).toBe(5);
   });
 
-  it("a wrong check spends a heart and awards nothing", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 5 });
+  it("a wrong check awards nothing", () => {
+    let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
     s = run(s, { type: "SET_TOKENS", tokens: ["gabi"] }, { type: "CHECK" });
     expect(s.phase).toBe("feedback");
     expect(s.lastResult?.correct).toBe(false);
-    expect(s.hearts).toBe(4);
     expect(s.xp).toBe(0);
   });
 
-  it("running out of hearts ends the session", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 1 });
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
-    s = run(s, { type: "SET_TOKENS", tokens: ["gabi"] }, { type: "CHECK" }, { type: "CONTINUE" });
-    expect(s.phase).toBe("out_of_hearts");
+  it("completes even when every answer is wrong", () => {
+    let s = initialState(MOCK_LESSON);
+    for (let i = 0; i < 40 && s.phase !== "complete"; i++) {
+      if (s.phase === "vignette") s = run(s, { type: "NEXT_BEAT" });
+      else {
+        const ex = MOCK_LESSON.exercises[s.exerciseIndex!].exercise;
+        const wrong =
+          ex.type === "comprehension_mc"
+            ? { type: "CHOOSE_OPTION" as const, index: (ex.correct_index + 1) % ex.options.length }
+            : { type: "SET_TOKENS" as const, tokens: ["mali"] };
+        s = run(s, wrong, { type: "CHECK" }, { type: "CONTINUE" });
+      }
+    }
+    expect(s.phase).toBe("complete");
+    expect(s.results).toHaveLength(6);
+    expect(s.results.some((r) => r.correct)).toBe(false);
   });
 
   it("CHECK without a response is a no-op", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 5 });
+    let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
     const before = s;
     s = run(s, { type: "CHECK" });
@@ -100,7 +108,7 @@ describe("runner reducer", () => {
   });
 
   it("records every result for the completion summary", () => {
-    let s = initialState(MOCK_LESSON, { hearts: 5 });
+    let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
     s = run(s, { type: "SET_TOKENS", tokens: ["gabi"] }, { type: "CHECK" }, { type: "CONTINUE" });
     s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
@@ -125,7 +133,7 @@ describe("a listen_tap with no audio (plan 014 C)", () => {
   }
 
   function playAll(lesson: LessonOut) {
-    let s = initialState(lesson, { hearts: 5 });
+    let s = initialState(lesson);
     const keys: string[] = [];
     for (let i = 0; i < 40 && s.phase !== "complete"; i++) {
       if (s.phase === "vignette") s = run(s, { type: "NEXT_BEAT" });
