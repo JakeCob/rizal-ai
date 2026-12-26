@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useLang, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Beat, VocabItem } from "@/lib/types.generated";
 
@@ -16,7 +17,8 @@ import type { Beat, VocabItem } from "@/lib/types.generated";
  * keeps 3:1 (plan 013 G). The current line is scrolled into view on reveal
  * and on remount (the player unmounts during every exercise), clearing the
  * fixed footer; the story's final beat keeps a larger margin so the garland
- * the runner draws under it clears the footer too.
+ * the runner draws under it clears the footer too. With the interface in
+ * Tagalog the English gloss under each line is left out (plan 014 F).
  */
 export function VignettePlayer({
   beats,
@@ -27,6 +29,8 @@ export function VignettePlayer({
   revealed: number;
   vocab?: readonly VocabItem[];
 }) {
+  const t = useT();
+  const lang = useLang();
   const [selected, setSelected] = useState<VocabItem | null>(null);
   const glossary = useMemo(() => new Map(vocab.map((v) => [normalize(v.tl), v])), [vocab]);
   const currentRef = useRef<HTMLLIElement>(null);
@@ -42,7 +46,7 @@ export function VignettePlayer({
 
   return (
     <>
-      <ol className="flex flex-col gap-5 md:gap-7" aria-label="Story">
+      <ol className="flex flex-col gap-5 md:gap-7" aria-label={t.story}>
         {beats.slice(0, revealed + 1).map((beat, i) => {
           const dimmed = i < revealed;
           const final = i === beats.length - 1;
@@ -62,7 +66,7 @@ export function VignettePlayer({
               <div className="flex items-start gap-3">
                 <button
                   type="button"
-                  aria-label={`Play line ${i + 1}`}
+                  aria-label={t.playLine(i + 1)}
                   disabled={!beat.audio_url}
                   onClick={() => beat.audio_url && new Audio(beat.audio_url).play()}
                   className={cn(
@@ -77,15 +81,18 @@ export function VignettePlayer({
                   <p lang="tl" className={cn("font-serif text-lg font-bold leading-snug lg:text-2xl lg:leading-relaxed", i === 0 && "drop-cap", dim)}>
                     <Words text={beat.tl} glossary={glossary} onPick={setSelected} />
                   </p>
-                  <p
-                    lang="en"
-                    className={cn(
-                      "text-sm text-muted-foreground transition-opacity duration-200 lg:text-base lg:leading-relaxed",
-                      dimmed ? "opacity-(--dim-gloss)" : "opacity-100",
-                    )}
-                  >
-                    {beat.en}
-                  </p>
+                  {/* Someone reading in Tagalog asked for no English; the word glosses stay (SPEC.md 6.1.1). */}
+                  {lang === "en" && (
+                    <p
+                      lang="en"
+                      className={cn(
+                        "text-sm text-muted-foreground transition-opacity duration-200 lg:text-base lg:leading-relaxed",
+                        dimmed ? "opacity-(--dim-gloss)" : "opacity-100",
+                      )}
+                    >
+                      {beat.en}
+                    </p>
+                  )}
                 </div>
               </div>
             </li>
@@ -94,14 +101,16 @@ export function VignettePlayer({
       </ol>
 
       <Sheet open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-        <SheetContent side="bottom" className="rounded-t-3xl px-5 pb-8 pt-5" aria-label="Word gloss">
+        <SheetContent side="bottom" className="rounded-t-3xl px-5 pb-8 pt-5" aria-label={t.wordGloss}>
           {selected && (
             <div className="flex flex-col gap-1">
               <p lang="tl" className="text-2xl font-extrabold">
                 {selected.tl}
               </p>
-              <p className="text-lg">{selected.en}</p>
-              {selected.pos && <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{selected.pos}</p>}
+              <p lang="en" className="text-lg">
+                {selected.en}
+              </p>
+              {selected.pos && <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t.partOfSpeech(selected.pos)}</p>}
               {selected.note && <p className="text-sm text-muted-foreground">{selected.note}</p>}
             </div>
           )}

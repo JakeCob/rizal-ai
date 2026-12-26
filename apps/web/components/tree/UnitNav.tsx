@@ -1,6 +1,9 @@
+"use client";
+
 import { UnitBadge } from "@/components/motif/UnitBadge";
 import { Progress } from "@/components/ui/progress";
-import { bookAndPart, chaptersRead, currentUnitId, partLabel } from "@/lib/tree/summary";
+import { titleIn, useLang, useT } from "@/lib/i18n";
+import { bookAndPart, chaptersRead, currentUnitId } from "@/lib/tree/summary";
 import { cn } from "@/lib/utils";
 import type { TreeUnit } from "@/lib/types.generated";
 
@@ -13,14 +16,16 @@ import type { TreeUnit } from "@/lib/types.generated";
  * the links' padding, so the text lines up with the wordmark above.
  */
 export function UnitNav({ units }: { units: TreeUnit[] }) {
+  const t = useT();
+  const lang = useLang();
   const current = currentUnitId(units);
   return (
-    <nav aria-label="Parts" className="flex flex-col gap-2">
-      <p className="rule-double pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">Parts</p>
+    <nav aria-label={t.parts} className="flex flex-col gap-2">
+      <p className="rule-double pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{t.parts}</p>
       <ul className="-mx-2 flex flex-col gap-1">
         {units.map((unit) => {
           const { read, total } = chaptersRead([unit]);
-          const { part } = bookAndPart(unit.title);
+          const { part } = bookAndPart(titleIn(lang, unit));
           const isCurrent = unit.id === current;
           return (
             <li key={unit.id}>
@@ -38,7 +43,7 @@ export function UnitNav({ units }: { units: TreeUnit[] }) {
                   isCurrent && "bg-primary-tint hover:bg-primary-tint",
                 )}
               >
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{partLabel(unit.order_index)}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t.part(unit.order_index)}</span>
                 <span className={cn("flex items-start gap-2", isCurrent && "text-primary-text")}>
                   <UnitBadge unit={unit.order_index} className="mt-0.5 size-6 shrink-0" />
                   <span className="font-serif text-lg italic leading-tight">{part}</span>
@@ -46,12 +51,12 @@ export function UnitNav({ units }: { units: TreeUnit[] }) {
                 {total > 0 && (
                   <Progress
                     value={(read / total) * 100}
-                    aria-label={`${part} progress`}
+                    aria-label={t.partProgress(part)}
                     className="[&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-border"
                   />
                 )}
                 <span className="text-xs text-muted-foreground">
-                  {total > 0 ? `${read} of ${total} chapters read` : "Still being written"}
+                  {total > 0 ? t.chaptersRead(read, total) : t.stillWritten}
                 </span>
               </a>
             </li>

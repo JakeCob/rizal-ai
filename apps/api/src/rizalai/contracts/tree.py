@@ -12,6 +12,7 @@ class TreeLesson(BaseModel):
     id: uuid.UUID
     slug: str
     title: str
+    title_tl: str | None = None  # shown when the interface is in Tagalog (plan 014 F)
     order_index: int
     status: LessonStatus
     xp_reward: int
@@ -28,6 +29,7 @@ class TreeUnit(BaseModel):
     id: uuid.UUID
     slug: str
     title: str
+    title_tl: str | None = None
     order_index: int
     lessons: list[TreeLesson]
 

@@ -154,6 +154,7 @@ class LessonContent(StrictModel):
 
     slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=80)
     title: str = Field(min_length=1, max_length=160)
+    title_tl: str | None = Field(default=None, min_length=1, max_length=160)
     published: bool = False
     estimated_minutes: int = Field(default=5, ge=1, le=15)
     grammar_focus: list[str] = Field(default_factory=list)

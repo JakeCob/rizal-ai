@@ -99,10 +99,10 @@ users
 
 ```
 units
-  id, slug unique, title, order_index int, created_at  (no published flag: a unit is visible whenever it is in content, D35)
+  id, slug unique, title, title_tl null, order_index int, created_at  (no published flag: a unit is visible whenever it is in content, D35)
 
 lessons
-  id, unit_id fk, slug unique, title, order_index int
+  id, unit_id fk, slug unique, title, title_tl null, order_index int
   version            text            content hash of the YAML
   published          bool            false = locked placeholder in the tree
   vignette           jsonb           [{line_id, speaker, tl, en, audio_url}]

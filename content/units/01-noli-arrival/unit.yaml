@@ -1,6 +1,7 @@
 # Unit 1. Lessons are listed in play order. Each entry is a lesson file in this folder.
 slug: noli-arrival
 title: "Noli Me Tangere: Ibarra's return"
+title_tl: "Noli Me Tangere: Ang pagbabalik ni Ibarra"
 order_index: 1
 lessons:
   - 01-ibarra-arrival.yaml

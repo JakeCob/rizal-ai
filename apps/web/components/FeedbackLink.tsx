@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Where feedback goes. Set NEXT_PUBLIC_FEEDBACK_URL to a form for readers with no GitHub account. */
@@ -5,6 +8,7 @@ const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || "https://github.com
 
 /** The feedback link on home and at the end of a lesson (SPEC.md section 5). A new tab, so nothing is lost. */
 export function FeedbackLink({ className }: { className?: string }) {
+  const t = useT();
   return (
     <a
       href={FEEDBACK_URL}
@@ -16,7 +20,7 @@ export function FeedbackLink({ className }: { className?: string }) {
         className,
       )}
     >
-      Send feedback <span className="sr-only">(opens in a new tab)</span>
+      {t.sendFeedback} <span className="sr-only">{t.newTab}</span>
     </a>
   );
 }

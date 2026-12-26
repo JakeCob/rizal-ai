@@ -16,6 +16,7 @@ Mock mode serves fixtures from `lib/api/fixtures.ts`, so the tree and the lesson
 
 ```
 pnpm test        # Vitest, jsdom, 80 percent coverage gate on components/ and lib/
+  i18n/                every interface string: en.ts, tl.ts (typed by en.ts), useT()
 pnpm test:e2e    # Playwright, iPhone 13 viewport, plays the lesson end to end in mock mode
 pnpm typecheck
 pnpm lint

@@ -1,6 +1,7 @@
 "use client";
 
-import { allRead, bookAndPart, chaptersRead, isWritten, partLabel } from "@/lib/tree/summary";
+import { titleIn, useLang, useT } from "@/lib/i18n";
+import { allRead, bookAndPart, chaptersRead, isWritten } from "@/lib/tree/summary";
 import type { Tree } from "@/lib/types.generated";
 import { ChapterRow } from "./ChapterRow";
 
@@ -10,6 +11,8 @@ import { ChapterRow } from "./ChapterRow";
  * numbers. A lesson that is not written yet is not a row; its part says so.
  */
 export function Contents({ tree }: { tree: Tree }) {
+  const t = useT();
+  const lang = useLang();
   const { read, total } = chaptersRead(tree.units);
   const started = tree.units.some((u) => u.lessons.some((l) => l.status === "done"));
   const book = tree.units.map((u) => bookAndPart(u.title).book).find(Boolean);
@@ -20,7 +23,7 @@ export function Contents({ tree }: { tree: Tree }) {
         {book && <h2 className="font-serif text-4xl leading-tight font-bold lg:text-5xl">{book}</h2>}
         {total > 0 && (
           <p className="mt-1 font-serif text-lg text-muted-foreground italic">
-            {read} of {total} chapters read
+            {t.chaptersRead(read, total)}
           </p>
         )}
       </div>
@@ -31,11 +34,11 @@ export function Contents({ tree }: { tree: Tree }) {
           <section key={unit.id} aria-labelledby={`unit-${unit.id}`}>
             <div className="flex items-baseline justify-between gap-4 font-serif text-lg text-muted-foreground italic">
               <h3 id={`unit-${unit.id}`} className="font-serif italic">
-                {partLabel(unit.order_index)}: {bookAndPart(unit.title).part}
+                {t.part(unit.order_index)}: {bookAndPart(titleIn(lang, unit)).part}
               </h3>
               {i === 0 && total > 0 && (
                 <span aria-hidden className="text-base">
-                  Chapter
+                  {t.chapterColumn}
                 </span>
               )}
             </div>
@@ -50,7 +53,7 @@ export function Contents({ tree }: { tree: Tree }) {
             )}
             {written.length < unit.lessons.length && (
               <p className="mt-1.5 pl-6 font-serif text-lg text-muted-foreground">
-                {written.length > 0 ? "More is being written" : "Still being written"}
+                {written.length > 0 ? t.moreWritten : t.stillWritten}
               </p>
             )}
           </section>
@@ -58,9 +61,9 @@ export function Contents({ tree }: { tree: Tree }) {
       })}
 
       {allRead(tree.units) && (
-        <section aria-label="The end, for now" className="rule-double-top pt-5 text-center font-serif text-lg">
-          <p className="font-bold">You have read every chapter so far.</p>
-          <p className="mt-1 text-muted-foreground">More are being written. Until then, what you missed comes back here for review when it is ready.</p>
+        <section aria-label={t.endLabel} className="rule-double-top pt-5 text-center font-serif text-lg">
+          <p className="font-bold">{t.endTitle}</p>
+          <p className="mt-1 text-muted-foreground">{t.endNote}</p>
         </section>
       )}
     </div>

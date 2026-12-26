@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { titleIn, useLang, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { TreeLesson } from "@/lib/types.generated";
 
@@ -16,9 +17,11 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 export function ChapterRow({ lesson, started }: { lesson: TreeLesson; started: boolean }) {
   const [explained, setExplained] = useState(false);
   const noteId = useId();
+  const t = useT();
+  const title = titleIn(useLang(), lesson);
   const chapters = lesson.chapters ?? [];
-  const state = lesson.status === "done" ? "read" : lesson.status === "active" ? "current" : "locked";
-  const label = [lesson.title, spokenChapters(chapters), state].filter(Boolean).join(", ");
+  const state = lesson.status === "done" ? t.read : lesson.status === "active" ? t.current : t.locked;
+  const label = [title, chapters.length > 0 && t.chapters(chapters), state].filter(Boolean).join(", ");
 
   if (lesson.status === "active") {
     return (
@@ -32,11 +35,11 @@ export function ChapterRow({ lesson, started }: { lesson: TreeLesson; started: b
       >
         <Ribbon />
         <span className="flex items-baseline gap-2 text-xl leading-tight font-bold lg:text-2xl">
-          <span className="flex-1">{lesson.title}</span>
-          <span>{chapters.join(", ")}</span>
+          <span className="flex-1">{title}</span>
+          <span className="shrink-0 whitespace-nowrap">{chapters.join(", ")}</span>
         </span>
         <span id={noteId} className="mt-1 block font-sans text-sm">
-          {started ? "You are here." : "Start here."} About {lesson.estimated_minutes} minutes.
+          {started ? t.youAreHere : t.startHere} {t.minutes(lesson.estimated_minutes)}.
         </span>
       </Link>
     );
@@ -47,9 +50,9 @@ export function ChapterRow({ lesson, started }: { lesson: TreeLesson; started: b
       <span aria-hidden className="flex w-4 shrink-0 justify-center">
         {lesson.status === "done" && <ReadMark />}
       </span>
-      <span>{lesson.title}</span>
+      <span>{title}</span>
       <span aria-hidden className="min-w-4 flex-1 translate-y-1.5 border-b-2 border-dotted border-border" />
-      <span>{chapters.join(", ")}</span>
+      <span className="shrink-0 whitespace-nowrap">{chapters.join(", ")}</span>
     </>
   );
 
@@ -75,16 +78,10 @@ export function ChapterRow({ lesson, started }: { lesson: TreeLesson; started: b
         {inside}
       </button>
       <div id={noteId} aria-live="polite">
-        {explained && <p className="pb-2 pl-6 text-sm text-muted-foreground">This opens once you have read the chapter before it.</p>}
+        {explained && <p className="pb-2 pl-6 text-sm text-muted-foreground">{t.lockedNote}</p>}
       </div>
     </>
   );
-}
-
-function spokenChapters(chapters: number[]): string | null {
-  if (chapters.length === 0) return null;
-  if (chapters.length === 1) return `chapter ${chapters[0]}`;
-  return `chapters ${chapters.slice(0, -1).join(", ")} and ${chapters[chapters.length - 1]}`;
 }
 
 /** The red ribbon that hangs over the current row, stitched in the page's color. */

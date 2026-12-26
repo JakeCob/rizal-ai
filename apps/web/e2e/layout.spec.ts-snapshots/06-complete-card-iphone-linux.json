@@ -3,6 +3,10 @@
  "elements": [
   {"tag":"div","x":0,"y":0,"w":390,"h":1311.5,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"div","x":0,"y":0,"w":390,"h":1311.5,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
+  {"tag":"div","x":334,"y":6,"w":44,"h":44,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
+  {"tag":"button","x":334,"y":6,"w":44,"h":44,"font":"14px | 20px | Nunito, \"Nunito Fallback\" | 700 | normal","label":"Language: English"},
+  {"tag":"span","x":338,"y":19,"w":18,"h":18.5,"font":"14px | 17.5px | Nunito, \"Nunito Fallback\" | 700 | normal"},
+  {"tag":"svg","x":360,"y":21,"w":14,"h":14,"font":"14px | 20px | Nunito, \"Nunito Fallback\" | 700 | normal"},
   {"tag":"div","x":20,"y":40,"w":350,"h":255,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"div","x":86.5,"y":40,"w":217,"h":112,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"svg","x":147,"y":40,"w":96,"h":64,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},

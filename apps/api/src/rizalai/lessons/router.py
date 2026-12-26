@@ -89,6 +89,7 @@ async def get_tree(user: CurrentUser, session: Session) -> Tree:
                 id=lesson.id,
                 slug=lesson.slug,
                 title=lesson.title,
+                title_tl=lesson.title_tl,
                 order_index=lesson.order_index,
                 status=status_,
                 xp_reward=xp_by_lesson.get(lesson.id, 0),
@@ -100,7 +101,14 @@ async def get_tree(user: CurrentUser, session: Session) -> Tree:
 
     return Tree(
         units=[
-            TreeUnit(id=u.id, slug=u.slug, title=u.title, order_index=u.order_index, lessons=by_unit[u.id])
+            TreeUnit(
+                id=u.id,
+                slug=u.slug,
+                title=u.title,
+                title_tl=u.title_tl,
+                order_index=u.order_index,
+                lessons=by_unit[u.id],
+            )
             for u in units
         ]
     )

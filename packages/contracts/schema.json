@@ -946,6 +946,18 @@
           "title": "Title",
           "type": "string"
         },
+        "title_tl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title Tl"
+        },
         "xp_reward": {
           "title": "Xp Reward",
           "type": "integer"
@@ -960,6 +972,7 @@
         "slug",
         "status",
         "title",
+        "title_tl",
         "xp_reward"
       ],
       "title": "TreeLesson",
@@ -990,6 +1003,18 @@
         "title": {
           "title": "Title",
           "type": "string"
+        },
+        "title_tl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title Tl"
         }
       },
       "required": [
@@ -997,7 +1022,8 @@
         "lessons",
         "order_index",
         "slug",
-        "title"
+        "title",
+        "title_tl"
       ],
       "title": "TreeUnit",
       "type": "object"

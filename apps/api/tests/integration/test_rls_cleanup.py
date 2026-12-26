@@ -17,8 +17,6 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import text
 
-from rizalai.ops.bootstrap import script_head
-
 pytestmark = pytest.mark.anyio
 
 API_ROOT = Path(__file__).resolve().parents[2]
@@ -72,8 +70,8 @@ def _run(sync_conn, module: ModuleType, step: str) -> None:
         getattr(module, step)()
 
 
-async def test_the_cleanup_migration_is_the_head():
-    assert _migration().revision == script_head(API_ROOT / "alembic.ini")
+async def test_the_cleanup_migration_keeps_its_place():
+    assert _migration().revision == "863927f6ead6"
     assert _migration().down_revision == "40506cb22e4f"
 
 

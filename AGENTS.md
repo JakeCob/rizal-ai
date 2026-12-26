@@ -66,6 +66,7 @@ Local Postgres 16 with pgvector runs on localhost:5432 with databases rizalai an
 - Every FastAPI query touching learner data filters on the current user's id in code.
 - External clients (LLM, embeddings, TTS) sit behind a protocol with a fake. Tests never call the network.
 - shadcn here is the Base UI flavor: triggers take a render prop, not asChild.
+- Interface text lives in apps/web/lib/i18n: add each string to en.ts and tl.ts, read it with useT(), and never put words in a component. Tagalog needs the owner's approval.
 - Commit messages: conventional prefix (feat, fix, docs, chore, test), body explains what and why. Author is JakeCob.
 - The user is less deep on Next.js than on Python. Explain frontend decisions in PR descriptions and READMEs.
 

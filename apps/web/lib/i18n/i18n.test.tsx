@@ -1,0 +1,108 @@
+/**
+ * Behaviors (plan 014 F, SPEC.md 6.1.1): the interface language.
+ * - English for a first visit; the choice is Tagalog only when stored
+ * - setLang changes <html lang>, remembers the choice on this device, and
+ *   still switches when storage is blocked
+ * - a choice made in another tab applies here too
+ * - the inline script puts a stored choice on <html> before paint
+ * - every Tagalog message differs from the English one, names aside, and
+ *   neither file has an em dash (a missing one already fails the type check)
+ * - numbers read right in both: one and many, and the Tagalog linker
+ */
+import { act, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
+import { MOCK_TREE } from "@/lib/api/fixtures";
+import { en } from "./en";
+import { tl } from "./tl";
+import { setLang, titleIn, useT } from "./index";
+import { LANG_KEY, LANG_SCRIPT } from "./script";
+
+const html = document.documentElement;
+function Probe() {
+  return <p>{useT().continue}</p>;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  html.lang = "en";
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the choice", () => {
+  it("is English first, then what was picked, remembered", () => {
+    render(<Probe />);
+    expect(screen.getByText("Continue")).toBeInTheDocument();
+    act(() => setLang("tl"));
+    expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
+    expect(html.lang).toBe("tl");
+    expect(localStorage.getItem(LANG_KEY)).toBe("tl");
+    act(() => setLang("en"));
+    expect(screen.getByText("Continue")).toBeInTheDocument();
+  });
+
+  it("switches for the session when storage is blocked", () => {
+    const boom = () => {
+      throw new Error("blocked");
+    };
+    vi.stubGlobal("localStorage", { getItem: boom, setItem: boom });
+    render(<Probe />);
+    act(() => setLang("tl"));
+    expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
+  });
+
+  it("follows another tab", () => {
+    render(<Probe />);
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: "tl" })));
+    expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: null })));
+    expect(screen.getByText("Continue")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["tl", "tl"],
+    ["<img>", "en"],
+  ])("the inline script turns a stored %s into %s", (stored, lang) => {
+    localStorage.setItem(LANG_KEY, stored);
+    new Function(LANG_SCRIPT)();
+    expect(html.lang).toBe(lang);
+  });
+});
+
+describe("the messages", () => {
+  /** The same in both on purpose. */
+  const SAME = new Set(["correct"]);
+
+  it("are all translated", () => {
+    for (const key of Object.keys(en) as (keyof typeof en)[]) {
+      const [a, b] = [en[key], tl[key]];
+      if (typeof a === "string" && !SAME.has(key)) expect(b, key).not.toBe(a);
+    }
+  });
+
+  it("have no em dash", () => {
+    for (const messages of [en, tl]) expect(JSON.stringify(messages) + Object.values(messages).map(String).join()).not.toMatch(/\u2014|\\u2014/);
+  });
+
+  it("count right", () => {
+    expect([en.due(1), en.due(6), en.due(10)]).toEqual(["1 exercise is ready to review.", "6 exercises are ready to review.", "10 or more exercises are ready to review."]);
+    expect([en.days(1), en.days(3)]).toEqual(["1 day", "3 days"]);
+    expect([tl.minutes(4), tl.minutes(5), tl.minutes(6)]).toEqual(["Mga 4 na minuto", "Mga 5 minuto", "Mga 6 na minuto"]);
+    expect([tl.due(6), tl.due(10)]).toEqual(["May 6 na pagsasanay na puwede nang balikan.", "May 10 o higit pang pagsasanay na puwede nang balikan."]);
+  });
+
+  it("name parts and chapters", () => {
+    expect([1, 3, 11].map(en.part)).toEqual(["Part one", "Part three", "Part 11"]);
+    expect([1, 2, 11].map(tl.part)).toEqual(["Unang bahagi", "Ikalawang bahagi", "Bahagi 11"]);
+    expect([en.chapters([3]), en.chapters([1, 2])]).toEqual(["chapter 3", "chapters 1 and 2"]);
+    expect([tl.chapters([3]), tl.chapters([1, 2])]).toEqual(["kabanata 3", "kabanata 1 at 2"]);
+  });
+});
+
+describe("titleIn", () => {
+  const lesson = MOCK_TREE.units[0].lessons[0];
+  it("uses the Tagalog title in Tagalog, and the English one where there is none", () => {
+    expect(titleIn("tl", { ...lesson, title_tl: "Ang hapunan" })).toBe("Ang hapunan");
+    expect(titleIn("tl", { ...lesson, title_tl: null })).toBe(lesson.title);
+    expect(titleIn("en", { ...lesson, title_tl: "Ang hapunan" })).toBe(lesson.title);
+  });
+});
