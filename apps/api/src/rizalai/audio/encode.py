@@ -1,6 +1,6 @@
 """Level a rendered clip and encode it as MP3 (plan 015, decision 4).
 
-Every clip goes through one fixed ffmpeg chain, so the two voices sound
+Every clip goes through one fixed ffmpeg chain, so the voices sound
 equally loud and the same samples always give the same bytes:
 
 - one gain that brings the clip to -16 LUFS

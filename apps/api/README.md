@@ -78,7 +78,7 @@ Provider switches, all defaulting to fakes so a fresh checkout runs with no keys
 
 ## Rendering real audio
 
-The lesson audio is rendered once, by hand, and committed (docs/plans/015-audio.md). `content/audio.yaml` names the engine (VoxCPM2), the two voices, who speaks in which, and which lines use another take.
+The lesson audio is rendered once, by hand, and committed (docs/plans/015-audio.md). `content/audio.yaml` names the engine (VoxCPM2), the three voices (men, women, narrator), who speaks in which, and which lines use another take.
 
 The model is not a dependency of the API. `requirements-render.txt` pins the environment that rendered the approved clips; its first lines say how to install it into a venv of its own, with this package on top. ffmpeg must be on PATH. With that venv active, from `apps/api`:
 

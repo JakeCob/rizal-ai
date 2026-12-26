@@ -167,7 +167,7 @@ def is_cut_off(pcm: bytes, rate: int) -> bool:
 
 @functools.cache
 def load_voxcpm() -> Synth:  # pragma: no cover - needs the 7.5 GB model and the render environment
-    """The real model, loaded once and shared by both voices. Ported from the
+    """The real model, loaded once and shared by every voice. Ported from the
     script that rendered the clips the owner approved (plan 015)."""
     import torch  # type: ignore[import-not-found]
 

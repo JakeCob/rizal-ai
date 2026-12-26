@@ -488,13 +488,16 @@ def test_the_real_content_casts_with_the_real_casting_file():
     assert (beats, listen_taps) == (56, 14)
     assert len(cast) == beats + listen_taps
     assert casting_file.engine == "voxcpm"
-    assert {c.voice for c in cast} <= {"lalaki", "babae"}
+    # The narrator has a voice of its own, so narration never sounds like a character.
+    assert casting_file.narrator == "tagapagsalaysay"
+    assert {c.voice for c in cast} == {"lalaki", "babae", "tagapagsalaysay"}
+    assert all(
+        (c.voice == casting_file.narrator) == (c.line.speaker is None) for c in cast if c.line.kind == "beat"
+    )
     by_key = {f"{c.line.lesson}/{c.line.ref}": c for c in cast}
     assert len(by_key) == len(cast)
-    # Take 1 of each of these loses the end of its last word (plan 015, measured fact 3).
-    assert by_key["noli-the-town/b2"].take == 2
-    assert by_key["noli-the-town/b5"].take == 2
-    assert by_key["noli-the-town/b7"].take == 2
+    # The narrator's first takes are all whole, so no line needs another take.
+    assert all(c.take == 1 for c in cast)
     # Ibarra's shout is quoted inside narration, so the exercise keeps the narrator.
     assert by_key["noli-signs-of-storm/ex8"].voice == casting_file.narrator
 

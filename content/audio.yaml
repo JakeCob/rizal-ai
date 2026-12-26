@@ -4,9 +4,10 @@
 # of the beat it is cut from. A key under lines is
 # <lesson slug>/<line id or exercise key>, and may set take and voice.
 engine: voxcpm
-narrator: babae
+narrator: tagapagsalaysay
 voices:
   lalaki: {clip: voices/lalaki.wav, sha256: "0abd47482ef6646d17c5febfe8b2190b81356617477e5597a254f8a4884959cd"}
+  tagapagsalaysay: {clip: voices/tagapagsalaysay.wav, sha256: "e61521c388bf2c9f105a2d916e3098079b5594a5b9d8fff3216050c87399f6eb"}
   babae: {clip: voices/babae.wav, sha256: "a6d68e8427360efaa52df6c5fe7fec1627aef3aac6c8cf6a2d2f3bff75c956bd"}
 speakers:
   Ibarra: lalaki
@@ -22,7 +23,4 @@ speakers:
   Tiya Isabel: babae
   Sinang: babae
   Mga bata: babae
-lines:
-  noli-the-town/b2: {take: 2}   # take 1 stops inside "bayan"
-  noli-the-town/b5: {take: 2}   # take 1 stops inside "kinabukasan"
-  noli-the-town/b7: {take: 2}   # take 1 loses the last vowel of "tumatawa"
+lines: {}
