@@ -7,7 +7,7 @@ engine: voxcpm
 narrator: tagapagsalaysay
 voices:
   lalaki: {clip: voices/lalaki.wav, sha256: "0abd47482ef6646d17c5febfe8b2190b81356617477e5597a254f8a4884959cd"}
-  tagapagsalaysay: {clip: voices/tagapagsalaysay.wav, sha256: "e61521c388bf2c9f105a2d916e3098079b5594a5b9d8fff3216050c87399f6eb"}
+  tagapagsalaysay: {clip: voices/tagapagsalaysay.wav, sha256: "77585f8d886a29889fa34ee922d5c0cfd4800603b36d4564d5280031aba72548"}
   babae: {clip: voices/babae.wav, sha256: "a6d68e8427360efaa52df6c5fe7fec1627aef3aac6c8cf6a2d2f3bff75c956bd"}
 speakers:
   Ibarra: lalaki
@@ -23,4 +23,6 @@ speakers:
   Tiya Isabel: babae
   Sinang: babae
   Mga bata: babae
-lines: {}
+lines:
+  noli-the-town/ex7: {take: 7}   # ends in "gubat": takes 1 to 6 close the final t too sharply for the cut-off check
+  noli-fishing/b5: {take: 2}     # take 1 is cut off

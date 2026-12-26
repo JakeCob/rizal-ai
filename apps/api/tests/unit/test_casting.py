@@ -496,8 +496,11 @@ def test_the_real_content_casts_with_the_real_casting_file():
     )
     by_key = {f"{c.line.lesson}/{c.line.ref}": c for c in cast}
     assert len(by_key) == len(cast)
-    # The narrator's first takes are all whole, so no line needs another take.
-    assert all(c.take == 1 for c in cast)
+    # Two narration lines failed the cut-off check on their first take.
+    assert {key: c.take for key, c in by_key.items() if c.take != 1} == {
+        "noli-the-town/ex7": 7,
+        "noli-fishing/b5": 2,
+    }
     # Ibarra's shout is quoted inside narration, so the exercise keeps the narrator.
     assert by_key["noli-signs-of-storm/ex8"].voice == casting_file.narrator
 

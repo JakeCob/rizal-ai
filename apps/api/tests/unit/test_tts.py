@@ -436,7 +436,7 @@ def test_every_voice_of_the_real_casting_gets_a_voxcpm_engine_named_for_its_clip
     assert {name: (engine.name, engine.voice) for name, engine in engines.items()} == {
         "lalaki": ("voxcpm", "lalaki-0abd4748"),
         "babae": ("voxcpm", "babae-a6d68e84"),
-        "tagapagsalaysay": ("voxcpm", "tagapagsalaysay-e61521c3"),
+        "tagapagsalaysay": ("voxcpm", "tagapagsalaysay-77585f8d"),
     }
     assert all(engine.extension == "mp3" for engine in engines.values())
 
