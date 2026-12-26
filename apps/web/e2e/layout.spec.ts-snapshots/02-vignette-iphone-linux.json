@@ -44,6 +44,6 @@
   {"tag":"p","x":64,"y":207.5,"w":271,"h":20,"font":"14px | 20px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"footer","x":0,"y":580,"w":390,"h":84,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
   {"tag":"div","x":0,"y":580,"w":390,"h":84,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 400 | normal"},
-  {"tag":"button","x":20,"y":596,"w":350,"h":52,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 800 | 0.4px"}
+  {"tag":"button","x":20,"y":596,"w":350,"h":52,"font":"16px | 24px | Nunito, \"Nunito Fallback\" | 700 | normal"}
  ]
 }

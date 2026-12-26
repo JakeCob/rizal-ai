@@ -105,20 +105,29 @@ test("a stored light choice holds on a dark system, dark: utilities included", a
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const lightBody = await bodyColor(page);
-  const halo = () => page.locator('[data-status="active"] span[aria-hidden]').evaluate((el) => getComputedStyle(el).borderTopColor);
-  const lightHalo = await halo();
+  // A probe wearing the chosen option's classes: a dark: utility over a plain one.
+  const borderColor = () =>
+    page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.className = "border border-primary dark:border-primary-text";
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).borderTopColor;
+      probe.remove();
+      return color;
+    });
+  const lightBorder = await borderColor();
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
-  const darkHalo = await halo();
-  expect(darkHalo).not.toBe(lightHalo);
+  const darkBorder = await borderColor();
+  expect(darkBorder).not.toBe(lightBorder);
 
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.reload();
   await expect(page.locator("html[data-theme=light]")).toHaveCount(1);
   expect(await bodyColor(page)).toBe(lightBody);
-  // The halo is dark:border-accent/60 in dark; with light stored it computes its light value.
-  expect(await halo()).toBe(lightHalo);
+  // With light stored on a dark system the dark: utility must not apply.
+  expect(await borderColor()).toBe(lightBorder);
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
 });
@@ -126,14 +135,13 @@ test("a stored light choice holds on a dark system, dark: utilities included", a
 test("the runner and practice headers carry the button too", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/");
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expectHeaderButton(page);
   // Practice has a header only with due items, which the mock serves after a
   // completion: finish the lesson, then open review from home.
   await play(page);
   await page.getByText(/day streak/).waitFor();
-  await page.getByRole("link", { name: "Back to the path" }).click();
+  await page.getByRole("link", { name: "Back to contents" }).click();
   await page.getByRole("link", { name: "Practice now" }).click();
   await expect(page.getByText(/Review 1 of \d+/)).toBeVisible();
   await expectHeaderButton(page);

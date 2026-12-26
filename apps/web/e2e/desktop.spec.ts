@@ -132,8 +132,7 @@ test("at 1024x768 (lg, below xl) the framed card from plan 010 is unchanged", as
   await expectNoHorizontalOverflow(page);
 
   // A lesson keeps the 720px framed column with the footer's borders on the frame's edge.
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
   const lesson = await frameStyle(page);
   expect(lesson.border).toBe("1px");
@@ -148,8 +147,7 @@ test("at 1024x768 (lg, below xl) the framed card from plan 010 is unchanged", as
 test("a lesson, its end screens and practice fit the 720px reading column", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/");
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   const firstLine = page.getByText("May hapunan sa bahay ni Kapitan Tiago.");
   await expect(firstLine).toBeVisible();
 
@@ -229,7 +227,7 @@ test("a lesson, its end screens and practice fit the 720px reading column", asyn
   await page.screenshot({ path: `${OUT}/desktop-complete-011.png`, animations: "disabled" });
 
   // Review opens from home once something is due.
-  await page.getByRole("link", { name: "Back to the path" }).click();
+  await page.getByRole("link", { name: "Back to contents" }).click();
   const practice = page.getByRole("link", { name: "Practice now" });
   await expect(practice).toBeVisible();
   await expectNoHorizontalOverflow(page);

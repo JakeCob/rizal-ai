@@ -27,6 +27,8 @@ export const MOCK_TREE: Tree = {
           status: "active",
           xp_reward: 60,
           estimated_minutes: 4,
+          chapters: [1],
+          published: true,
         },
         {
           id: "1b2c3d4e-5f60-4a7b-9c8d-0e1f2a3b4c5d",
@@ -36,6 +38,8 @@ export const MOCK_TREE: Tree = {
           status: "locked",
           xp_reward: 0,
           estimated_minutes: 5,
+          chapters: [],
+          published: false,
         },
         {
           id: "2c3d4e5f-6071-4b8c-ad9e-1f2a3b4c5d6e",
@@ -45,6 +49,8 @@ export const MOCK_TREE: Tree = {
           status: "locked",
           xp_reward: 0,
           estimated_minutes: 5,
+          chapters: [],
+          published: false,
         },
         {
           id: "3d4e5f60-7182-4c9d-be0f-2a3b4c5d6e7f",
@@ -54,6 +60,8 @@ export const MOCK_TREE: Tree = {
           status: "locked",
           xp_reward: 0,
           estimated_minutes: 5,
+          chapters: [],
+          published: false,
         },
       ],
     },

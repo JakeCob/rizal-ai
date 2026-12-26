@@ -2,13 +2,13 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import any_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rizalai.auth.deps import CurrentUser
 from rizalai.contracts.lesson import Beat, LessonOut, VocabItem
 from rizalai.contracts.tree import LessonStatus, Tree, TreeLesson, TreeUnit
-from rizalai.db.models import Exercise, Lesson, Unit, UserProgress
+from rizalai.db.models import Exercise, Lesson, SourcePassage, Unit, UserProgress
 from rizalai.db.session import get_session
 from rizalai.lessons.service import get_published_lesson, playable_filter, to_exercise_out
 
@@ -61,6 +61,16 @@ async def get_tree(user: CurrentUser, session: Session) -> Tree:
     for lesson_id_, xp in xp_rows:
         xp_by_lesson[lesson_id_] = xp_by_lesson.get(lesson_id_, 0) + xp
 
+    chapters_by_lesson: dict[uuid.UUID, list[int]] = {}
+    chapter_rows = await session.execute(
+        select(Lesson.id, SourcePassage.chapter)
+        .join(SourcePassage, SourcePassage.id == any_(Lesson.source_passage_ids))
+        .distinct()
+        .order_by(Lesson.id, SourcePassage.chapter)
+    )
+    for lesson_id_, chapter in chapter_rows:
+        chapters_by_lesson.setdefault(lesson_id_, []).append(chapter)
+
     active_assigned = False
     by_unit: dict[uuid.UUID, list[TreeLesson]] = {u.id: [] for u in units}
     for lesson in lessons:
@@ -83,6 +93,8 @@ async def get_tree(user: CurrentUser, session: Session) -> Tree:
                 status=status_,
                 xp_reward=xp_by_lesson.get(lesson.id, 0),
                 estimated_minutes=lesson.estimated_minutes,
+                chapters=chapters_by_lesson.get(lesson.id, []),
+                published=lesson.published,
             )
         )
 

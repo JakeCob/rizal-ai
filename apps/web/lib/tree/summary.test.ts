@@ -2,18 +2,19 @@
  * Behaviors:
  * - nextLesson returns the single active lesson in path order, with its unit,
  *   or null when no lesson is active (every lesson done, or none unlocked)
- * - unitProgress counts done lessons over all lessons, locked placeholders
- *   included, and reports an empty unit as 0 of 0
+ * - bookAndPart splits "Noli Me Tangere: San Diego"; partLabel spells "Part two"
+ * - chaptersRead counts distinct Noli chapters of the written lessons
+ * - isWritten and allRead tell a stub from a locked chapter
  * - currentUnitId is the unit holding the active lesson, else the first
  *   unit, else null for an empty tree
  */
 import { describe, expect, it } from "vitest";
 import { MOCK_TREE } from "@/lib/api/fixtures";
 import type { Tree, TreeLesson, TreeUnit } from "@/lib/types.generated";
-import { currentUnitId, nextLesson, unitProgress } from "./summary";
+import { allRead, bookAndPart, chaptersRead, currentUnitId, isWritten, nextLesson, partLabel } from "./summary";
 
 function lesson(id: string, status: TreeLesson["status"]): TreeLesson {
-  return { id, slug: id, title: `Lesson ${id}`, order_index: 0, status, xp_reward: 10, estimated_minutes: 3 };
+  return { id, slug: id, title: `Lesson ${id}`, order_index: 0, status, xp_reward: 10, estimated_minutes: 3, chapters: [], published: true };
 }
 
 function unit(id: string, lessons: TreeLesson[]): TreeUnit {
@@ -45,14 +46,52 @@ describe("nextLesson", () => {
   });
 });
 
-describe("unitProgress", () => {
-  it("counts done over total, locked placeholders included", () => {
-    const u = unit("u1", [lesson("a", "done"), lesson("b", "active"), lesson("c", "locked"), lesson("d", "locked")]);
-    expect(unitProgress(u)).toEqual({ done: 1, total: 4, fraction: 0.25 });
+describe("bookAndPart", () => {
+  it("splits a unit title into its book and its part", () => {
+    expect(bookAndPart("Noli Me Tangere: San Diego")).toEqual({ book: "Noli Me Tangere", part: "San Diego" });
   });
 
-  it("reports an empty unit as 0 of 0 without dividing by zero", () => {
-    expect(unitProgress(unit("u1", []))).toEqual({ done: 0, total: 0, fraction: 0 });
+  it("keeps a title with no book as the part", () => {
+    expect(bookAndPart("San Diego")).toEqual({ book: null, part: "San Diego" });
+  });
+});
+
+describe("partLabel", () => {
+  it("spells the number out up to ten, then uses digits", () => {
+    expect([1, 3, 10, 11].map(partLabel)).toEqual(["Part one", "Part three", "Part ten", "Part 11"]);
+  });
+});
+
+describe("chaptersRead", () => {
+  const read = (id: string, status: TreeLesson["status"], chapters: number[], published = true) => ({ ...lesson(id, status), chapters, published });
+
+  it("counts a chapter once, and only when every lesson on it is done", () => {
+    const units = [
+      unit("u1", [read("a", "done", [1, 2]), read("b", "active", [2, 3])]),
+      unit("u2", [read("c", "locked", [10]), read("d", "locked", [24], false)]),
+    ];
+    expect(chaptersRead(units)).toEqual({ read: 1, total: 4 });
+  });
+
+  it("is 0 of 0 with nothing written, or from an API that sends no chapters", () => {
+    expect(chaptersRead([])).toEqual({ read: 0, total: 0 });
+    const old = { ...lesson("a", "done"), chapters: undefined, published: undefined } as unknown as TreeLesson;
+    expect(chaptersRead([unit("u1", [old])])).toEqual({ read: 0, total: 0 });
+  });
+});
+
+describe("isWritten and allRead", () => {
+  it("treats a lesson as written unless the API says it is not", () => {
+    expect(isWritten(lesson("a", "locked"))).toBe(true);
+    expect(isWritten({ ...lesson("a", "locked"), published: false })).toBe(false);
+    expect(isWritten({ ...lesson("a", "locked"), published: undefined } as unknown as TreeLesson)).toBe(true);
+  });
+
+  it("is all read when every written lesson is done, stubs aside", () => {
+    const stub = { ...lesson("z", "locked"), published: false };
+    expect(allRead([unit("u1", [lesson("a", "done"), stub])])).toBe(true);
+    expect(allRead([unit("u1", [lesson("a", "done"), lesson("b", "locked")])])).toBe(false);
+    expect(allRead([unit("u1", [stub])])).toBe(false);
   });
 });
 

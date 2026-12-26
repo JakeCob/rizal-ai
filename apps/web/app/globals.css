@@ -66,15 +66,13 @@
 
 /* RizalAI tokens (D40, plan 013): the old book. Aged paper pages and sepia
    ink text; the Philippine flag's exact colors for fills: primary the flag
-   blue #0038A8, danger (hearts, the brand stripe) the flag red #CE1126, and
-   the accent (nodes, the sun, the highlight) the flag yellow #FCD116, which
-   is never text and always carries its darker lip on a fill. Gold is the
-   darker page-text gold for XP and streak. --dim is the opacity of the
+   blue #0038A8, danger (the brand stripe, the ribbon) the flag red #CE1126, and
+   the accent (the sun, the highlight) the flag yellow #FCD116, which is
+   never text. Gold is the darker page-text gold for XP and streak. --dim is the opacity of the
    vignette's earlier lines, tuned per scheme (tech debt 31); --dim-gloss is
    the lighter dim of their English gloss, which is already muted, so it
-   stays at 3:1 (plan 013 G). Each pressable
-   color has a darker lip for the 3D button. Every text pair reaches 4.5:1
-   and every non-text pair 3:1 in both schemes, and the flag hexes are held
+   stays at 3:1 (plan 013 G). Buttons are flat with
+   an ink border (plan 014 E). Every text pair reaches 4.5:1 and every non-text pair 3:1 in both schemes, and the flag hexes are held
    within one 8-bit step, asserted by lib/theme/contrast.test.ts. */
 :root {
   color-scheme: light dark;
@@ -85,26 +83,21 @@
   --popover: oklch(0.955 0.03 88);
   --popover-foreground: oklch(0.3 0.045 55);
   --primary: oklch(0.3957 0.1864 262.24);
-  --primary-lip: oklch(0.3 0.14 262);
   --primary-foreground: oklch(0.97 0.02 88);
   --primary-text: oklch(0.3957 0.1864 262.24);
   --accent: oklch(0.8724 0.1757 93.47);
-  --accent-lip: oklch(0.58 0.11 78);
   --accent-foreground: oklch(0.3 0.045 55);
   --gold: oklch(0.47 0.095 75);
   --highlight: oklch(0.93 0.08 92);
   --highlight-foreground: oklch(0.34 0.06 60);
   --muted: oklch(0.89 0.035 82);
-  --muted-lip: oklch(0.8 0.035 80);
   --muted-foreground: oklch(0.47 0.04 55);
   --border: oklch(0.8 0.04 80);
   --ring: oklch(0.3957 0.1864 262.24);
   --success: oklch(0.5 0.11 140);
-  --success-lip: oklch(0.4 0.09 140);
   --success-foreground: oklch(0.34 0.09 140);
   --on-success: oklch(0.97 0.02 88);
   --danger: oklch(0.5412 0.2127 24.79);
-  --danger-lip: oklch(0.43 0.17 25);
   --danger-foreground: oklch(0.4 0.15 25);
   --on-danger: oklch(0.97 0.02 88);
   --progress: oklch(0.3957 0.1864 262.24);
@@ -134,26 +127,21 @@
     --popover: oklch(0.3 0.035 55);
     --popover-foreground: oklch(0.95 0.025 88);
     --primary: oklch(0.53 0.13 262);
-    --primary-lip: oklch(0.42 0.14 262);
     --primary-foreground: oklch(0.985 0.01 90);
     --primary-text: oklch(0.8 0.1 262);
     --accent: oklch(0.8724 0.1757 93.47);
-    --accent-lip: oklch(0.7 0.12 85);
     --accent-foreground: oklch(0.28 0.04 55);
     --gold: oklch(0.86 0.15 90);
     --highlight: oklch(0.45 0.08 75);
     --highlight-foreground: oklch(0.96 0.03 90);
     --muted: oklch(0.31 0.035 55);
-    --muted-lip: oklch(0.25 0.03 55);
     --muted-foreground: oklch(0.76 0.03 80);
     --border: oklch(0.4 0.04 60);
     --ring: oklch(0.8 0.1 262);
     --success: oklch(0.72 0.14 142);
-    --success-lip: oklch(0.58 0.12 142);
     --success-foreground: oklch(0.88 0.1 142);
     --on-success: oklch(0.22 0.05 142);
     --danger: oklch(0.68 0.19 25);
-    --danger-lip: oklch(0.55 0.18 25);
     --danger-foreground: oklch(0.86 0.07 25);
     --on-danger: oklch(0.22 0.06 25);
     --progress: oklch(0.86 0.15 90);
@@ -178,26 +166,21 @@
   --popover: oklch(0.3 0.035 55);
   --popover-foreground: oklch(0.95 0.025 88);
   --primary: oklch(0.53 0.13 262);
-  --primary-lip: oklch(0.42 0.14 262);
   --primary-foreground: oklch(0.985 0.01 90);
   --primary-text: oklch(0.8 0.1 262);
   --accent: oklch(0.8724 0.1757 93.47);
-  --accent-lip: oklch(0.7 0.12 85);
   --accent-foreground: oklch(0.28 0.04 55);
   --gold: oklch(0.86 0.15 90);
   --highlight: oklch(0.45 0.08 75);
   --highlight-foreground: oklch(0.96 0.03 90);
   --muted: oklch(0.31 0.035 55);
-  --muted-lip: oklch(0.25 0.03 55);
   --muted-foreground: oklch(0.76 0.03 80);
   --border: oklch(0.4 0.04 60);
   --ring: oklch(0.8 0.1 262);
   --success: oklch(0.72 0.14 142);
-  --success-lip: oklch(0.58 0.12 142);
   --success-foreground: oklch(0.88 0.1 142);
   --on-success: oklch(0.22 0.05 142);
   --danger: oklch(0.68 0.19 25);
-  --danger-lip: oklch(0.55 0.18 25);
   --danger-foreground: oklch(0.86 0.07 25);
   --on-danger: oklch(0.22 0.06 25);
   --progress: oklch(0.86 0.15 90);

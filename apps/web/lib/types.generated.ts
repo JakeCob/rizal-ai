@@ -153,9 +153,11 @@ export type Reps = number;
 export type State1 = string;
 export type Items = ReviewItemOut[];
 export type Id3 = string;
+export type Chapters = number[];
 export type EstimatedMinutes1 = number;
 export type Id4 = string;
 export type OrderIndex1 = number;
+export type Published = boolean;
 export type Slug1 = string;
 export type Status1 = "locked" | "active" | "done";
 export type Title1 = string;
@@ -444,9 +446,11 @@ export interface TreeUnit {
  * via the `definition` "TreeLesson".
  */
 export interface TreeLesson {
+  chapters: Chapters;
   estimated_minutes: EstimatedMinutes1;
   id: Id4;
   order_index: OrderIndex1;
+  published: Published;
   slug: Slug1;
   status: Status1;
   title: Title1;

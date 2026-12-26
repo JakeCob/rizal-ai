@@ -21,6 +21,8 @@ Takeaway for us: four of six product apps run Next.js pages router on React, and
 
 ## 2. Skill tree (path) patterns
 
+History: D42 and plan 014 E replaced the path, its popover and the raised lip with a table of contents and flat printed buttons. Kept as the record of what we moved away from.
+
 Source of the strongest signal: Duolingo path CSS and Brilliant's gameboard data model.
 
 Duolingo, from shipped CSS:

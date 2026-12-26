@@ -5,10 +5,10 @@
  *   reflection text, and the "Up next" lesson name
  * - the script face (font-script, Allura since plan 013 G: its capital I has
  *   bars and reads as an I, where Pinyon Script's read as a J) sets only the "RizalAI"
- *   wordmark, the banner unit titles and the "In Rizal's voice" header
+ *   wordmark and the "In Rizal's voice" header
  * - the vignette speaker names and the unit nav titles are the book face in
  *   italic, not the script (its capital I reads as a J: "Jsabel", plan 013 C2)
- * - the banner's "Unit N" label is at full opacity (dark AA margin, C2)
+ * - the contents page (book title, parts, rows) is in the book face (plan 014 E)
  * - no button, option, tile or vignette line is in the script
  * - the drop cap sits on the first beat's Tagalog line only
  */
@@ -22,8 +22,6 @@ import { ReflectionCard } from "@/components/card/ReflectionCard";
 import { Runner } from "@/components/runner/Runner";
 import { VignettePlayer } from "@/components/runner/VignettePlayer";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
-import { SkillTree } from "@/components/tree/SkillTree";
-import { UnitNav } from "@/components/tree/UnitNav";
 import { createMockClient, type ApiClient } from "@/lib/api/client";
 import { MOCK_LESSON, MOCK_TREE, MOCK_USER } from "@/lib/api/fixtures";
 import { MOCK_REFLECTION, mockComplete } from "@/lib/api/fixtures.reflection";
@@ -45,21 +43,17 @@ function expectNoScriptOnControls(root: HTMLElement) {
 }
 
 describe("the script face", () => {
-  it("sets the wordmark and the banner unit title, not the nav title (book italic)", async () => {
+  it("sets the wordmark only; the contents page is in the book face", async () => {
     const { default: TreePage } = await import("@/app/page");
     const { container } = withQuery(<TreePage />);
     expect(screen.getByRole("heading", { name: "RizalAI" })).toHaveClass("font-script");
-    const unit = MOCK_TREE.units[0];
-    const banner = await screen.findByRole("heading", { name: unit.title });
-    expect(banner).toHaveClass("font-script");
-    const label = banner.closest("header")?.querySelector("p");
-    expect(label).toHaveTextContent(`Unit ${unit.order_index}`);
-    expect(label?.className).not.toMatch(/opacity-/);
-    const nav = screen.getByRole("navigation", { name: "Units" });
-    const navTitle = within(nav).getByText(unit.title);
-    expect(navTitle).not.toHaveClass("font-script");
-    expect(navTitle).toHaveClass("font-serif", "italic");
-    expectNoScriptOnControls(container);
+    const title = await screen.findByRole("heading", { name: "Noli Me Tangere" });
+    expect(title).toHaveClass("font-serif");
+    expect(screen.getByRole("heading", { level: 3, name: "Part one: Ibarra's return" })).toHaveClass("font-serif", "italic");
+    expect(screen.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toHaveClass("font-serif");
+    const nav = screen.getByRole("navigation", { name: "Parts" });
+    expect(within(nav).getByText("Ibarra's return")).toHaveClass("font-serif", "italic");
+    expect(container.querySelectorAll(".font-script")).toHaveLength(1);
   });
 
   it("sets the vignette speaker names in the book italic, never the script, and never a vignette line", () => {
@@ -106,13 +100,6 @@ describe("the book face", () => {
     const unit = MOCK_TREE.units[0];
     render(<NextLessonCard next={{ unit, lesson: unit.lessons[0] }} />);
     expect(screen.getByText(unit.lessons[0].title)).toHaveClass("font-serif");
-  });
-
-  it("sets the unit nav and banner unit labels in neither face (they stay small sans labels)", () => {
-    render(<UnitNav units={MOCK_TREE.units} />);
-    const label = screen.getByText(`Unit ${MOCK_TREE.units[0].order_index}`);
-    expect(label).not.toHaveClass("font-script");
-    render(<SkillTree tree={MOCK_TREE} />);
   });
 });
 

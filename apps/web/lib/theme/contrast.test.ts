@@ -114,7 +114,7 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["muted-foreground", "danger@0.15", TEXT], // the explanation on the wrong sheet
   ["gold", "background", TEXT], // XP and streak text
   ["gold", "card", TEXT],
-  ["highlight-foreground", "highlight", TEXT], // Rizal's quoted span
+  ["highlight-foreground", "highlight", TEXT], // Rizal's quoted span and the current row
   ["success-foreground", "success@0.15", TEXT], // the correct sheet
   ["danger-foreground", "danger@0.15", TEXT], // the wrong sheet
   ["foreground", "success@0.15", TEXT],
@@ -124,20 +124,18 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["danger", "background", TEXT], // hearts and error text
   ["danger-foreground", "background", TEXT],
   ["primary-text", "background", TEXT], // text links, the current unit, the play icon
-  ["accent-foreground", "accent", NON_TEXT], // the done node's check
-  ["primary", "background", NON_TEXT], // the active node and buttons
-  ["accent-lip", "background", NON_TEXT],
+  ["primary", "background", NON_TEXT], // buttons
+  ["foreground", "background", NON_TEXT], // the ink border on every button
+  ["foreground", "card", NON_TEXT], // and on tiles and options
+  ["success-foreground", "background", NON_TEXT], // the check on a read row
   ["ring", "background", NON_TEXT], // focus rings
-  ["accent", "primary", NON_TEXT], // the sun on the active node
   ["progress", "muted", NON_TEXT], // progress fill on its track
   ["primary-text", "primary@0.1", NON_TEXT], // the chosen option's tint (ExerciseView)
   ["primary", "card", NON_TEXT, "light"], // the chosen option's outline on its card
   ["primary-text", "card", NON_TEXT, "dark"], // the chosen option's outline in dark (dark:border-primary-text)
-  ["primary@0.6", "background", NON_TEXT, "light"], // the active node's halo ring in light (border-primary/60)
   ["foreground", "primary-tint", TEXT], // the "Up next" and "In Rizal's voice" cards
   ["muted-foreground", "primary-tint", TEXT],
   ["primary-text", "primary-tint", TEXT], // the current unit's title, the play icon
-  ["accent@0.6", "background", NON_TEXT, "dark"], // the active node's halo in dark
   ["foreground@dim", "background", NON_TEXT], // the vignette's earlier lines at opacity --dim (tech debt 31)
   ["muted-foreground@dim-gloss", "background", NON_TEXT], // an earlier line's English gloss, dimmed less than the Tagalog (plan 013 G)
 ];

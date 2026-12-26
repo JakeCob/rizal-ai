@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { getApiClient } from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
 import { correctAnswerText, isEmptyResponse, type ExerciseResponse } from "@/lib/runner/grade";
+import { PrintButton, printButton } from "@/components/ui/print-button";
 import { cn } from "@/lib/utils";
 import type { ReviewAnswerOut } from "@/lib/types.generated";
 
@@ -84,9 +85,9 @@ export default function PracticePage() {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
         <h1 className="text-2xl font-extrabold">{items.length === 0 ? "Nothing due right now" : "Practice done"}</h1>
-        <p className="text-muted-foreground">Come back later, or replay a lesson from the path.</p>
-        <Link href="/" className="mt-2 flex h-13 w-full items-center justify-center rounded-2xl bg-primary font-extrabold uppercase text-primary-foreground md:w-80">
-          Back to the path
+        <p className="text-muted-foreground">Come back later, or read a chapter again from the contents.</p>
+        <Link href="/" className={printButton({ className: "mt-2 w-full md:w-80" })}>
+          Back to contents
         </Link>
       </div>
     );
@@ -138,25 +139,23 @@ export default function PracticePage() {
               )}
             </div>
             <div className="py-4 md:shrink-0 md:py-5">
-              <button
-                type="button"
+              <PrintButton
                 onClick={() => setIndex((i) => i + 1)}
-                className="h-13 w-full rounded-2xl bg-primary font-extrabold uppercase tracking-wide text-primary-foreground shadow-[0_4px_0_0_var(--primary-lip)] active:translate-y-1 active:shadow-none md:w-auto md:min-w-56 md:px-10"
+                className="w-full md:w-auto md:min-w-56 md:px-10"
               >
                 Continue
-              </button>
+              </PrintButton>
             </div>
           </div>
         ) : (
           <div className="bg-background/95 px-5 py-4 backdrop-blur md:flex md:justify-end md:px-10 md:py-5 xl:border-t xl:border-border xl:shadow-[0_-10px_24px_-18px_var(--bar-shadow)]">
-            <button
-              type="button"
+            <PrintButton
               onClick={submit}
               disabled={!response || isEmptyResponse(response) || busy}
-              className="h-13 w-full rounded-2xl bg-primary font-extrabold uppercase tracking-wide text-primary-foreground shadow-[0_4px_0_0_var(--primary-lip)] active:translate-y-1 active:shadow-none disabled:opacity-40 disabled:shadow-none md:w-auto md:min-w-56 md:px-10"
+              className="w-full md:w-auto md:min-w-56 md:px-10"
             >
               Check
-            </button>
+            </PrintButton>
           </div>
         )}
       </footer>

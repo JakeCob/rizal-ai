@@ -107,8 +107,9 @@ function AudioButton({ url }: { url: string | null }) {
       disabled={!url}
       onClick={() => url && new Audio(url).play()}
       className={cn(
-        "flex h-20 w-20 items-center justify-center self-center rounded-3xl bg-primary text-primary-foreground md:h-24 md:w-24",
-        "shadow-[0_5px_0_0_var(--primary-lip)] active:translate-y-[5px] active:shadow-none disabled:opacity-40",
+        "flex h-20 w-20 items-center justify-center self-center rounded-full border border-foreground bg-primary text-primary-foreground md:h-24 md:w-24",
+        "shadow-[inset_0_0_0_3px_var(--primary),inset_0_0_0_4px_var(--primary-foreground)] active:brightness-90 disabled:opacity-40",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       )}
     >
       <Volume2 aria-hidden className="h-9 w-9" />
@@ -178,10 +179,9 @@ function Options({
           disabled={disabled}
           onClick={() => choose(index)}
           className={cn(
-            "min-h-12 rounded-xl border-2 border-border bg-card px-4 py-3 text-left text-base font-semibold md:min-h-14 lg:text-lg",
-            "shadow-[0_3px_0_0_var(--border)] active:translate-y-[3px] active:shadow-none",
-            "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50",
-            chosen === index && "border-primary bg-primary/10 shadow-[0_3px_0_0_var(--primary-lip)] dark:border-primary-text",
+            "min-h-12 rounded-[2px] border border-foreground bg-card px-4 py-3 text-left text-base font-semibold md:min-h-14 lg:text-lg",
+            "active:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            chosen === index && "border-primary bg-primary/10 shadow-[inset_0_0_0_1px_var(--primary-text)] dark:border-primary-text",
           )}
         >
           {label}
