@@ -380,3 +380,32 @@ Decision: the primary, danger and accent tokens are the flag's exact values (blu
 
 Consequences: no AI-generated art; the symbols are drawn as SVG and the portrait is the public domain photograph. A font traced from the Noli manuscript is a separate project (tech debt 34). The contrast test keeps every text pair at 4.5 and non-text at 3 in both schemes, so the exact yellow and red are constrained to fills, rings and the stripe. Learners who never touch the button see no change in behavior from D39. The theme choice does not follow the learner across devices until account linking exists (tech debt 32). Layout baselines are regenerated where new elements land (tech debt 33).
 
+## D41. Spec 1.1: launch rules
+
+Status: proposed, 2026-12-25, amends D16
+
+Context: SPEC.md defined done as one playable lesson. Seven are published and a public launch is planned for Rizal Day. Production has no audio, so the 14 listen_tap exercises can only be guessed.
+
+Decision: the spec gains a launch definition of done and a success measure. A listen_tap without audio is skipped. Lines are tap-to-play; automatic playback and word audio come later. Authored Tagalog is held to the same quality bar as generated Tagalog. Lesson 1 costs no hearts. Heritage learners and foreigners are the launch audience.
+
+Consequences: the runner, the completion check and the end-of-content state need code changes. Those get their own plan.
+
+## D42. Inspired by Duolingo, not a copy of it: the app is a book
+
+Status: proposed, 2026-12-25, amends D28, D38 and D40, supersedes D16 and the hearts refill in D31 and D41
+
+Context: the owner wants inspiration from Duolingo, not the same UI and UX. D39 and D40 gave the app its own colors, type and ornaments, but the structure underneath is still Duolingo's: a zigzag node path, raised-lip buttons, hearts, XP and a streak flame.
+
+Decision: keep the learning ideas and replace the signature screens, following the table in SPEC.md section 4.1. Home becomes a table of contents with a ribbon bookmark. Hearts are removed. Buttons become flat and printed. Chapters read replaces XP on the main screens. Margin-note feedback and the oil lamp streak follow after launch.
+
+Consequences: SkillTree, PathNode, NextLessonCard, ProgressPanel, the button lip and the hearts UI change, and the layout baselines are regenerated. The API stops taking hearts; the columns can stay until a later migration. Tech debt 21 (the refill loophole) goes away with the refill. Needs a plan before any code.
+
+## D43. Interface language picker at launch, Tropikal for titles, reading guide after launch
+
+Status: proposed, 2026-12-25, amends D40
+
+Context: the owner asked for a typeface with a Filipino origin, a language picker at the top, and a chat bubble at the left for a chatbot.
+
+Decision: the interface ships in English and Tagalog with a picker on every screen. Tropikal (Gabriel Reyes) is the title face, pending two checks: that its license allows use in a web app, and that it has the accented letters titles need. It comes in Bold only, so story text stays in Old Standard TT. The chatbot is the first feature after launch, as a reading guide that cites chapters, avoids spoilers, and never speaks as Rizal.
+
+Consequences: interface text moves out of the components into one file per language. Tropikal is self-hosted, since it is not on Google Fonts. The chatbot waits for retrieval, a message limit, and a spending cap.
