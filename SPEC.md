@@ -113,12 +113,14 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 - Given the bookmarked chapter, when tapped, then the lesson title, estimated minutes, and a Start button show.
 - Given a completed lesson, when the home screen loads, then its chapter shows as read and the bookmark moves to the next one.
 - Given every published lesson is completed, when the home screen loads, then the learner sees that more chapters are coming and is offered review.
+- Given the home screen, when it loads, then a short note says that the voices are AI-generated, in the interface language (D44).
 
 ### 6.3 Lesson runner
 
 - Given a lesson is opened, when the runner mounts, then the whole lesson including audio URLs is fetched once and the reflection request is fired in parallel.
 - Given a vignette, when the learner taps continue, then the next line reveals and previous lines dim.
 - Given a vignette line with audio, when the learner taps its play button, then the line plays. Automatic playback is a later improvement.
+- Given a line is playing, when the learner taps another line or moves on, then the first stops. Two lines never play at once.
 - Given a vignette line, when the learner taps a Tagalog word, then a bottom sheet shows its English gloss. Word audio is a later improvement.
 - Given an exercise, when the learner submits a correct answer, then correct feedback appears and Continue advances within 200ms of tap.
 - Given an exercise, when the learner submits a wrong answer, then feedback shows the correct answer, nothing is taken away, and the exercise is scheduled for review.
@@ -189,8 +191,7 @@ All endpoints except /health, /session/anonymous, and /audio require the session
 
 ## 10. Open items
 
-- TTS engine, pending the bake-off.
 - Judge score threshold, after the first 10 generations are hand-reviewed.
 - Final LLM model for reflections, pending the blind eval. The gateway is settled (D32).
 
-Settled since version 1.0: licensing for the Fili and the listed essays (D29), the LLM gateway (D32), and the visual direction (D40). Modern Tagalog translations of the essays and letters stay out of scope for copyright reasons (D29).
+Settled since version 1.0: licensing for the Fili and the listed essays (D29), the LLM gateway (D32), the visual direction (D40), and the TTS engine (D44). Modern Tagalog translations of the essays and letters stay out of scope for copyright reasons (D29).
