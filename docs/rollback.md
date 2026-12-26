@@ -56,3 +56,14 @@ Revert the web commit, bump the service worker cache name, and redeploy from the
 ### Plan 014 F (language picker)
 
 Web: revert the commit, bump the service worker cache name, and redeploy from the CLI; the stored `rizalai.lang` key is ignored by the old code. To hide the picker alone, remove `<LanguagePicker />` from the screens: English is the default. API: the two `title_tl` columns are nullable and additive, so an older API runs with them in place. Leave the migration applied.
+
+### Plan 015 (audio)
+
+The clips are files committed under content/audio and named by key; the lessons in the database hold their URLs. Six cases:
+
+1. A wrong clip or a wrong casting. Fix or revert the content (content/audio.yaml, the clip), deploy, and run `rizalai bootstrap --audio`. Never overwrite a clip under its key: clients may keep it for a year. Nothing catches an overwrite in production: there the audio store is the clips folder itself (AUDIO_STORE=local, AUDIO_LOCAL_DIR unset), so a file replaced under its key in content/audio is simply served. The bootstrap refuses other bytes under a key only when the store is a bucket or another folder than the clips folder. Add a take for the line under `lines` in content/audio.yaml, which gives the new clip a new key and a new URL.
+2. Audio off. Run `rizalai bootstrap --clear-audio`: every line goes back to silent, play buttons are disabled and listening exercises are skipped. The clips stay where they are, and `rizalai bootstrap --audio` restores the URLs.
+3. The API image rolled back to one older than plan 015. The URLs in the database stay, but that image's route answers a byte range request with a plain 200, so iPhones go silent. Clear the audio first (case 2, from the newer image), then roll back. Never run the older image's `render-audio`: it seeds with no lock and no guard.
+4. Web. Revert the player commits, bump the service worker cache name, and redeploy. The API and the database need no change.
+5. A domain change. `AUDIO_BASE_URL` is stored inside every audio URL, so after changing it run `rizalai bootstrap --audio` to rewrite them. The clips keep their keys. In production the URL must be https and end in /audio, or the API refuses to start.
+6. The API image rolled back to any earlier commit that has plan 015. The URLs in the database name the clips of the newer image, and the older image may not hold all of them (a retake or a reworded line has another key), so those lines would answer 404. After the rollback, run that image's own `rizalai bootstrap --audio` (through `railway ssh`, as in docs/deploy.md): it writes the URLs of the clips that image holds. If it refuses because the content of that commit would silence a line, read the lines it names before passing `--allow-audio-loss`.

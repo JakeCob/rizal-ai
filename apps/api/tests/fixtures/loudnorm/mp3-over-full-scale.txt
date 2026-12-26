@@ -1,0 +1,29 @@
+Input #0, mp3, from 'pipe:0':
+  Metadata:
+    comment         : AI-generated speech (VoxCPM2)
+  Duration: N/A, start: 0.000000, bitrate: 128 kb/s
+  Stream #0:0: Audio: mp3 (mp3float), 48000 Hz, mono, fltp, 128 kb/s
+Stream mapping:
+  Stream #0:0 -> #0:0 (mp3 (mp3float) -> pcm_s16le (native))
+Output #0, null, to 'pipe:':
+  Metadata:
+    comment         : AI-generated speech (VoxCPM2)
+    encoder         : Lavf61.1.100
+  Stream #0:0: Audio: pcm_s16le, 192000 Hz, mono, s16, 3072 kb/s
+      Metadata:
+        encoder         : Lavc61.3.100 pcm_s16le
+[Parsed_loudnorm_0 @ 0x746d3c003140] 
+{
+	"input_i" : "-16.57",
+	"input_tp" : "1.28",
+	"input_lra" : "0.00",
+	"input_thresh" : "-26.57",
+	"output_i" : "-23.99",
+	"output_tp" : "-6.15",
+	"output_lra" : "0.00",
+	"output_thresh" : "-33.99",
+	"normalization_type" : "linear",
+	"target_offset" : "-0.01"
+}
+[out#0/null @ 0x13694300] video:0KiB audio:819KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:00:02.18 bitrate=N/A speed=57.6x    
