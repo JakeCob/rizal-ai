@@ -20,8 +20,7 @@ test.use({ viewport: { width: 375, height: 330 }, ...(productionUrl ? { baseURL:
 test("keeps the current beat above the footer as the vignette advances", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
 
   const story = page.getByRole("list", { name: "Story" });

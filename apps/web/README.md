@@ -34,10 +34,10 @@ pnpm gen:types
 ```
 app/
   layout.tsx           fonts, providers, phone column, service worker
-  page.tsx             skill tree
+  page.tsx             the contents page (home)
   lesson/[id]/page.tsx runner
 components/
-  tree/                SkillTree, PathNode
+  tree/                Contents, ChapterRow, ReadingBar, and the desktop side columns
   runner/              Runner (state from lib/runner), VignettePlayer, ExerciseView, TileBank
   ui/                  shadcn components
 lib/

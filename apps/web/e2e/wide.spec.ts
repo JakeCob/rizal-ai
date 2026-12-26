@@ -1,7 +1,7 @@
 /**
  * Plan 011: from 1280px (xl) the card frame goes away. At 1920x1080 the tree
  * fills the app background with fixed-width sticky nav and progress columns
- * and a fluid path column, all inside a 1600px cap; a lesson keeps its 720px
+ * and a fluid contents column, all inside a 1600px cap; a lesson keeps its 720px
  * reading column, centered, with the footer bar, the feedback and the gloss
  * sheet inside it. Runs on the "wide" project only.
  */
@@ -31,9 +31,9 @@ async function expectInside(outer: Locator, inner: Locator) {
   expect(i.x + i.width).toBeLessThanOrEqual(o.x + o.width + 0.5);
 }
 
-test("the tree is full-bleed: no frame, sticky side columns, a fluid path column", async ({ page }) => {
+test("home is full-bleed: no frame, sticky side columns, a fluid contents column", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /Placeholder: the dinner.*active/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toBeVisible();
 
   const frame = await page.locator("[data-app-column]").evaluate((el) => {
     const s = getComputedStyle(el);
@@ -52,14 +52,14 @@ test("the tree is full-bleed: no frame, sticky side columns, a fluid path column
   // No calado texture on the full-bleed layout (plan 013: the calado is the tablet and desktop card's surround only).
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toBe("none");
 
-  const nav = page.getByRole("navigation", { name: "Units" });
+  const nav = page.getByRole("navigation", { name: "Parts" });
   const main = page.getByRole("main");
   const aside = page.getByRole("complementary", { name: "Your progress" });
   await expect(nav).toBeVisible();
   await expect(aside).toBeVisible();
   const sticky = await page.evaluate(() => {
     const pos = (el: Element | null) => (el ? getComputedStyle(el).position : "missing");
-    const nav = document.querySelector('nav[aria-label="Units"]');
+    const nav = document.querySelector('nav[aria-label="Parts"]');
     return { nav: pos(nav?.parentElement ?? null), aside: pos(document.querySelector('aside[aria-label="Your progress"]')) };
   });
   expect(sticky).toEqual({ nav: "sticky", aside: "sticky" });
@@ -76,9 +76,9 @@ test("the tree is full-bleed: no frame, sticky side columns, a fluid path column
   if (!viewport) throw new Error("no viewport");
   expect(Math.abs(n.x - (viewport.width - (a.x + a.width)))).toBeLessThanOrEqual(2);
 
-  // The path's content (the unit banner and the node list) is capped at 42rem
-  // and centered inside the fluid path column.
-  const banner = await boxOf(main.locator("section > header").first());
+  // The contents (the title and the rows) are capped at 42rem
+  // and centered inside the fluid contents column.
+  const banner = await boxOf(main.locator("section > div").first());
   const list = await boxOf(main.locator("section > ol").first());
   expect(banner.width).toBeLessThanOrEqual(672);
   expect(Math.abs(banner.x - m.x - (m.x + m.width - (banner.x + banner.width)))).toBeLessThanOrEqual(2);
@@ -105,8 +105,7 @@ test("the tree is full-bleed: no frame, sticky side columns, a fluid path column
 
 test("a lesson keeps its 720px reading column, centered, with the footer and sheets inside", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
 
   const column = page.locator("[data-app-column]");

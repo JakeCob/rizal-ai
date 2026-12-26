@@ -153,11 +153,10 @@ test("the layout of the six screens states is unchanged, in light and dark", asy
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 
   await page.goto("/");
-  await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-  await page.getByRole("dialog").waitFor();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).waitFor();
   await gate(page, testInfo, "01-tree");
 
-  await page.getByRole("link", { name: "Start" }).click();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await gate(page, testInfo, "02-vignette");
 

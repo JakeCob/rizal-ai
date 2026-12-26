@@ -23,11 +23,10 @@ for (const scheme of SCHEMES) {
     const OUT = `playwright-report/screens/${scheme}`;
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
-    await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
-    await page.getByRole("dialog").waitFor();
+    await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).waitFor();
     await page.screenshot({ path: `${OUT}/01-tree.png`, animations: "disabled", mask: badge(page) });
 
-    await page.getByRole("link", { name: "Start" }).click();
+    await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.screenshot({ path: `${OUT}/02-vignette.png`, animations: "disabled", mask: badge(page) });
 

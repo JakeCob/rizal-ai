@@ -1,7 +1,7 @@
 /**
- * Plan 010 (D38): the tree at tablet and desktop widths. At 1280x800 a units
- * nav, the path in a main landmark and a progress aside sit left to right;
- * at 768x1024 the nav and the path show and the header keeps the stats.
+ * Plan 010 (D38): the tree at tablet and desktop widths. At 1280x800 a parts
+ * nav, the contents in a main landmark and a progress aside sit left to right;
+ * at 768x1024 the nav and the contents show and the header keeps the streak.
  * The mock API keeps its state in memory, so after the lesson the spec goes
  * back to the tree by clicking a link, never by reloading.
  */
@@ -60,7 +60,7 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   test.setTimeout(60_000);
   await page.goto("/");
 
-  // Crossing into xl (1280) never narrows the path column, and the header row
+  // Crossing into xl (1280) never narrows the contents column, and the header row
   // carries the red brand stripe (2px, the --danger token) at every width (plan 013).
   const headerRule = () =>
     page.getByRole("heading", { name: "RizalAI" }).evaluate((h) => {
@@ -82,16 +82,16 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   expect(mainAt1280).toBeGreaterThanOrEqual(mainAt1279);
   expect(await headerRule()).toBe("2px danger");
 
-  const nav = page.getByRole("navigation", { name: "Units" });
+  const nav = page.getByRole("navigation", { name: "Parts" });
   const main = page.getByRole("main");
   const aside = page.getByRole("complementary", { name: "Your progress" });
   await expect(nav).toBeVisible();
   await expect(main).toBeVisible();
   await expect(aside).toBeVisible();
-  await expect(page.getByRole("button", { name: /Placeholder: the dinner.*active/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toBeVisible();
 
   // Left to right without overlap.
-  const n = await box(page, ["navigation", { name: "Units" }]);
+  const n = await box(page, ["navigation", { name: "Parts" }]);
   const m = await box(page, ["main"]);
   const a = await box(page, ["complementary", { name: "Your progress" }]);
   expect(n.x + n.width).toBeLessThanOrEqual(m.x);
@@ -99,7 +99,6 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
 
   // The header stats give way to the aside at lg.
   await expect(page.getByLabel("Streak")).toBeHidden();
-  await expect(page.getByLabel("Total XP")).toBeHidden();
 
   // The nav's text lines up with the header's first ink (text, not boxes:
   // padding would hide an offset). Since plan 013 E that ink is the round
@@ -110,7 +109,7 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
     return range.getBoundingClientRect().left;
   };
   const brand = (await page.locator("header img").first().boundingBox())!.x;
-  const unitsLabel = await nav.getByText("Units", { exact: true }).evaluate(textLeft);
+  const unitsLabel = await nav.getByText("Parts", { exact: true }).evaluate(textLeft);
   // The unit title's row starts with its badge (plan 013), so the badge's
   // left edge is the row's first ink.
   const unitBadge = (await nav.locator('[data-motif="unit-badge"]').first().boundingBox())!.x;
@@ -125,24 +124,11 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   }));
   expect(colors.track).not.toBe(colors.column);
 
-  // The path swings both ways around the path column's center.
-  const offsets = await main.evaluate((el) => {
-    const mid = el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2;
-    return [...el.querySelectorAll("ol > li button")].map((b) => {
-      const r = b.getBoundingClientRect();
-      return r.left + r.width / 2 - mid;
-    });
-  });
-  const right = Math.max(...offsets);
-  const left = -Math.min(...offsets);
-  expect(right).toBeGreaterThan(40);
-  expect(left).toBeGreaterThan(40);
-  expect(Math.abs(right - left)).toBeLessThanOrEqual(2);
-
-  // Bigger nodes.
-  const node = await box(page, ["button", { name: /Placeholder: the dinner.*active/ }]);
-  expect(node.width).toBeGreaterThanOrEqual(88);
-  expect(node.height).toBeGreaterThanOrEqual(88);
+  // Rows are at least 44px tall and fill the contents column's width.
+  const rows = main.locator("section ol > li").locator("a, button");
+  for (const row of await rows.all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // From lg the progress column holds the main button, so the bar is hidden.
+  await expect(page.getByRole("link", { name: "Start reading" })).toBeHidden();
 
   // The nav links to the unit, and the card links to the active lesson.
   await expect(nav.getByRole("link", { name: /Ibarra's return/ })).toHaveAttribute("href", /#unit-/);
@@ -155,12 +141,12 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   // Play the lesson from the card, then go back client-side.
   await go.click();
   await playLesson(page);
-  await page.getByRole("link", { name: "Back to the path" }).click();
-  await expect(aside.locator("dd").nth(1)).toHaveText("60");
+  await page.getByRole("link", { name: "Back to contents" }).click();
+  await expect(aside.locator("dd").nth(1)).toHaveText("1 of 1");
   await expect(aside.locator("dd").nth(0)).toHaveText(/1 day/);
-  await expect(page.getByRole("button", { name: /Placeholder: the dinner.*done/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*read$/ })).toBeVisible();
   await expect(aside).toContainText("All caught up");
-  await expect(nav).toContainText("1 of 4 done");
+  await expect(nav).toContainText("1 of 1 chapters read");
   await expectNoHorizontalOverflow(page);
 });
 
@@ -168,21 +154,21 @@ test("tablet: units nav and path, the aside hidden, the header stats kept", asyn
   test.skip(testInfo.project.name !== "tablet", "tablet viewport only");
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
-  const nav = page.getByRole("navigation", { name: "Units" });
+  const nav = page.getByRole("navigation", { name: "Parts" });
   await expect(nav).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Placeholder: the dinner.*active/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toBeVisible();
   await expect(page.locator('aside[aria-label="Your progress"]')).toHaveCount(1);
   await expect(page.getByRole("complementary", { name: "Your progress" })).toBeHidden();
   await expect(page.getByLabel("Streak")).toBeVisible();
-  await expect(page.getByLabel("Total XP")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start reading" })).toBeVisible();
   await expect(page.getByLabel("Hearts")).toHaveCount(0);
-  // From md the stripe under the header clears the unit banner and the nav.
+  // From md the stripe under the header clears the contents and the nav.
   const headerBottom = await page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..").evaluate((h) => h.getBoundingClientRect().bottom);
-  const bannerTop = await page.locator("section > header").first().evaluate((b) => b.getBoundingClientRect().top);
+  const bannerTop = await page.getByRole("heading", { name: "Noli Me Tangere" }).evaluate((b) => b.getBoundingClientRect().top);
   expect(bannerTop - headerBottom).toBeGreaterThanOrEqual(16);
 
-  const n = await box(page, ["navigation", { name: "Units" }]);
+  const n = await box(page, ["navigation", { name: "Parts" }]);
   const m = await box(page, ["main"]);
   expect(n.x + n.width).toBeLessThanOrEqual(m.x);
   await expectNoHorizontalOverflow(page);

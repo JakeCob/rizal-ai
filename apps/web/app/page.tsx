@@ -1,26 +1,28 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Star } from "lucide-react";
+import { Flame } from "lucide-react";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ProgressPanel } from "@/components/tree/ProgressPanel";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { SkillTree } from "@/components/tree/SkillTree";
+import { Contents } from "@/components/tree/Contents";
+import { ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
+import { FeedbackLink } from "@/components/FeedbackLink";
 import { getApiClient } from "@/lib/api";
-import { nextLesson } from "@/lib/tree/summary";
+import { chaptersRead, nextLesson } from "@/lib/tree/summary";
 
 /**
- * The path. Below 768px it is the phone column. From 768px (D38) a units nav
- * sits beside the path, and from 1024px a progress column joins them; both
+ * The contents page (D42). Below 768px it is the phone column. From 768px
+ * (D38) a parts nav sits beside the contents, and from 1024px a progress column joins them; both
  * read the same tree and me queries, so the extra columns cost no request.
  * data-layout="wide" asks the layout frame for the wider width. From xl the
  * frame is gone and this grid caps itself at 100rem, centered, with the side
- * columns fixed and the path column taking the rest (plan 011). The lg column
+ * columns fixed and the contents column taking the rest (plan 011). The lg column
  * widths and gaps carry on through xl, so crossing 1280 never narrows the
- * path; the wider side columns and gutters start at 2xl (1536).
+ * contents; the wider side columns and gutters start at 2xl (1536).
  */
 export default function TreePage() {
   const api = getApiClient();
@@ -34,10 +36,14 @@ export default function TreePage() {
     staleTime: 0,
   });
 
+  const next = tree.data ? nextLesson(tree.data) : null;
+  const chapters = tree.data ? chaptersRead(tree.data.units) : undefined;
+  const started = tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ?? false;
+
   return (
     <div
       data-layout="wide"
-      className="flex flex-col px-4 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
+      className="flex flex-1 flex-col px-4 md:flex-none md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
     >
       <header className="-mx-4 flex h-14 items-center justify-between border-b-2 border-danger px-4 md:col-span-full md:mx-0 md:px-0">
         {/* Rizal as the mark (plan 013, D40): a 32px round portrait before the wordmark, decoration only, so the h1 stays the name. */}
@@ -58,44 +64,42 @@ export default function TreePage() {
             <Flame aria-hidden className="h-5 w-5" />
             {me.data?.streak_count ?? "–"}
           </span>
-          <span className="flex items-center gap-1 text-gold" aria-label="Total XP">
-            <Star aria-hidden className="h-5 w-5" />
-            {me.data?.total_xp ?? "–"}
-          </span>
         </div>
         {/* The theme button (plan 013): the header's right end on every width, also from lg where the stats hide. */}
         <ThemeToggle className="ml-2" />
       </header>
-      {/* The sampaguita garland under the stripe (plan 013), above the first unit banner. */}
+      {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
       <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
 
       <div className="hidden md:sticky md:top-8 md:block md:self-start">{tree.data && <UnitNav units={tree.data.units} />}</div>
 
-      <main>
-        {tree.isPending && <TreeSkeleton />}
+      <main className="flex flex-1 flex-col">
+        {tree.isPending && <ContentsSkeleton />}
         {tree.isError && (
           <p role="alert" className="mt-8 text-center text-danger">
-            Could not load the path. Check that the API is running.
+            Could not load the contents. Check that the API is running.
           </p>
         )}
         <ReviewEntry due={due.data} />
-        {tree.data && <SkillTree tree={tree.data} />}
+        {tree.data && <Contents tree={tree.data} />}
+        <FeedbackLink className="mt-auto mb-4" />
+        <ReadingBar next={next} started={started} />
       </main>
 
       <aside aria-label="Your progress" className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4 lg:self-start">
-        <ProgressPanel user={me.data} />
-        {tree.data && <NextLessonCard next={nextLesson(tree.data)} />}
+        <ProgressPanel user={me.data} chapters={chapters} />
+        {tree.data && <NextLessonCard next={next} />}
       </aside>
     </div>
   );
 }
 
-function TreeSkeleton() {
+function ContentsSkeleton() {
   return (
-    <div className="mt-4 flex flex-col items-center gap-6" aria-busy="true" aria-label="Loading path">
-      <div className="-mx-4 h-16 w-[calc(100%+2rem)] animate-pulse rounded-none bg-muted" />
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-[72px] w-[72px] animate-pulse rounded-3xl bg-muted" />
+    <div className="mt-4 flex flex-col gap-5" aria-busy="true" aria-label="Loading contents">
+      <div className="h-10 w-64 animate-pulse self-center rounded-[2px] bg-muted" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="h-6 w-full animate-pulse rounded-[2px] bg-muted" />
       ))}
     </div>
   );

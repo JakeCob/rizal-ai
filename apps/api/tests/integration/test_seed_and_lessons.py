@@ -20,7 +20,7 @@ from rizalai.content.loader import content_hash, lesson_id, load_content
 from rizalai.content.seed import seed_content
 from rizalai.contracts.lesson import LessonOut
 from rizalai.contracts.tree import Tree
-from rizalai.db.models import Exercise, Lesson, Unit
+from rizalai.db.models import Exercise, Lesson, SourcePassage, Unit
 from tests.helpers import mint_token
 
 pytestmark = pytest.mark.anyio
@@ -123,6 +123,42 @@ async def test_tree_marks_first_published_active_and_stubs_locked(client, db):
     assert (
         tree.units[0].lessons[0].xp_reward == 50
     )  # five of six: the fixture listen_tap has no audio (plan 014 C)
+
+
+async def test_tree_lists_the_noli_chapters_each_lesson_reads(client, db):
+    """Plan 014 E: given a lesson pinned to passages from several chapters,
+    when the tree is read, then it lists those chapters once each, in order;
+    an unwritten stub lists none and says it is not published."""
+    await seed_content(db, CONTENT_DIR)
+    first = await db.get(Lesson, lesson_id("scaffold-placeholder"))
+    assert first is not None
+    passages = [
+        SourcePassage(
+            work="noli",
+            language=language,
+            chapter=chapter,
+            paragraph_index=9000 + index,
+            text="x",
+            char_start=0,
+            char_end=1,
+            license_note="test",
+        )
+        for index, (language, chapter) in enumerate([("tl", 12), ("es", 2), ("es", 12), ("en", 2)])
+    ]
+    db.add_all(passages)
+    await db.flush()
+    first.source_passage_ids = [p.id for p in passages]
+    await db.commit()
+
+    _, token = mint_token()
+    response = await client.get("/tree", headers={"Authorization": f"Bearer {token}"})
+    lessons = Tree.model_validate(response.json()).units[0].lessons
+    assert [(lesson.chapters, lesson.published) for lesson in lessons] == [
+        ([2, 12], True),
+        ([], False),
+        ([], False),
+        ([], False),
+    ]
 
 
 async def test_seed_removes_dropped_lessons_and_survives_reorder(db, tmp_path):

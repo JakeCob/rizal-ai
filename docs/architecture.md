@@ -35,7 +35,7 @@ rizal-ai/
     web/                    Next.js 15 App Router, TypeScript, Tailwind, shadcn/ui, pnpm
       app/
         (auth)/             anonymous session bootstrap
-        tree/               skill tree screen
+        tree/               the contents page: parts, chapter rows, side columns
         lesson/[id]/        exercise runner
       components/
         runner/             one component per exercise type, state machine
@@ -235,7 +235,7 @@ Mistakes cost nothing (D42). Home shows how many exercises are due and opens the
 
 Playable on a phone browser, end to end:
 
-- Skill tree with Noli Chapter 1 unlocked and placeholder locked lessons after it.
+- Home as a table of contents (D42): units are parts, lessons are rows with their Noli chapter numbers. GET /tree sends chapters (from the pinned passages) and published for each lesson.
 - Lesson with 6 to 10 exercises across the four types, audio on every vignette line.
 - "In Rizal's voice" card populated by the reflection pipeline from real Chapter 1 text, citations validated.
 - XP awarded, streak incremented, progress persisted across reload.

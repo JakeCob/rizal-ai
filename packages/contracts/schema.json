@@ -903,6 +903,14 @@
     },
     "TreeLesson": {
       "properties": {
+        "chapters": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Chapters",
+          "type": "array"
+        },
         "estimated_minutes": {
           "title": "Estimated Minutes",
           "type": "integer"
@@ -915,6 +923,11 @@
         "order_index": {
           "title": "Order Index",
           "type": "integer"
+        },
+        "published": {
+          "default": true,
+          "title": "Published",
+          "type": "boolean"
         },
         "slug": {
           "title": "Slug",
@@ -939,9 +952,11 @@
         }
       },
       "required": [
+        "chapters",
         "estimated_minutes",
         "id",
         "order_index",
+        "published",
         "slug",
         "status",
         "title",

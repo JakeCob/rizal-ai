@@ -16,11 +16,40 @@ export function nextLesson(tree: Tree): NextLesson | null {
   return null;
 }
 
-/** Done lessons over all lessons in the unit, locked placeholders included. */
-export function unitProgress(unit: TreeUnit): { done: number; total: number; fraction: number } {
-  const total = unit.lessons.length;
-  const done = unit.lessons.filter((l) => l.status === "done").length;
-  return { done, total, fraction: total === 0 ? 0 : done / total };
+/** "Noli Me Tangere: San Diego" is the book and the part's own name. */
+export function bookAndPart(title: string): { book: string | null; part: string } {
+  const at = title.indexOf(": ");
+  return at < 0 ? { book: null, part: title } : { book: title.slice(0, at), part: title.slice(at + 2) };
+}
+
+const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/** A unit's place in the book: Part one, Part two. */
+export function partLabel(n: number): string {
+  return `Part ${NUMBER_WORDS[n - 1] ?? n}`;
+}
+
+/** False only for a stub the API says is not published. */
+export function isWritten(lesson: TreeLesson): boolean {
+  return lesson.published !== false;
+}
+
+/**
+ * Noli chapters read, over the chapters the written lessons cover. A lesson
+ * can cover two chapters and two lessons can share one, so chapters are
+ * counted once, and count as read when no lesson on them is left.
+ */
+export function chaptersRead(units: TreeUnit[]): { read: number; total: number } {
+  const lessons = units.flatMap((u) => u.lessons).filter(isWritten);
+  const all = new Set(lessons.flatMap((l) => l.chapters ?? []));
+  const left = new Set(lessons.filter((l) => l.status !== "done").flatMap((l) => l.chapters ?? []));
+  return { read: all.size - left.size, total: all.size };
+}
+
+/** Every written lesson is done; stubs do not count, and an empty book is not read. */
+export function allRead(units: TreeUnit[]): boolean {
+  const written = units.flatMap((u) => u.lessons).filter(isWritten);
+  return written.length > 0 && written.every((l) => l.status === "done");
 }
 
 /** The unit to mark as current in the nav: the one holding the active lesson, else the first. */

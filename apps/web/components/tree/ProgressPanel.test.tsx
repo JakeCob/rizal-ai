@@ -1,8 +1,8 @@
 /**
  * Behaviors:
- * - the learner's streak and total XP render as a definition list
+ * - the learner's streak and chapters read render as a definition list
  *   (term and value pairs), with no aria-labels that would duplicate the
- *   header's Streak and Total XP labels
+ *   header's Streak label
  * - while the learner is loading every value shows a dash
  * - the list is a polite live region, so a screen reader hears the stats
  *   change on desktop, where the header's live stats are hidden
@@ -14,30 +14,30 @@ import { ProgressPanel } from "./ProgressPanel";
 
 describe("ProgressPanel", () => {
   it("renders the two stats as a definition list", () => {
-    const { container } = render(<ProgressPanel user={{ ...MOCK_USER, streak_count: 3, total_xp: 60 }} />);
+    const { container } = render(<ProgressPanel chapters={{ read: 2, total: 8 }} user={{ ...MOCK_USER, streak_count: 3, total_xp: 60 }} />);
     const dl = container.querySelector("dl");
     expect(dl).not.toBeNull();
     const terms = within(dl as HTMLElement).getAllByRole("term").map((t) => t.textContent);
-    expect(terms).toEqual(["Streak", "Total XP"]);
+    expect(terms).toEqual(["Streak", "Chapters read"]);
     const values = within(dl as HTMLElement).getAllByRole("definition").map((d) => d.textContent);
-    expect(values).toEqual(["3 days", "60"]);
-    expect(screen.queryByLabelText("Total XP")).toBeNull();
+    expect(values).toEqual(["3 days", "2 of 8"]);
+    expect(screen.queryByText(/XP/)).toBeNull();
     expect(screen.queryByLabelText("Streak")).toBeNull();
     expect(screen.queryByLabelText("Hearts")).toBeNull();
   });
 
   it("says 1 day for a one-day streak", () => {
-    render(<ProgressPanel user={{ ...MOCK_USER, streak_count: 1 }} />);
+    render(<ProgressPanel chapters={{ read: 2, total: 8 }} user={{ ...MOCK_USER, streak_count: 1 }} />);
     expect(screen.getAllByRole("definition")[0]).toHaveTextContent("1 day");
   });
 
   it("shows dashes while the learner is loading", () => {
-    render(<ProgressPanel user={undefined} />);
+    render(<ProgressPanel chapters={undefined} user={undefined} />);
     expect(screen.getAllByRole("definition").map((d) => d.textContent)).toEqual(["–", "–"]);
   });
 
   it("is a polite live region", () => {
-    const { container } = render(<ProgressPanel user={MOCK_USER} />);
+    const { container } = render(<ProgressPanel chapters={{ read: 2, total: 8 }} user={MOCK_USER} />);
     expect(container.querySelector("dl")).toHaveAttribute("aria-live", "polite");
   });
 });
