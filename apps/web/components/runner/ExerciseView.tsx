@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Volume2 } from "lucide-react";
+import { play, stop } from "@/lib/audio/player";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Exercise } from "@/lib/types.generated";
@@ -94,14 +95,17 @@ function Prompt({ text, lang }: { text: string; lang?: "tl" | "en" }) {
 
 function AudioButton({ url }: { url: string | null }) {
   const t = useT();
-  // Audio is pre-rendered at seed time (D12). Until plan 002 renders it,
-  // audio_url is null and the control is shown disabled.
+  // Stop the clip when the exercise is left.
+  useEffect(() => stop, []);
+  // Audio is rendered ahead of time (D12) and may be missing, in which case
+  // the button is disabled. A listening exercise without audio never reaches
+  // this screen: the runner skips it and review leaves it out (plan 014 C).
   return (
     <button
       type="button"
       aria-label={t.playAudio}
       disabled={!url}
-      onClick={() => url && new Audio(url).play()}
+      onClick={() => url && play(url)}
       className={cn(
         "flex h-20 w-20 items-center justify-center self-center rounded-full border border-foreground bg-primary text-primary-foreground md:h-24 md:w-24",
         "shadow-[inset_0_0_0_3px_var(--primary),inset_0_0_0_4px_var(--primary-foreground)] active:brightness-90 disabled:opacity-40",
