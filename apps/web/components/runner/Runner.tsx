@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Flame, Heart, X } from "lucide-react";
+import { Flame, X } from "lucide-react";
 import { ReflectionCard } from "@/components/card/ReflectionCard";
 import { BarongPair } from "@/components/motif/BarongPair";
 import { Divider } from "@/components/motif/Divider";
@@ -27,17 +27,15 @@ import { VignettePlayer } from "./VignettePlayer";
  */
 export function Runner({
   lesson,
-  hearts,
   api,
   onCompleted,
 }: {
   lesson: LessonOut;
-  hearts: number;
   api?: ApiClient;
   onCompleted?: (result: CompleteOut) => void;
 }) {
   const client = useMemo(() => api ?? getApiClient(), [api]);
-  const [state, dispatch] = useReducer(reduce, { lesson, hearts }, (init) => initialState(init.lesson, { hearts: init.hearts }));
+  const [state, dispatch] = useReducer(reduce, lesson, initialState);
   const [reflection, setReflection] = useState<ReflectionOut | null>(null);
   const [completion, setCompletion] = useState<CompleteOut | null>(null);
   const [completionFailed, setCompletionFailed] = useState(false);
@@ -116,21 +114,6 @@ export function Runner({
       />
     );
   }
-  if (state.phase === "out_of_hearts") {
-    return (
-      <EndScreen
-        title="Out of hearts"
-        xp={state.xp}
-        streak={null}
-        correct={state.results.filter((r) => r.correct).length}
-        total={state.results.length}
-        note="Practice a few review items to refill your hearts."
-        practice
-        reflection={null}
-      />
-    );
-  }
-
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-3 border-b-2 border-danger px-4 md:h-16 md:px-8">
@@ -138,10 +121,6 @@ export function Runner({
           <X aria-hidden />
         </Link>
         <Progress value={progressFraction(state) * 100} aria-label="Lesson progress" className="h-4 flex-1" />
-        <span aria-label="Hearts" className="flex items-center gap-1 font-extrabold text-danger">
-          <Heart aria-hidden className="h-5 w-5 fill-current" />
-          {state.hearts}
-        </span>
         <ThemeToggle />
       </header>
 
@@ -253,7 +232,6 @@ function EndScreen({
   correct,
   total,
   note,
-  practice = false,
   reflection,
 }: {
   title: string;
@@ -262,10 +240,9 @@ function EndScreen({
   correct: number;
   total: number;
   note: string | null;
-  practice?: boolean;
   reflection: ReflectionOut | null;
 }) {
-  // Both end screens (complete and out of hearts) open at the top.
+  // The end screen opens at the top.
   useEffect(() => {
     scrollWindowToTop();
   }, []);
@@ -275,9 +252,9 @@ function EndScreen({
       {/* isolate keeps the sun's -z-10 inside this group, so the column's own
           background (the framed card from md) does not paint over it. */}
       <div className="relative isolate flex flex-col items-center gap-3 text-center">
-        {/* The barong and baro't saya pair (plan 013): above the title on phones, to its left from lg. Not on Out of hearts. */}
+        {/* The barong and baro't saya pair (plan 013): above the title on phones, to its left from lg.  */}
         <div className="flex flex-col items-center gap-3 lg:flex-row lg:gap-5">
-          {!practice && <BarongPair className="h-16 w-24 shrink-0 text-foreground/80" />}
+          <BarongPair className="h-16 w-24 shrink-0 text-foreground/80" />
           <h1 className="font-serif text-3xl font-bold lg:text-4xl">{title}</h1>
         </div>
         <p className="relative text-5xl font-extrabold text-gold lg:text-6xl">
@@ -286,14 +263,15 @@ function EndScreen({
               opacity) fades it toward the rays. Accent gold at 25% in light; in dark
               the warm dark gold at 60%, since gold at a low opacity turns olive
               on navy. Text over it stays at 4.5:1 (EndScreenSun.test.tsx). */}
-          {!practice && (
-            <Sun className="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-40 -translate-x-1/2 -translate-y-1/2 text-accent opacity-25 mask-circle mask-radial-from-30% mask-radial-to-75% dark:text-highlight dark:opacity-60" />
-          )}
+          <Sun className="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-40 -translate-x-1/2 -translate-y-1/2 text-accent opacity-25 mask-circle mask-radial-from-30% mask-radial-to-75% dark:text-highlight dark:opacity-60" />
           {xp} XP
         </p>
         <p className="text-muted-foreground">
           {correct} of {total} correct
         </p>
+        {correct < total && (
+          <p className="text-sm text-muted-foreground">Nothing lost. The ones you missed come back in review.</p>
+        )}
         {streak !== null && (
           <p className="rule-double-top flex items-center gap-1 pt-2 font-bold text-gold">
             <Flame aria-hidden className="h-5 w-5" />
@@ -311,10 +289,10 @@ function EndScreen({
       )}
 
       <Link
-        href={practice ? "/practice" : "/"}
+        href="/"
         className="flex h-13 w-full items-center justify-center rounded-2xl bg-primary text-base font-extrabold uppercase tracking-wide text-primary-foreground shadow-[0_4px_0_0_var(--primary-lip)] active:translate-y-1 active:shadow-none md:mx-auto md:w-80"
       >
-        {practice ? "Practice to refill" : "Back to the path"}
+        Back to the path
       </Link>
     </div>
   );

@@ -112,11 +112,11 @@ describe("progress and reflection methods", () => {
 });
 
 describe("createMockClient progress state", () => {
-  it("grades attempts, spends hearts, completes with XP, marks the tree done, and serves review items", async () => {
+  it("grades attempts, completes with XP, marks the tree done, and serves review items", async () => {
     const client = createMockClient(0);
     const first = MOCK_LESSON.exercises[0];
     const wrong = await client.postAttempt({ exercise_id: first.id, correct: true, response: { tokens: ["gabi"] }, duration_ms: 1 });
-    expect(wrong).toEqual({ correct: false, hearts: 4 });
+    expect(wrong).toEqual({ correct: false, hearts: 5 });
     await expect(client.postAttempt({ exercise_id: "nope", correct: true, response: {}, duration_ms: 1 })).rejects.toMatchObject({ status: 404 });
 
     for (const e of MOCK_LESSON.exercises) {
@@ -138,7 +138,9 @@ describe("createMockClient progress state", () => {
     expect(due.items).toHaveLength(6);
     const answer = await client.postReviewAnswer({ exercise_id: first.id, response: { tokens: ["gabi"] }, duration_ms: 1 });
     expect(answer.correct).toBe(false);
-    expect(answer.hearts).toBe(5);
+    // Answered, so no longer due: the list shrinks and a second answer is refused, like the API.
+    expect((await client.getReviewDue()).items).toHaveLength(5);
+    await expect(client.postReviewAnswer({ exercise_id: first.id, response: { tokens: ["gabi"] }, duration_ms: 1 })).rejects.toMatchObject({ status: 409 });
     await expect(client.postReviewAnswer({ exercise_id: "nope", response: {}, duration_ms: 1 })).rejects.toMatchObject({ status: 404 });
     await expect(client.getReflection("other")).rejects.toMatchObject({ status: 404 });
     expect((await client.getReflection(LESSON_ID)).status).toBe("published");

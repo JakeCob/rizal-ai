@@ -1,1 +1,1 @@
-"""Attempts, completion, XP, streak, hearts."""
+"""Attempts, completion, XP, streak."""

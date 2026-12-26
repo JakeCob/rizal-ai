@@ -147,8 +147,6 @@ async def test_attempt_on_unpublished_exercise_is_404(client, db, tmp_path):
     await _seed_with_hidden_lesson(db, tmp_path)
     exercise = await _first_exercise(db, HIDDEN)
     _, token = mint_token()
-    headers = {"Authorization": f"Bearer {token}"}
-    hearts_before = (await client.get("/me", headers=headers)).json()["hearts"]
     response = await client.post(
         "/attempts",
         json={
@@ -161,7 +159,6 @@ async def test_attempt_on_unpublished_exercise_is_404(client, db, tmp_path):
     )
     assert response.status_code == 404
     assert await _count(db, ExerciseAttempt, ExerciseAttempt.exercise_id == exercise.id) == 0
-    assert (await client.get("/me", headers=headers)).json()["hearts"] == hearts_before
 
 
 async def test_review_answer_on_unpublished_exercise_is_404(client, db, tmp_path):

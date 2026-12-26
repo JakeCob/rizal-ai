@@ -88,9 +88,19 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   await expect(page.getByLabel("Total XP")).toHaveText(/60/);
   await expect(page.getByLabel("Streak")).toHaveText(/1/);
   await expect(page.getByRole("button", { name: /Placeholder: the dinner.*done/ })).toBeVisible();
+
+  // Review opens from home, takes an answer, and has one fewer waiting afterwards.
+  await expect(page.getByText("6 exercises are ready to review.")).toBeVisible();
+  await page.getByRole("link", { name: "Practice now" }).click();
+  await expect(page.getByText("Review 1 of 6")).toBeVisible();
+  await tapTokens(page, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
+  await check();
+  await expect(page.getByRole("status")).toHaveAttribute("data-result", "correct");
+  await page.getByRole("link", { name: "Close practice" }).click();
+  await expect(page.getByText("5 exercises are ready to review.")).toBeVisible();
 });
 
-test("a wrong answer spends a heart and shows the correct answer", async ({ page }) => {
+test("a wrong answer shows the correct answer and costs nothing", async ({ page }) => {
   await page.goto("/lesson/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -99,5 +109,5 @@ test("a wrong answer spends a heart and shows the correct answer", async ({ page
   const sheet = page.getByRole("status");
   await expect(sheet).toHaveAttribute("data-result", "wrong");
   await expect(sheet).toContainText("Marami ang bisita ngayong gabi");
-  await expect(page.getByLabel("Hearts")).toHaveText(/4/);
+  await expect(page.getByLabel("Hearts")).toHaveCount(0);
 });

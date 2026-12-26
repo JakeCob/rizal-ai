@@ -1,4 +1,4 @@
-"""Behaviors for attempts, completion, hearts, streak, and the review seed
+"""Behaviors for attempts, completion, streak, and the review seed
 (SPEC.md 6.3, 6.5, 6.6). Every query is scoped to the current user."""
 
 import uuid
@@ -79,29 +79,32 @@ async def test_attempt_requires_auth_and_known_exercise(client, db):
     assert response.status_code == 404
 
 
-async def test_attempt_is_graded_server_side_and_spends_a_heart(client, db):
+async def test_attempt_is_graded_server_side(client, db):
     rows = await _seeded(db)
     uid, token = mint_token()
     ok = await _post_attempt(client, token, rows[0], correct=True)
     assert ok.status_code == 202, ok.text
     assert ok.json() == {"correct": True, "hearts": 5}
 
-    # The client claims correct, the response is wrong: server says wrong and spends a heart.
+    # The client claims correct, the response is wrong: server says wrong. Nothing is taken away (D42).
     lie = await _post_attempt(client, token, rows[0], correct=False, claim=True)
     assert lie.status_code == 202
-    assert lie.json() == {"correct": False, "hearts": 4}
+    assert lie.json() == {"correct": False, "hearts": 5}
 
     stored = (await db.scalars(select(ExerciseAttempt).where(ExerciseAttempt.user_id == uid))).all()
     assert [a.correct for a in stored] == [True, False]
     assert all(a.lesson_id == LESSON for a in stored)
 
 
-async def test_hearts_never_go_below_zero(client, db):
+async def test_wrong_answers_never_cost_hearts(client, db):
+    """D42: hearts are gone. The field stays at 5 for cached web clients that
+    still read it, and the stored column is left alone."""
     rows = await _seeded(db)
-    _, token = mint_token()
+    uid, token = mint_token()
     for _ in range(7):
         response = await _post_attempt(client, token, rows[0], correct=False)
-    assert response.json()["hearts"] == 0
+    assert response.json()["hearts"] == 5
+    assert (await db.get(User, uid)).hearts == 5
 
 
 async def test_complete_without_attempts_is_409(client, db):
@@ -122,7 +125,7 @@ async def test_complete_awards_xp_persists_progress_and_seeds_review(client, db)
     assert body["xp_earned"] == 50
     assert body["total_xp"] == 50
     assert body["streak_count"] == 1
-    assert body["hearts"] == 4
+    assert body["hearts"] == 5
     assert sorted(r["correct"] for r in body["results"]) == [False] + [True] * 5
 
     progress = await db.get(UserProgress, (uid, LESSON))
@@ -157,7 +160,7 @@ async def test_complete_uses_latest_attempt_per_exercise_and_re_grades(client, d
 
 async def test_listed_alternate_order_is_correct_and_completion_agrees(client, db):
     """D34: an order listed in accepted_orders grades correct on POST /attempts
-    (no heart spent) and again when completion re-grades the latest attempt.
+    and again when completion re-grades the latest attempt.
     Letter case is ignored on the way."""
     rows = await _seeded(db)
     ex5 = next(row for row in rows if row.payload["key"] == "ex5")
@@ -218,18 +221,16 @@ async def test_timezone_header_is_stored_and_used(client, db):
     assert bad.json()["timezone"] == "Asia/Manila"  # invalid header ignored
 
 
-async def test_me_regenerates_hearts_on_read(client, db):
+async def test_a_learner_who_had_lost_hearts_reads_five(client, db):
     uid, token = mint_token()
-    await client.get("/me", headers={"Authorization": f"Bearer {token}"})
+    headers = {"Authorization": f"Bearer {token}"}
+    await client.get("/me", headers=headers)
     user = await db.get(User, uid)
-    user.hearts = 3
-    user.hearts_updated_at = datetime.now(UTC) - timedelta(hours=5)
+    user.hearts = 0
     await db.commit()
-    response = await client.get("/me", headers={"Authorization": f"Bearer {token}"})
-    assert response.json()["hearts"] == 4
-    user = await db.get(User, uid)
-    await db.refresh(user)
-    assert user.hearts == 4
+    assert (await client.get("/me", headers=headers)).json()["hearts"] == 5
+    rows = await _seeded(db)
+    assert (await _post_attempt(client, token, rows[0], correct=False)).json()["hearts"] == 5
 
 
 async def test_tree_marks_completed_lesson_done(client, db):

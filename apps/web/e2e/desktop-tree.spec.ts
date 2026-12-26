@@ -176,7 +176,7 @@ test("tablet: units nav and path, the aside hidden, the header stats kept", asyn
   await expect(page.getByRole("complementary", { name: "Your progress" })).toBeHidden();
   await expect(page.getByLabel("Streak")).toBeVisible();
   await expect(page.getByLabel("Total XP")).toBeVisible();
-  await expect(page.getByLabel("Hearts")).toBeVisible();
+  await expect(page.getByLabel("Hearts")).toHaveCount(0);
   // From md the stripe under the header clears the unit banner and the nav.
   const headerBottom = await page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..").evaluate((h) => h.getBoundingClientRect().bottom);
   const bannerTop = await page.locator("section > header").first().evaluate((b) => b.getBoundingClientRect().top);

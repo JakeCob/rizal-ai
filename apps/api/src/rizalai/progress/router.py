@@ -2,7 +2,7 @@
 
 Attempts are fire-and-forget from the client and graded here from the
 stored answer key. Completion re-grades the latest attempt per exercise made
-since the previous completion, awards XP, updates streak and hearts, upserts
+since the previous completion, awards XP, updates the streak, upserts
 progress, and schedules every exercise in the review queue, all in one
 transaction. A listen_tap with no audio is left out of all of it, because
 the runner never showed it (plan 014 C).
@@ -22,7 +22,7 @@ from rizalai.auth.deps import CurrentUser
 from rizalai.db.models import Exercise, ExerciseAttempt, UserProgress
 from rizalai.db.session import get_session
 from rizalai.lessons.service import get_published_exercise, get_published_lesson, is_playable
-from rizalai.progress.rules import apply_regen, grade_response, local_today, next_streak, spend_heart
+from rizalai.progress.rules import MAX_HEARTS, grade_response, local_today, next_streak
 from rizalai.srs.scheduler import record_review
 
 router = APIRouter(tags=["progress"])
@@ -61,10 +61,6 @@ async def post_attempt(body: AttemptIn, user: CurrentUser, session: Session) -> 
     exercise = await get_published_exercise(session, body.exercise_id)
     now = datetime.now(UTC)
     correct = grade_response(exercise.type, exercise.answer, body.response)
-    if correct:
-        apply_regen(user, now)
-    else:
-        spend_heart(user, now)
     session.add(
         ExerciseAttempt(
             user_id=user.id,
@@ -77,7 +73,7 @@ async def post_attempt(body: AttemptIn, user: CurrentUser, session: Session) -> 
         )
     )
     await session.commit()
-    return AttemptOut(correct=correct, hearts=user.hearts)
+    return AttemptOut(correct=correct, hearts=MAX_HEARTS)
 
 
 async def _latest_attempts_since(
@@ -121,7 +117,6 @@ async def complete_lesson(lesson_id: uuid.UUID, user: CurrentUser, session: Sess
     correct_count = sum(1 for r in results if r.correct)
     score = round(100.0 * correct_count / len(exercises), 2) if exercises else 0.0
 
-    apply_regen(user, now)
     today = local_today(user.timezone, now)
     user.streak_count = next_streak(user.streak_count, user.last_activity_date, today)
     user.last_activity_date = today
@@ -155,7 +150,7 @@ async def complete_lesson(lesson_id: uuid.UUID, user: CurrentUser, session: Sess
         xp_earned=xp_earned,
         total_xp=user.total_xp,
         streak_count=user.streak_count,
-        hearts=user.hearts,
+        hearts=MAX_HEARTS,
         results=results,
     )
 

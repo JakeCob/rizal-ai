@@ -18,7 +18,7 @@ rizal-ai/
         db/                 SQLAlchemy models, async session, Alembic
         auth/               session issuing and JWT verification
         lessons/            lesson read model, seed loader
-        progress/           attempts, completion transaction, hearts, streak
+        progress/           attempts, completion transaction, streak
         srs/                FSRS scheduling over review_queue
         corpus/             source_passages retrieval (metadata, dense, sparse)
         generation/         reflection pipeline, validator, judge, cache
@@ -89,8 +89,8 @@ users
   total_xp           int             default 0
   streak_count       int             default 0
   last_activity_date date            local date in users.timezone
-  hearts             int             default 5
-  hearts_updated_at  timestamptz     lazy regen: +1 per 4h computed on read
+  hearts             int             unused since D42, always read as 5; drop with the API fields
+  hearts_updated_at  timestamptz     unused since D42
   current_unit_id    uuid null
   created_at
 ```
@@ -197,11 +197,11 @@ Lesson start: GET /lessons/{id} returns the whole lesson, exercises with answers
 
 Per answer: POST /attempts, fire and forget, optimistic UI. Grading is local against the shipped answer key.
 
-Completion: POST /lessons/{id}/complete runs one transaction: re-grade attempts, award XP, update streak in the learner's timezone, spend hearts, upsert user_progress, seed review_queue via FSRS. Server is the source of truth for every number the learner sees persist.
+Completion: POST /lessons/{id}/complete runs one transaction: re-grade attempts, award XP, update streak in the learner's timezone, upsert user_progress, seed review_queue via FSRS. Server is the source of truth for every number the learner sees persist.
 
 Reflection: cache lookup by key. On miss, retrieve pinned passages plus 3 style-context passages, one structured Claude Opus 5 call returning {tl, en, quoted_spans}. Validator checks each quoted span is a verbatim substring of its cited passage; on failure regenerate once, then fall back to a passage-only card. Judge call scores register and naturalness. Row is published if citations are valid and score meets threshold, else fallback. A CLI command lists rows and rejects one, which busts the cache.
 
-Hearts at zero: runner exits to a practice screen that plays due review_queue items and refills hearts to 5.
+Mistakes cost nothing (D42). Home shows how many exercises are due and opens the practice screen; the API refuses an answer for one that is not due.
 
 ## 5. Decisions (ADR list)
 
@@ -219,7 +219,7 @@ Hearts at zero: runner exits to a practice screen that plays due review_queue it
 12. Exercise types at MVP: sentence_assembly, translate_line, listen_tap, comprehension_mc. word_picture deferred until there is an illustration pipeline.
 13. Thin client: browser calls FastAPI with the session token, whole lesson fetched at start, TanStack Query.
 14. Server-authoritative progress: per-attempt events, transactional completion, local grading re-checked on the server.
-15. Hearts: 5, minus 1 per wrong answer, lazy regen 1 per 4 hours, zero ends the lesson into a practice-to-refill flow.
+15. No hearts: wrong answers cost nothing and return in review (D42, replacing D16).
 16. Streak: learner timezone on profile, extends on first completion of the local day.
 17. SRS is FSRS via py-fsrs with default parameters.
 18. Passage alignment: one row per language paragraph, optional passage_group_id, manual alignment for pinned passages only.

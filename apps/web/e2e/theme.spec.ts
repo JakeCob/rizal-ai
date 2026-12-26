@@ -61,8 +61,8 @@ test("with the system dark and nothing stored, dark applies and the button offer
   expect(await bodyColor(page)).not.toBe(lightBody);
 });
 
-/** Play the mock lesson; with right = false the first five answers are wrong (out of hearts). */
-async function play(page: import("@playwright/test").Page, right: boolean) {
+/** Play the mock lesson to the end. */
+async function play(page: import("@playwright/test").Page) {
   const bank = page.getByRole("group", { name: "Word bank" });
   const tap = async (ts: string[]) => {
     for (const t of ts) await bank.getByRole("button", { name: t, exact: true }).click();
@@ -71,24 +71,23 @@ async function play(page: import("@playwright/test").Page, right: boolean) {
   const k = () => page.getByRole("button", { name: "Check" }).click();
   await c();
   await c();
-  await tap(right ? ["Marami", "ang", "bisita", "ngayong", "gabi"] : ["gabi"]);
+  await tap(["Marami", "ang", "bisita", "ngayong", "gabi"]);
   await k();
   await c();
   await c();
   await c();
-  await tap(right ? ["A", "young", "man", "arrived"] : ["arrived"]);
+  await tap(["A", "young", "man", "arrived"]);
   await k();
   await c();
-  await tap(right ? ["Siya", "si", "Crisostomo", "Ibarra"] : ["Ibarra"]);
+  await tap(["Siya", "si", "Crisostomo", "Ibarra"]);
   await k();
   await c();
-  await page.getByRole("radio", { name: right ? "At Capitan Tiago's house" : "At the church" }).click();
+  await page.getByRole("radio", { name: "At Capitan Tiago's house" }).click();
   await k();
   await c();
-  await tap(right ? ["Dumating", "ang", "isang", "binata"] : ["binata"]);
+  await tap(["Dumating", "ang", "isang", "binata"]);
   await k();
   await c();
-  if (!right) return;
   await page.getByRole("radio", { name: "Kapitan Tiago", exact: true }).click();
   await k();
   await c();
@@ -126,20 +125,16 @@ test("a stored light choice holds on a dark system, dark: utilities included", a
 
 test("the runner and practice headers carry the button too", async ({ page }) => {
   test.setTimeout(90_000);
-  // The runner: the button after the hearts.
   await page.goto("/");
   await page.getByRole("button", { name: /Placeholder: the dinner.*active/ }).click();
   await page.getByRole("link", { name: "Start" }).click();
   await expectHeaderButton(page);
   // Practice has a header only with due items, which the mock serves after a
-  // completion: finish the lesson, replay it into out of hearts, then refill.
-  await play(page, true);
+  // completion: finish the lesson, then open review from home.
+  await play(page);
   await page.getByText(/day streak/).waitFor();
   await page.getByRole("link", { name: "Back to the path" }).click();
-  await page.getByRole("button", { name: /Placeholder: the dinner.*done/ }).click();
-  await page.getByRole("link", { name: "Review" }).click();
-  await play(page, false);
-  await page.getByRole("link", { name: "Practice to refill" }).click();
+  await page.getByRole("link", { name: "Practice now" }).click();
   await expect(page.getByText(/Review 1 of \d+/)).toBeVisible();
   await expectHeaderButton(page);
 });

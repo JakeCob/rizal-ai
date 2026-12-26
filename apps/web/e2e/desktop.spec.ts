@@ -228,41 +228,18 @@ test("a lesson, its end screens and practice fit the 720px reading column", asyn
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: `${OUT}/desktop-complete-011.png`, animations: "disabled" });
 
-  // Replay it wrong five times to reach the out-of-hearts screen.
+  // Review opens from home once something is due.
   await page.getByRole("link", { name: "Back to the path" }).click();
-  await page.getByRole("button", { name: /Placeholder: the dinner.*done/ }).click();
-  await page.getByRole("link", { name: "Review" }).click();
-  await expect(firstLine).toBeVisible();
-  await cont(page);
-  await cont(page);
-  await tapTokens(page, ["gabi"]);
-  await check(page);
-  await cont(page);
-  await cont(page);
-  await cont(page);
-  await tapTokens(page, ["arrived"]);
-  await check(page);
-  await cont(page);
-  await tapTokens(page, ["Ibarra"]);
-  await check(page);
-  await cont(page);
-  await page.getByRole("radio", { name: "At the church" }).click();
-  await check(page);
-  await cont(page);
-  await tapTokens(page, ["binata"]);
-  await check(page);
-  await cont(page);
-  await expect(page.getByRole("heading", { name: "Out of hearts" })).toBeVisible();
-  const refill = page.getByRole("link", { name: "Practice to refill" });
-  await expectInsideColumn(page, refill);
+  const practice = page.getByRole("link", { name: "Practice now" });
+  await expect(practice).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   // Practice with due items mirrors the runner, its footer clipped to the frame.
-  await refill.click();
+  await practice.click();
   await expect(page.getByText(/Review 1 of \d+/)).toBeVisible();
   await expectFooterInFrame(page);
   await expectNoHorizontalOverflow(page);
-  const practice = await columnBox(page);
-  expect(practice.width).toBeLessThanOrEqual(720);
+  const practiceColumn = await columnBox(page);
+  expect(practiceColumn.width).toBeLessThanOrEqual(720);
   await page.screenshot({ path: `${OUT}/desktop-practice-011.png`, animations: "disabled" });
 });
