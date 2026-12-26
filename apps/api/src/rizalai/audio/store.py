@@ -4,6 +4,8 @@ app fetches audio from the API at /audio/{key}, so URLs never depend on the
 store and the bucket needs no public access (DECISIONS.md D33)."""
 
 import mimetypes
+import os
+import uuid
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -27,16 +29,34 @@ def _content_type(key: str) -> str:
 
 
 class LocalAudioStore:
+    """A folder of clips. Making the store and asking it touch nothing: the
+    folder is made when the first clip is put, so a dry run or a refused
+    bootstrap leaves no empty folder behind."""
+
     def __init__(self, directory: Path, base_url: str = "/audio") -> None:
         self._dir = directory
         self._base = base_url.rstrip("/")
-        self._dir.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def directory(self) -> Path:
+        return self._dir
 
     def exists(self, key: str) -> bool:
         return (self._dir / key).is_file()
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
-        (self._dir / key).write_bytes(data)
+        """A clip is under its key whole or not at all. It is written beside
+        its final name and renamed over it, so a render that is interrupted
+        cannot leave half a clip that later counts as rendered."""
+        self._dir.mkdir(parents=True, exist_ok=True)
+        final = self._dir / key
+        partial = final.with_name(f".{final.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            partial.write_bytes(data)
+            os.replace(partial, final)
+        except BaseException:
+            partial.unlink(missing_ok=True)
+            raise
 
     def get(self, key: str) -> tuple[bytes, str] | None:
         path = self._dir / key

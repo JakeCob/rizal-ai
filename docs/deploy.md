@@ -21,21 +21,16 @@ CORS_ORIGINS=https://rizal-ai.vercel.app
 CORS_ORIGIN_REGEX=
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=<key, when the owner provides it; until then LLM_PROVIDER=fake>
-AUDIO_STORE=s3
-S3_ENDPOINT_URL=${{audio.ENDPOINT}}
-S3_BUCKET=${{audio.BUCKET}}
-S3_ACCESS_KEY_ID=${{audio.ACCESS_KEY_ID}}
-S3_SECRET_ACCESS_KEY=${{audio.SECRET_ACCESS_KEY}}
-S3_REGION=${{audio.REGION}}
+AUDIO_STORE=local
 AUDIO_BASE_URL=https://rizal-ai.up.railway.app/audio
 PORT=8000
 RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile
 LOG_LEVEL=INFO
 ```
 
-PORT is set explicitly to 8000 because the generated domain targets port 8000 (the Dockerfile's EXPOSE) while Railway otherwise assigns 8080. The bucket reference names ENDPOINT, BUCKET, ACCESS_KEY_ID, SECRET_ACCESS_KEY and REGION rendered correctly (the production check passed). CORS_ORIGINS was set to https://rizal-ai.vercel.app before the Vercel project existed; correct it once Vercel assigns the real production domain.
+PORT is set explicitly to 8000 because the generated domain targets port 8000 (the Dockerfile's EXPOSE) while Railway otherwise assigns 8080. Audio (plan 015): with AUDIO_STORE=local and AUDIO_LOCAL_DIR left unset, the API serves the approved clips from the `audio` folder of the content directory, which is committed and ships in the image. AUDIO_BASE_URL is written into every lesson's audio URLs, so it is the API's public address followed by /audio. The S3 variables (S3_ENDPOINT_URL, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION) are unused until audio moves to a bucket: nothing reads them under AUDIO_STORE=local, and the values on the service were refused by the bucket on 2026-12-25 (docs/tech-debt.md). CORS_ORIGINS was set to https://rizal-ai.vercel.app before the Vercel project existed; correct it once Vercel assigns the real production domain.
 
-Notes. The settings rewrite a plain `postgresql://` URL to the asyncpg scheme, but composing it from the PG parts on the private domain keeps traffic inside the project. If you paste a public connection string instead, drop any `?sslmode=...` query: the settings rewrite the scheme but keep the query, and asyncpg rejects libpq's sslmode parameter. `pgvector` is the Postgres service's name as the dashboard shows it. Set ENV=production. If ENV is left unset, Railway's injected RAILWAY_ENVIRONMENT makes the API run as production anyway, and if ENV is set to anything else on Railway the API refuses to start. In production the API refuses to start, and names each variable, when SESSION_JWT_SECRET is empty; when CORS_ORIGINS lists only localhost origins or is unset; when DATABASE_URL is unset or points at localhost; when LLM_PROVIDER is not written out (LLM_PROVIDER=fake is accepted, for the first deploy before the OpenRouter key exists); when the chosen provider's key (OPENROUTER_API_KEY or ANTHROPIC_API_KEY) is empty; and, under AUDIO_STORE=s3, when any of S3_ENDPOINT_URL, S3_BUCKET, S3_ACCESS_KEY_ID or S3_SECRET_ACCESS_KEY is empty or AUDIO_BASE_URL is empty or points at localhost. EMBEDDINGS_* are not checked, because only the CLI uses them. The pre-deploy `alembic upgrade head` imports only the settings, not the app, so migrations run even when this check would stop the server; a deploy with a bad config migrates and then fails its healthcheck, naming the missing variable in the deploy logs. CORS_ORIGIN_REGEX stays empty because previews run in mock mode (D37); set it only when a preview must reach the real API, anchored on the scope suffix Vercel appends (for example `https://rizal-ai-(git-[a-z0-9-]+|[a-z0-9]{9})-<scope>\.vercel\.app`), knowing that a `.vercel.app` hostname can still be claimed by another account, so the regex narrows but does not prove ownership. Leave unset: TEST_DATABASE_URL, AUTH_JWKS_URL, EMBEDDINGS_*, TTS_ENGINE, ANTHROPIC_API_KEY. LOG_LEVEL defaults to INFO (plan 008); set WARNING to quiet the Railway logs.
+Notes. The settings rewrite a plain `postgresql://` URL to the asyncpg scheme, but composing it from the PG parts on the private domain keeps traffic inside the project. If you paste a public connection string instead, drop any `?sslmode=...` query: the settings rewrite the scheme but keep the query, and asyncpg rejects libpq's sslmode parameter. `pgvector` is the Postgres service's name as the dashboard shows it. Set ENV=production. If ENV is left unset, Railway's injected RAILWAY_ENVIRONMENT makes the API run as production anyway, and if ENV is set to anything else on Railway the API refuses to start. In production the API refuses to start, and names each variable, when SESSION_JWT_SECRET is empty; when CORS_ORIGINS lists only localhost origins or is unset; when DATABASE_URL is unset or points at localhost; when LLM_PROVIDER is not written out (LLM_PROVIDER=fake is accepted, for the first deploy before the OpenRouter key exists); when the chosen provider's key (OPENROUTER_API_KEY or ANTHROPIC_API_KEY) is empty; when AUDIO_BASE_URL is empty, points at localhost, is not https or has a path that does not end in /audio, with either audio store; and, under AUDIO_STORE=s3, when any of S3_ENDPOINT_URL, S3_BUCKET, S3_ACCESS_KEY_ID or S3_SECRET_ACCESS_KEY is empty. EMBEDDINGS_* are not checked, because only the CLI uses them. The pre-deploy `alembic upgrade head` imports only the settings, not the app, so migrations run even when this check would stop the server; a deploy with a bad config migrates and then fails its healthcheck, naming the missing variable in the deploy logs. CORS_ORIGIN_REGEX stays empty because previews run in mock mode (D37); set it only when a preview must reach the real API, anchored on the scope suffix Vercel appends (for example `https://rizal-ai-(git-[a-z0-9-]+|[a-z0-9]{9})-<scope>\.vercel\.app`), knowing that a `.vercel.app` hostname can still be claimed by another account, so the regex narrows but does not prove ownership. Leave unset: TEST_DATABASE_URL, AUTH_JWKS_URL, EMBEDDINGS_*, AUDIO_LOCAL_DIR, ANTHROPIC_API_KEY. TTS_ENGINE and XTTS_SPEAKER_WAV no longer exist (the engine is named in content/audio.yaml); a service that still has them set starts as before and ignores them. LOG_LEVEL defaults to INFO (plan 008); set WARNING to quiet the Railway logs.
 
 ## 3. First deploy and bootstrap (agent)
 
@@ -46,7 +41,7 @@ Notes. The settings rewrite a plain `postgresql://` URL to the asyncpg scheme, b
 railway ssh -p 4d761190-0333-476c-86e7-73bee551fa9c -e 395aec36-7dfc-4777-a8a2-c4482dfdf1c3 -s api -- rizalai bootstrap
 ```
 
-A pre-deploy command chained with `&&` did not run the bootstrap (only the first command ran), so the pre-deploy stays `alembic upgrade head` and the bootstrap is this explicit step; re-run it after every content change (it is idempotent and refuses learner-data loss without `--allow-learner-data-loss`). The local alternative over the TCP proxy still works with the public URL rewritten to the asyncpg scheme:
+A pre-deploy command chained with `&&` did not run the bootstrap (only the first command ran), so the pre-deploy stays `alembic upgrade head` and the bootstrap is this explicit step; re-run it after every content change (it is idempotent and refuses learner-data loss without `--allow-learner-data-loss`). Once audio is live the command after a content change is `rizalai bootstrap --audio` (step 4), and that one runs only inside the container, never from a laptop over the proxy: it checks and serves the clips of the machine it runs on, and a laptop's checkout is not the image. For a plain bootstrap, the local alternative over the TCP proxy still works with the public URL rewritten to the asyncpg scheme:
 
 ```
 ENV=production DATABASE_URL=postgresql+asyncpg://<user>:<password>@shuttle.proxy.rlwy.net:34659/rizalai uv run rizalai bootstrap
@@ -60,7 +55,32 @@ uv run rizalai smoke --base-url https://rizal-ai.up.railway.app --origin https:/
 ```
 
 It checks /health, a CORS preflight from the web origin, POST /session/anonymous, GET /me, GET /tree (8 lessons), and the first published lesson with its passages, and exits non-zero on any failure. On 2026-09-25 it passed 6 of 6 after the bootstrap (12,114 passages, 3 units, 8 lessons, 70 exercises, 0 unresolved refs).
-4. Audio: only after the TTS bake-off (tech debt 14). Run `rizalai render-audio --engine <winner>` locally with the S3 variables and AUDIO_BASE_URL set; it renders into the bucket and seeds on its own. After that, never run a plain `seed` or `bootstrap` seed step against production without an engine: the bootstrap keeps existing audio URLs, but render-audio is the command that changes content once audio exists.
+
+Once audio is live, the standing production check is the same command with `--audio`. It adds two checks: every vignette line and every listen_tap of every published lesson has a clip under the API's own /audio/, with the first clip fetched whole; and every clip answers a `Range: bytes=0-1` request with 206, a Content-Range, two bytes and an audio content type. A clip that answers a range with a plain 200 fails the second check, because Safari on iPhone plays nothing from such a server.
+4. Audio (plan 015). The clips are content: each one is rendered on a machine that has the model (apps/api/README.md), heard by the owner, and committed under content/audio, so it ships in the API image. Publishing writes the URLs into the lessons, through the guarded bootstrap. In this order:
+   1. Once: set `AUDIO_STORE=local` on the API service and leave `AUDIO_LOCAL_DIR` unset. Clips are then served from the image.
+   2. Merge and deploy the web player first. It is safe without audio: play buttons stay disabled and listening exercises stay skipped.
+   3. Merge and deploy the API branch. Check that the container runs the commit the clips were rendered from: the bootstrap prints it as `image commit`. That line is printed only for an image Railway built from GitHub (it reads RAILWAY_GIT_COMMIT_SHA); an image deployed from the CLI prints none, and then the commit cannot be checked this way.
+   4. Dry run, inside the container through `railway ssh` and never from a laptop over the database proxy (the bootstrap checks the clips of the machine it runs on). Read its audio line and its clips line. In production the clips line must read `clips: 0 would be copied to the audio store`: the store is the clips folder of the image, so there is nothing to copy. Any other number means the store is not that folder; stop and check AUDIO_STORE and AUDIO_LOCAL_DIR.
+
+      ```
+      railway ssh -p 4d761190-0333-476c-86e7-73bee551fa9c -e 395aec36-7dfc-4777-a8a2-c4482dfdf1c3 -s api -- rizalai bootstrap --audio --dry-run
+      ```
+
+      Then run the same command without `--dry-run`. Do it when no tester is in a lesson: an open lesson would score its two newly playable listening exercises as missed, once. The bootstrap refuses, and writes nothing to the database or to the audio store, when a clip is not in content/audio; when the audio store is a bucket or another folder and holds other bytes under a clip's key; when the database is not local and the audio store is a local folder other than the clips folder (a leftover AUDIO_LOCAL_DIR: clips copied there would be gone at the next deploy); when the database is not local and AUDIO_BASE_URL is local or does not end in /audio; and when a line that has audio would lose it, because its text changed or its id was renamed or removed. Clips are copied to the store only after every one of these checks, and the others of the bootstrap, has passed.
+   5. Smoke test with audio:
+
+      ```
+      uv run rizalai smoke --base-url https://rizal-ai.up.railway.app --origin https://rizal-ai.vercel.app --audio
+      ```
+
+   6. On an iPhone: tap a line; tap another while it plays; tap the same line twice quickly; tap a line and continue into the exercise; lock and unlock, then tap; tap in airplane mode, go back online, tap again; set the ringer switch to silent and tap.
+   7. After launch, `rizalai bootstrap --audio` is the standing command after any content change, and `rizalai smoke --audio` the standing check. A changed line needs its clip rendered, heard and committed first. A plain `rizalai bootstrap` and a plain `rizalai seed` keep the URL of every line whose text and id are unchanged. Both refuse, name the lines and write nothing when a line that has audio would lose it (a changed text, or a renamed or removed line id or exercise key). `rizalai bootstrap --allow-audio-loss` lets those lines go silent; `rizalai seed` has no such flag. `rizalai bootstrap --clear-audio` sets every line back to silent (docs/rollback.md).
+
+   Never:
+   - `rizalai render-audio` inside the container. The image has no model, and a clip is rendered, heard and committed before it ships.
+   - `railway variables`, `railway run env` or `railway bucket credentials` in a shared or agent terminal: they print secrets.
+   - A lifecycle rule on the bucket.
 
 ## 4. Vercel project (done 2026-09-26 through the CLI with an owner token)
 

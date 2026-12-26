@@ -10,15 +10,31 @@ read-only, and writes only when the whole plan is sound:
    longer has, units no longer in content) and count the learner rows
    (user_progress, exercise_attempts, review_queue) that would cascade with
    them; refuse if there are any, unless learner data loss is allowed;
-then, unless it is a dry run: ingest each edition (skipping an edition whose
-row count already matches, still embedding when asked), seed without
-committing, refuse and roll back if a ref failed to resolve, commit, and
-check the database's units, lessons and exercises equal the content's own
-totals. Any problem makes the run fail, so a deploy script can stop on it.
+6. work out what seeding would do to the audio (plan 015): which lines get a
+   URL, which keep theirs and which lose it (a changed text, or an id the
+   lesson no longer has); refuse if a line would lose its audio, unless
+   that is asked for (clear_audio) or allowed;
+then, unless it is a dry run: copy the clips the audio store lacks, ingest
+each edition (skipping an edition whose row count already matches, still
+embedding when asked), seed without committing, refuse and roll back if a
+ref failed to resolve or the seed did not do to the audio what step 6
+planned, commit, and check the database's units, lessons and exercises
+equal the content's own totals. Any problem makes the run fail, so a deploy
+script can stop on it.
+
+Audio comes in as an AudioPlan (audio/publish.py), which the caller makes
+before the lock is taken: the URL of every line whose clip is committed and
+in the store, or listed to be copied there. A plan with a problem stops the
+run after step 2, before anything is read or written. The caller also hands
+in the way to copy the listed clips (publish_clips). It is called only when
+every check has passed, so a refused run leaves the store as it was, and
+before the seed, so no URL is written for a clip the store does not hold.
+With no plan the seed keeps the URL of every line whose text is unchanged,
+and with clear_audio it silences them all.
 """
 
 import hashlib
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,8 +43,9 @@ from typing import Any
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
+from rizalai.audio.publish import AudioPlan
 from rizalai.content.loader import UnitContent, content_hash, exercise_id, lesson_id, load_content, unit_id
-from rizalai.content.seed import SeedReport, seed_content
+from rizalai.content.seed import AudioTally, SeedReport, audio_changes, audio_loss_problem, seed_content
 from rizalai.corpus.embeddings import Embedder
 from rizalai.corpus.gutenberg import EDITIONS, parse_edition
 from rizalai.corpus.ingest import edition_row_count, ingest_text
@@ -116,6 +133,9 @@ class BootstrapReport:
     lessons_changed: int = 0
     expected: Counts = field(default_factory=Counts)
     counts: Counts = field(default_factory=Counts)
+    audio: AudioTally = field(default_factory=AudioTally)
+    clips: int | None = None
+    commit: str | None = None
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -123,7 +143,8 @@ class BootstrapReport:
         return not self.problems
 
     def summary(self) -> str:
-        lines = [f"database revision: {self.revision or 'none'}"]
+        lines = [f"image commit: {self.commit}"] if self.commit else []
+        lines.append(f"database revision: {self.revision or 'none'}")
         if self.dry_run:
             lines.append("dry run: nothing written")
         for e in self.editions:
@@ -159,9 +180,22 @@ class BootstrapReport:
                     f"counts: {c.units} units, {c.lessons} lessons, {c.exercises} exercises "
                     f"(content: {x.units}, {x.lessons}, {x.exercises})"
                 )
+        if self.audio.total or self.audio.dropped:
+            # The counts are read after the commit, so they say whether the seed was written.
+            lines += self.audio.lines(written=bool(self.counts.lessons))
+        if self.clips is not None:
+            copied = "would be copied" if self.dry_run else "copied"
+            lines.append(f"clips: {self.clips} {copied} to the audio store")
         lines += [f"problem: {p}" for p in self.problems]
         lines.append("bootstrap ok" if self.ok else "bootstrap FAILED")
         return "\n".join(lines)
+
+
+def _audio_counts(tally: AudioTally) -> str:
+    return (
+        f"{tally.with_url} of {tally.total} lines with a clip, "
+        f"{tally.newly_set} set, {tally.kept} kept, {len(tally.dropped)} dropped"
+    )
 
 
 async def _count(session: AsyncSession, model: Any, *where: Any) -> int:
@@ -228,12 +262,27 @@ async def bootstrap(
     lock_conn: AsyncConnection | None = None,
     dry_run: bool = False,
     allow_learner_data_loss: bool = False,
+    audio: AudioPlan | None = None,
+    publish_clips: Callable[[], int] | None = None,
+    clear_audio: bool = False,
+    allow_audio_loss: bool = False,
 ) -> BootstrapReport:
     lock = advisory_lock(lock_conn) if lock_conn is not None else nullcontext()
     async with lock:
         report = BootstrapReport(dry_run=dry_run)
         await _run(
-            report, session, content_dir, sources, script_head, digests, embedder, allow_learner_data_loss
+            report,
+            session,
+            content_dir,
+            sources,
+            script_head,
+            digests,
+            embedder,
+            allow_learner_data_loss,
+            audio=audio,
+            publish_clips=publish_clips,
+            clear_audio=clear_audio,
+            allow_audio_loss=allow_audio_loss,
         )
         return report
 
@@ -247,6 +296,11 @@ async def _run(
     digests: Mapping[str, str] | None,
     embedder: Embedder | None,
     allow_learner_data_loss: bool,
+    *,
+    audio: AudioPlan | None,
+    publish_clips: Callable[[], int] | None,
+    clear_audio: bool,
+    allow_audio_loss: bool,
 ) -> None:
     report.revision = await database_revision(session)
     if report.revision != head:
@@ -262,6 +316,11 @@ async def _run(
         lessons=sum(len(u.lessons) for u in units),
         exercises=sum(len(lesson.exercises) for u in units for lesson in u.lessons),
     )
+
+    # A clip that is missing, or that the store holds in another version: found before the lock.
+    if audio is not None and audio.problems:
+        report.problems.extend(audio.problems)
+        return
 
     # Every file and digest, before any write.
     texts: dict[str, str] = {}
@@ -301,6 +360,13 @@ async def _run(
         )
         return
 
+    # What seeding would do to the audio, and whether a line would go silent.
+    source = audio.url_for if audio is not None else None
+    report.audio = await audio_changes(session, units, source, clear_audio=clear_audio)
+    if report.audio.dropped and not (clear_audio or allow_audio_loss):
+        report.problems.append(audio_loss_problem(report.audio.dropped))
+        return
+
     before = dict((await session.execute(select(Lesson.id, Lesson.version))).tuples().all())
     report.lessons_changed = sum(
         1
@@ -315,7 +381,12 @@ async def _run(
             EditionOutcome(key, parsed=len(parsed[key]), skipped=present == len(parsed[key]))
         )
     if report.dry_run:
+        report.clips = len(audio.copy) if audio is not None else None
         return
+
+    # Every check has passed. The clips go into the store now, before the seed writes their URLs.
+    if publish_clips is not None:
+        report.clips = publish_clips()
 
     for outcome in report.editions:
         result = await ingest_text(
@@ -324,11 +395,20 @@ async def _run(
         outcome.inserted, outcome.updated, outcome.embedded = result.inserted, result.updated, result.embedded
         outcome.skipped = result.skipped
 
-    report.seed = await seed_content(session, content_dir, prune_units=True, commit=False)
+    report.seed = await seed_content(
+        session, content_dir, source, clear_audio=clear_audio, prune_units=True, commit=False
+    )
     if report.seed.unresolved_passages:
         await session.rollback()
         report.problems.append(
             f"{report.seed.unresolved_passages} passage refs unresolved; the seed was rolled back"
+        )
+        return
+    if report.seed.audio != report.audio:
+        await session.rollback()
+        report.problems.append(
+            f"the seed did not do to the audio what was planned (planned: {_audio_counts(report.audio)}; "
+            f"seeded: {_audio_counts(report.seed.audio)}); the seed was rolled back"
         )
         return
     await session.commit()

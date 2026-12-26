@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,17 +47,19 @@ class Settings(BaseSettings):
     embeddings_api_key: str = ""
     embeddings_model: str = "BAAI/bge-m3"
 
-    # Audio (D12, D33): local directory or an S3-compatible bucket (Railway buckets).
+    # Audio (D12, D33, plan 015): a local directory or an S3-compatible bucket
+    # (Railway buckets). The local directory defaults to the audio folder of
+    # the content directory, where the approved clips are committed, so the
+    # API serves them from its image with nothing else set. No setting names
+    # a TTS engine: content/audio.yaml does.
     audio_store: Literal["local", "s3"] = "local"
-    audio_local_dir: Path = Path("data/audio")
+    audio_local_dir: Path = Field(default_factory=lambda data: data["content_dir"] / "audio")
     audio_base_url: str = "http://localhost:8000/audio"
     s3_endpoint_url: str = ""
     s3_bucket: str = ""  # a Railway bucket's real name is its display name plus a hash
     s3_access_key_id: str = ""
     s3_secret_access_key: str = ""
     s3_region: str = "auto"
-    tts_engine: str = "fake"
-    xtts_speaker_wav: str = ""
 
     # LLM (D09, D32). openrouter is production; the model default depends on the provider.
     llm_provider: Literal["fake", "openrouter", "anthropic"] = "fake"
@@ -92,6 +94,12 @@ class Settings(BaseSettings):
         return self.test_database_url if self.env == "test" else self.database_url
 
     @property
+    def database_is_local(self) -> bool:
+        """True when the database in use is on this machine. Audio URLs are
+        written into the database, so a local one must never reach another."""
+        return is_local_host(_database_host(self.active_database_url))
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
@@ -99,8 +107,11 @@ class Settings(BaseSettings):
         """Refuse to start in production without the settings the API needs,
         naming each one. A local default counts as missing: an origin list
         that is only localhost, a database or audio URL on localhost, an
-        LLM_PROVIDER left to its default. A no-op outside production, except
-        that Railway with a non-production ENV is refused outright."""
+        LLM_PROVIDER left to its default. The audio URL is needed with either
+        store, because it is written into every lesson: it must be https and
+        end in /audio, where the API serves the clips. A no-op outside
+        production, except that Railway with a non-production ENV is refused
+        outright."""
         if self.railway_environment and self.env != "production":
             raise ProductionConfigError(
                 f"RAILWAY_ENVIRONMENT is set ({self.railway_environment}) but ENV={self.env}: "
@@ -111,9 +122,9 @@ class Settings(BaseSettings):
         missing = []
         if not self.session_jwt_secret.strip():
             missing.append("SESSION_JWT_SECRET")
-        if not [o for o in self.cors_origin_list if not _is_local(urlsplit(o).hostname)]:
+        if not [o for o in self.cors_origin_list if not is_local_host(urlsplit(o).hostname)]:
             missing.append("CORS_ORIGINS")
-        if _is_local(_database_host(self.database_url)):
+        if is_local_host(_database_host(self.database_url)):
             missing.append("DATABASE_URL")
         if self.audio_store == "s3":
             s3 = {
@@ -123,8 +134,11 @@ class Settings(BaseSettings):
                 "S3_SECRET_ACCESS_KEY": self.s3_secret_access_key,
             }
             missing += [name for name, value in s3.items() if not value.strip()]
-            if not self.audio_base_url.strip() or _is_local(urlsplit(self.audio_base_url).hostname):
-                missing.append("AUDIO_BASE_URL")
+        audio = self.audio_base_url.strip()
+        if not audio or is_local_host(urlsplit(audio).hostname):
+            missing.append("AUDIO_BASE_URL")
+        elif urlsplit(audio).scheme != "https" or not serves_audio(audio):
+            missing.append("AUDIO_BASE_URL (https, the API's public address followed by /audio)")
         if "llm_provider" not in self.model_fields_set:
             missing.append("LLM_PROVIDER (write it out; fake is allowed)")
         elif self.llm_provider == "openrouter" and not self.openrouter_api_key.strip():
@@ -140,8 +154,16 @@ class Settings(BaseSettings):
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})  # noqa: S104, a list of hosts to refuse
 
 
-def _is_local(host: str | None) -> bool:
+def is_local_host(host: str | None) -> bool:
+    """True for this machine, and for no host at all (a relative URL, a socket)."""
     return host is None or host.lower() in LOCAL_HOSTS
+
+
+def serves_audio(base_url: str) -> bool:
+    """True when the path of an audio base URL ends in /audio. The API
+    serves clips at /audio/{key} and nowhere else, so any other base is
+    written into every lesson and plays nothing."""
+    return urlsplit(base_url).path.rstrip("/").endswith("/audio")
 
 
 def _database_host(url: str) -> str | None:

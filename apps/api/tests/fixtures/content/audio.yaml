@@ -1,0 +1,10 @@
+# Casting for the test fixture content. The fake engine makes tones, so its
+# voices need no reference clips.
+engine: fake
+narrator: babae
+voices:
+  lalaki: {}
+  babae: {}
+speakers:
+  Tiya Isabel: babae
+  Kapitan Tiago: lalaki
