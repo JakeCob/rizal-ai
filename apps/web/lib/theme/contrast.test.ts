@@ -136,6 +136,14 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["foreground", "primary-tint", TEXT], // the "Up next" and "In Rizal's voice" cards
   ["muted-foreground", "primary-tint", TEXT],
   ["primary-text", "primary-tint", TEXT], // the current unit's title, the play icon
+  // The navy header bar (plan 016): the wordmark and the rule in gold, the controls in cream.
+  ["bar-foreground", "bar", TEXT],
+  ["bar-gold", "bar", TEXT],
+  ["bar-muted-foreground", "bar", TEXT],
+  ["bar-gold", "bar-muted", NON_TEXT], // the lesson progress fill on its track
+  ["bar-gold", "background", NON_TEXT, "dark"], // the rule under the bar on the dark page
+  ["ribbon", "highlight", NON_TEXT], // the bookmark ribbon over the current row
+  ["ribbon-stitch", "ribbon", NON_TEXT],
   ["foreground@dim", "background", NON_TEXT], // the vignette's earlier lines at opacity --dim (tech debt 31)
   ["muted-foreground@dim-gloss", "background", NON_TEXT], // an earlier line's English gloss, dimmed less than the Tagalog (plan 013 G)
 ];
@@ -228,14 +236,16 @@ describe.each(["light", "dark"] as const)("globals.css contrast, %s", (scheme) =
   });
 });
 
-describe("the flag colors (plan 013, D40)", () => {
+describe("the logo colors (plan 016, D46)", () => {
   const FLAG: [string, string][] = [
-    ["primary", "#0038a8"], // the flag blue
-    ["danger", "#ce1126"], // the flag red
-    ["accent", "#fcd116"], // the flag yellow
+    ["primary", "#12284a"], // the logo's navy
+    ["bar", "#12284a"], // the header bar is the same navy
+    ["accent", "#e0bf7a"], // the logo's gold
+    ["bar-gold", "#e0bf7a"],
+    ["danger", "#ce1126"], // the flag red stays for errors and wrong answers
   ];
 
-  it.each(FLAG)("the light --%s is the flag's %s within one 8-bit step", (token, hex) => {
+  it.each(FLAG)("the light --%s is %s within one 8-bit step", (token, hex) => {
     const c = toRgba(resolveValue(TOKENS.light.get(token) as string, TOKENS.light));
     const want = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     [c.r, c.g, c.b].forEach((v, i) => expect(Math.abs(Math.round(v * 255) - want[i]), `${token} channel ${i}`).toBeLessThanOrEqual(1));
@@ -246,19 +256,22 @@ describe("the flag colors (plan 013, D40)", () => {
     expect(Number(m?.[1])).toBeLessThanOrEqual(0.025);
   });
 
-  it("warms the dark --primary-tint to a lamplit umber a step above the card (plan 013 G)", () => {
+  it("makes the dark --primary-tint and the dark page the logo's navy, the tint a step above the card", () => {
     const parse = (v: string | undefined) => (v ?? "").match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/)?.slice(1).map(Number) ?? [];
     for (const set of [TOKENS.systemDark, TOKENS.storedDark]) {
       const [l, c, h] = parse(set.get("primary-tint"));
       const [cardL] = parse(set.get("card"));
-      expect(h).toBeGreaterThanOrEqual(45);
-      expect(h).toBeLessThanOrEqual(90);
-      expect(c).toBeLessThanOrEqual(0.05);
+      expect(h).toBeGreaterThanOrEqual(250);
+      expect(h).toBeLessThanOrEqual(268);
+      expect(c).toBeLessThanOrEqual(0.06);
       expect(l).toBeGreaterThan(cardL);
+      const [, , pageH] = parse(set.get("background"));
+      expect(pageH).toBeGreaterThanOrEqual(250);
+      expect(pageH).toBeLessThanOrEqual(268);
     }
   });
 
-  it("keeps the exact yellow in dark too", () => {
+  it("keeps the same gold in dark too", () => {
     expect(TOKENS.dark.get("accent")).toBe(TOKENS.light.get("accent"));
   });
 

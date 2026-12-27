@@ -61,26 +61,26 @@ test("desktop: units nav, path and next-lesson aside, left to right", async ({ p
   await page.goto("/");
 
   // Crossing into xl (1280) never narrows the contents column, and the header row
-  // carries the red brand stripe (2px, the --danger token) at every width (plan 013).
+  // carries the gold rule under the navy bar (2px, the --bar-gold token) at every width (plan 016).
   const headerRule = () =>
     page.getByRole("heading", { name: "RizalAI" }).evaluate((h) => {
       const probe = document.createElement("span");
-      probe.style.color = "var(--danger)";
+      probe.style.color = "var(--bar-gold)";
       document.body.appendChild(probe);
-      const danger = getComputedStyle(probe).color;
+      const gold = getComputedStyle(probe).color;
       probe.remove();
       const s = getComputedStyle(h.parentElement as Element);
-      return `${s.borderBottomWidth} ${s.borderBottomColor === danger ? "danger" : s.borderBottomColor}`;
+      return `${s.borderBottomWidth} ${s.borderBottomColor === gold ? "gold" : s.borderBottomColor}`;
     });
   await page.setViewportSize({ width: 1279, height: 800 });
   await expect(page.getByRole("main")).toBeVisible();
   const mainAt1279 = (await box(page, ["main"])).width;
-  expect(await headerRule()).toBe("2px danger");
+  expect(await headerRule()).toBe("2px gold");
   await page.setViewportSize({ width: 1280, height: 800 });
   const mainAt1280 = (await box(page, ["main"])).width;
   console.log(`main width: 1279 -> ${mainAt1279}px, 1280 -> ${mainAt1280}px`);
   expect(mainAt1280).toBeGreaterThanOrEqual(mainAt1279);
-  expect(await headerRule()).toBe("2px danger");
+  expect(await headerRule()).toBe("2px gold");
 
   const nav = page.getByRole("navigation", { name: "Parts" });
   const main = page.getByRole("main");

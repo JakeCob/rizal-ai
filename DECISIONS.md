@@ -429,3 +429,13 @@ Context: after the launch build went live the owner found the "Your progress" bo
 Decision: the interface shows no streak. The desktop "Your progress" box, the header flame and the end-of-lesson streak line are removed. The line "N of M chapters read" under the book title stays, and the desktop side column keeps only the "Up next" card. The API still records streak_count on completion (D17) and returns it; nothing reads it.
 
 Consequences: home no longer requests /me. The end screen carries a data-completion attribute so the browser tests can wait for the saved completion, which the streak line used to signal. Two layout baselines change (home and the end screen). If the streak never comes back, D17's columns and code can go (tech debt).
+
+## D46. The owner's logo sets the icons and the palette: navy and gold
+
+Status: accepted, 2026-12-27, amends D39 and D40
+
+Context: the owner made a logo for the app: Rizal in front of a gold eight-ray sun on deep navy, with "RIZAL AI" in gold capitals. D39 and D40 had drawn the palette from the flag (blue #0038A8, yellow #FCD116, red #CE1126) and the icons from a public domain photograph. Asked how far the app should follow the logo, the owner chose the middle of three options: icon plus colours.
+
+Decision: the logo is the icon set (install, apple, maskable, tab) and the 32px header mark, cut by scripts/render-logo.cjs from brand/logo-source.jpeg. The header on every screen is a navy bar (#12284A) with a gold rule (#E0BF7A) in place of the red stripe. In light mode primary fills, links and focus rings are the navy and the accent is the gold; the page stays aged paper with sepia ink. In dark mode the page is the navy and primary fills are the gold. The flag red stays for errors and wrong answers only. The bookmark ribbon is navy and gold. The plate beside "In Rizal's voice" stays the engraved photograph.
+
+Consequences: the flag blue and yellow are gone from the interface. The script wordmark stays, in gold. The tab icon is a PNG, so app/icon.svg is removed. How the logo image was made is not recorded (brand/SOURCE.md says so); if it came from an image generator, its terms are the owner's to check before wide publicity (tech debt 55).

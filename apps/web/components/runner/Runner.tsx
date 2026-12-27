@@ -121,7 +121,7 @@ export function Runner({
   }
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 border-b-2 border-danger px-4 md:h-16 md:px-8">
+      <header className="brand-bar flex h-14 items-center gap-3 px-4 md:h-16 md:px-8">
         <Link href="/" aria-label={t.closeLesson} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>

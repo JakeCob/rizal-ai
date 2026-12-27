@@ -147,25 +147,25 @@ test("the runner and practice headers carry the button too", async ({ page }) =>
   await expectHeaderButton(page);
 });
 
-test("the tree and runner headers carry the red brand stripe", async ({ page }) => {
+test("the tree and runner headers are the navy bar with the gold rule", async ({ page }) => {
   const stripe = (header: import("@playwright/test").Locator) =>
     header.evaluate((el) => {
       const probe = document.createElement("span");
-      probe.style.color = "var(--danger)";
+      probe.style.color = "var(--bar-gold)";
       document.body.appendChild(probe);
-      const danger = getComputedStyle(probe).color;
+      const gold = getComputedStyle(probe).color;
       probe.remove();
-      return { width: getComputedStyle(el).borderBottomWidth, isDanger: getComputedStyle(el).borderBottomColor === danger };
+      return { width: getComputedStyle(el).borderBottomWidth, isGold: getComputedStyle(el).borderBottomColor === gold };
     });
   await page.goto("/");
   const treeHeader = page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..");
-  expect(await stripe(treeHeader)).toEqual({ width: "2px", isDanger: true });
-  // On a phone the tree's stripe runs edge to edge, like the runner's.
+  expect(await stripe(treeHeader)).toEqual({ width: "2px", isGold: true });
+  // On a phone the tree's bar runs edge to edge, like the runner's.
   const box = await treeHeader.boundingBox();
   expect(box?.x).toBe(0);
   expect(box?.width).toBe(page.viewportSize()?.width);
   await page.goto("/lesson/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
-  expect(await stripe(page.locator("header").first())).toEqual({ width: "2px", isDanger: true });
+  expect(await stripe(page.locator("header").first())).toEqual({ width: "2px", isGold: true });
 });
 
 // Plan 013 E3 and G2: on narrow phones the tree header (the portrait, the

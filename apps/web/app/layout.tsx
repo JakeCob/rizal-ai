@@ -47,15 +47,15 @@ export const metadata: Metadata = {
 // scheme, and <html> carries the pair as data attributes for the theme
 // button and the inline script (components/theme/theme.ts).
 const THEME_COLOR = {
-  light: { media: "(prefers-color-scheme: light)", color: "#0038a8" },
-  dark: { media: "(prefers-color-scheme: dark)", color: "#28190f" },
+  light: { media: "(prefers-color-scheme: light)", color: "#12284a" },
+  dark: { media: "(prefers-color-scheme: dark)", color: "#09162a" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // The flag blue in light, the lamplight brown page in dark (plan 013, D40);
+  // The logo's navy, the header bar, in light and the navy page in dark (plan 016, D46);
   // the theme button repoints both metas at a stored choice.
   themeColor: [THEME_COLOR.light, THEME_COLOR.dark],
   colorScheme: "light dark",
