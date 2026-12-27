@@ -131,7 +131,7 @@ export const tl: Messages = {
   noliAbout: "Unang nobela ni Rizal. Umuwi si Crisostomo Ibarra matapos ang pitong taon sa Europa, at nakita niya ang sinapit ng kanyang bayan.",
   noliCoverAlt: "Pabalat ng manuskrito ng Noli Me Tángere, mga 1887, na sulat-kamay ang pamagat",
   noliCoverCaption: "Pabalat ng manuskrito, mga 1887",
-  firstLines: "Pakinggan ang mga unang linya",
+  listenFirstLine: "Pakinggan ang unang linya",
   retoldNote: "Muling isinalaysay ng mga aralin ang bawat tagpo sa Tagalog ngayon. Hindi ito ang mismong mga salita ni Rizal.",
   filiTitle: "El Filibusterismo",
   filiPrinted: "Ghent, 1891",

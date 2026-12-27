@@ -9,3 +9,5 @@ File: source.jpg (955 x 1358, JPEG), unaltered download of the Wikimedia Commons
 - Downloaded: 2026-09-26, for plan 013 (D40).
 
 The plates in this folder are produced from this file by scripts/render-rizal.cjs (sepia, engraving treatment). Since plan 016 the icons and the header mark come from the owner's logo instead (brand/SOURCE.md). Re-run the script after any change to the treatment; do not hand-edit the renders.
+
+hero-600.jpg (plan 017) is the same photograph, whole and in grey, with no other treatment. It sits behind the front page's title as decoration. It is produced by the same script.

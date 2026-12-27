@@ -359,18 +359,10 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
-/* The landing page at the home address (plan 017). The server cannot know who
-   has been here before, so it always sends the landing page; the inline script
-   in <head> marks a returning learner's <html> before the first paint, and this
-   keeps the landing page out of sight for the moment until the contents
-   replace it. At /about (data-landing="about") it always shows. */
-html[data-visited] [data-landing="home"] {
-  visibility: hidden;
-}
 
 /* The landing page's motion (plan 017). A block that components/motion/Reveal
    marked as waiting is transparent and a little out of place; when it is
-   scrolled to, the mark changes and it slides home. Blocks without a mark are
+   scrolled to, from below or from above, the mark changes and it slides home. Blocks without a mark are
    untouched, so no script means no hiding. The reduced-motion rule above ends
    both in an instant, and Reveal sets no mark at all for those readers. */
 [data-reveal] {
@@ -381,6 +373,9 @@ html[data-visited] [data-landing="home"] {
 [data-reveal="pending"] {
   opacity: 0;
   transform: translate3d(0, 2rem, 0);
+}
+[data-reveal="pending"][data-side="above"] {
+  transform: translate3d(0, -2rem, 0);
 }
 [data-reveal="pending"][data-from="left"] {
   transform: translate3d(-3rem, 0, 0);

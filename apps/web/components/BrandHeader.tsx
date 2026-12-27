@@ -10,11 +10,22 @@ import { cn } from "@/lib/utils";
  * edges of its own column. Children go between the wordmark and the language
  * picker: the menu goes there.
  *
- * The wordmark is a link to the front page (`home`: "/about" from the
+ * The wordmark is a link to the front page (`home`: "/" from the
  * contents, "#top" on the front page itself). The link also covers the logo
  * mark before it, so a click on either works, and the mark stays decoration.
  */
-export function BrandHeader({ className, children, home = "/about" }: { className?: string; children?: React.ReactNode; home?: string }) {
+export function BrandHeader({
+  className,
+  children,
+  home = "/",
+  wordmark: Wordmark = "h1",
+}: {
+  className?: string;
+  children?: React.ReactNode;
+  home?: string;
+  /** The wordmark's element: the page's h1, except on the front page, whose h1 is its title. */
+  wordmark?: "h1" | "p";
+}) {
   return (
     <header className={cn("brand-bar flex h-14 items-center justify-between", className)}>
       {/* The logo as the mark: the face and sun cut round from the owner's logo, 32px, before the wordmark; decoration only, so the h1 stays the name. */}
@@ -29,7 +40,7 @@ export function BrandHeader({ className, children, home = "/about" }: { classNam
         decoding="async"
         className="mr-2 size-8 shrink-0 max-[359px]:hidden"
       />
-      <h1 className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">
+      <Wordmark className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">
         {/* before: an invisible strip over the 40px of the mark to the wordmark's left. */}
         <Link
           href={home}
@@ -37,7 +48,7 @@ export function BrandHeader({ className, children, home = "/about" }: { classNam
         >
           RizalAI
         </Link>
-      </h1>
+      </Wordmark>
       {children}
       <LanguagePicker className="ml-2" />
       {/* The theme button (plan 013): the header's right end on every width. */}

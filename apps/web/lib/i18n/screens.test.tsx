@@ -59,9 +59,7 @@ beforeEach(() => {
 });
 
 it("home", async () => {
-  // A returning learner: a first visit shows the landing page instead (plan 017).
-  localStorage.setItem("rizalai.visited", "1");
-  const { default: TreePage } = await import("@/app/page");
+  const { default: TreePage } = await import("@/app/chapters/page");
   withQuery(<TreePage />);
   expect(await screen.findByRole("heading", { level: 3, name: "Unang bahagi: Ang pagbabalik ni Ibarra" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Pansamantala: ang hapunan kina Kapitan Tiago, kabanata 1, kasalukuyan" })).toBeInTheDocument();
@@ -75,9 +73,7 @@ it("home says the voices are AI-generated, in English first and in Tagalog once 
   // No language stored, and <html lang> as the server sends it.
   localStorage.clear();
   document.documentElement.lang = "en";
-  // A returning learner: a first visit shows the landing page instead (plan 017).
-  localStorage.setItem("rizalai.visited", "1");
-  const { default: TreePage } = await import("@/app/page");
+  const { default: TreePage } = await import("@/app/chapters/page");
   withQuery(<TreePage />);
   await screen.findByRole("link", { name: "Start reading" });
 

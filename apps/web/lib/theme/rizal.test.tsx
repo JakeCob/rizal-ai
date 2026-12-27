@@ -40,6 +40,8 @@ function pngSize(file: string): [number, number] {
 const ASSETS: [string, number, number][] = [
   ["public/rizal/plate-240.png", 240, 320],
   ["public/rizal/plate-480.png", 480, 640],
+  // The photograph itself, in grey, behind the front page's title (plan 017).
+  ["public/rizal/hero-600.jpg", 600, 853],
 ];
 
 describe("the portrait source", () => {
@@ -57,6 +59,13 @@ describe("the portrait source", () => {
   });
 
   it.each(ASSETS)("%s is %ix%i", (file, w, h) => {
+    if (file.endsWith(".jpg")) {
+      // A photograph: a JPEG, and small enough for a phone on mobile data.
+      const b = readFileSync(path.join(WEB, file));
+      expect(b.readUInt16BE(0), file).toBe(0xffd8);
+      expect(b.length, file).toBeLessThan(60_000);
+      return;
+    }
     expect(pngSize(path.join(WEB, file))).toEqual([w, h]);
   });
 
@@ -95,7 +104,7 @@ describe("the portrait source", () => {
 
 describe("the tree header mark", () => {
   it("sits before the wordmark as decoration, and the wordmark names the heading", async () => {
-    const { default: TreePage } = await import("@/app/page");
+    const { default: TreePage } = await import("@/app/chapters/page");
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>

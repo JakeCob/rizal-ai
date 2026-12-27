@@ -1,7 +1,8 @@
 /**
  * Behaviors (plan 013, D40): the header's sun and moon button.
- * - on a light scheme it offers dark (moon icon, "Switch to dark mode"),
- *   and on a dark scheme it offers light (sun icon, "Switch to light mode")
+ * - on a light scheme it shows the sun of the Philippine flag and offers dark
+ *   ("Switch to dark mode"), and on a dark scheme it shows the moon and offers
+ *   light ("Switch to light mode"): the icon is the mode you are in
  * - a tap stores the choice, applies it to <html>, and flips the label
  * - with a storage that throws, a tap still switches for the session
  * - a choice made in another tab switches this one too
@@ -30,12 +31,14 @@ describe("ThemeToggle", () => {
     const button = screen.getByRole("button", { name: "Switch to dark mode" });
     expect(button).not.toHaveAttribute("aria-pressed");
     expect(button).toHaveClass("h-11", "w-11", "focus-visible:ring-4");
-    expect(button.querySelector("svg.lucide-moon")).not.toBeNull();
+    expect(button.querySelector('svg[data-motif="sun"]')).not.toBeNull();
+    expect(button.querySelector("svg.lucide-moon")).toBeNull();
     await user.click(button);
     expect(html.getAttribute("data-theme")).toBe("dark");
     expect(localStorage.getItem(THEME_KEY)).toBe("dark");
     const back = screen.getByRole("button", { name: "Switch to light mode" });
-    expect(back.querySelector("svg.lucide-sun")).not.toBeNull();
+    expect(back.querySelector("svg.lucide-moon")).not.toBeNull();
+    expect(back.querySelector('svg[data-motif="sun"]')).toBeNull();
     await user.click(back);
     expect(html.getAttribute("data-theme")).toBe("light");
     expect(localStorage.getItem(THEME_KEY)).toBe("light");

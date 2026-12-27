@@ -114,7 +114,7 @@ export const en = {
   noliAbout: "Rizal's first novel. Crisostomo Ibarra comes home after seven years in Europe and sees what has become of his town.",
   noliCoverAlt: "Cover of the Noli Me Tángere manuscript, about 1887, with the title lettered by hand across it",
   noliCoverCaption: "The manuscript's cover, about 1887",
-  firstLines: "Hear the first lines",
+  listenFirstLine: "Listen to the first line",
   retoldNote: "The lessons retell each scene in today's Tagalog. They are not Rizal's own words.",
   filiTitle: "El Filibusterismo",
   filiPrinted: "Ghent, 1891",

@@ -58,7 +58,7 @@ async function playLesson(page: Page) {
 test("desktop: units nav, path and next-lesson aside, left to right", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   test.setTimeout(60_000);
-  await page.goto("/");
+  await page.goto("/chapters");
 
   // Crossing into xl (1280) never narrows the contents column, and the header row
   // carries the gold rule under the navy bar (2px, the --bar-gold token) at every width (plan 016).
@@ -153,7 +153,7 @@ test("desktop: units nav, path and next-lesson aside, left to right", async ({ p
 
 test("tablet: units nav and path, the aside hidden, no header stats", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "tablet", "tablet viewport only");
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Parts" });
   await expect(nav).toBeVisible();

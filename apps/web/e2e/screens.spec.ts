@@ -22,7 +22,7 @@ for (const scheme of SCHEMES) {
   test(`capture tree, vignette, exercise, feedback, complete (${scheme})`, async ({ page }) => {
     const OUT = `playwright-report/screens/${scheme}`;
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/");
+    await page.goto("/chapters");
     await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).waitFor();
     await page.screenshot({ path: `${OUT}/01-tree.png`, animations: "disabled", mask: badge(page) });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Runner } from "@/components/runner/Runner";
@@ -9,15 +9,12 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { printButton } from "@/components/ui/print-button";
 import { getApiClient } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { markVisited } from "@/lib/visit";
 
 export default function LessonPage() {
   const t = useT();
   const { id } = useParams<{ id: string }>();
   const api = getApiClient();
   const queryClient = useQueryClient();
-  // Anyone who opens a lesson, by the start link or a shared address, is past the landing page (plan 017).
-  useEffect(() => markVisited(), []);
   const lesson = useQuery({ queryKey: ["lesson", id], queryFn: () => api.getLesson(id) });
   const onCompleted = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["me"] });
@@ -32,7 +29,7 @@ export default function LessonPage() {
         <p role="alert" className="mt-auto text-danger">
           {t.lessonFailed}
         </p>
-        <Link href="/" className={printButton({ className: "mb-auto w-full md:w-80" })}>
+        <Link href="/chapters" className={printButton({ className: "mb-auto w-full md:w-80" })}>
           {t.backToContents}
         </Link>
       </div>

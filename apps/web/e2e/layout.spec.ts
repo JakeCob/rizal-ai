@@ -152,7 +152,7 @@ test("the layout of the six screens states is unchanged, in light and dark", asy
   test.setTimeout(90_000);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 
-  await page.goto("/");
+  await page.goto("/chapters");
   await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).waitFor();
   await gate(page, testInfo, "01-tree");
 

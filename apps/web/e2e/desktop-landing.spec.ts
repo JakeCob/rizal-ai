@@ -11,8 +11,6 @@
  */
 import { expect, test } from "@playwright/test";
 
-test.use({ storageState: { cookies: [], origins: [] } });
-
 test("a PC shows the header across the window and the novels side by side", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "tablet", "desktop and wide viewports only");
   await page.goto("/");
@@ -64,14 +62,14 @@ test("the menu in the header jumps to a section and the header stays in view", a
   await expect(page.getByRole("heading", { name: "The novels" })).toBeInViewport({ ratio: 1 });
 
   await menu.getByRole("link", { name: "Quiz" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeHidden();
+  await expect(page).toHaveURL(/\/chapters$/);
 });
 
 test("sections below the fold slide in as they are scrolled to", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   await page.goto("/");
   const life = page.getByRole("region", { name: "José Rizal, 1861 to 1896" });
-  const reveal = life.locator("xpath=ancestor-or-self::*[@data-reveal][1]");
+  const reveal = life.locator("[data-from]").first();
   await expect(reveal).toHaveAttribute("data-reveal", "pending");
   await expect(reveal).toHaveCSS("opacity", "0");
   await life.scrollIntoViewIfNeeded();
@@ -79,6 +77,14 @@ test("sections below the fold slide in as they are scrolled to", async ({ page }
   await expect(reveal).toHaveCSS("opacity", "1");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+
+  // Scrolling back up animates too: a section left behind waits again and slides in on the way back.
+  const novels = page.getByRole("article", { name: "Noli Me Tángere" }).locator("xpath=ancestor::*[@data-from][1]");
+  await page.getByRole("region", { name: "Contact" }).scrollIntoViewIfNeeded();
+  await expect(novels).toHaveAttribute("data-reveal", "pending");
+  await expect(novels).toHaveAttribute("data-side", "above");
+  await page.getByRole("article", { name: "Noli Me Tángere" }).scrollIntoViewIfNeeded();
+  await expect(novels).toHaveAttribute("data-reveal", "shown");
 });
 
 test("with reduced motion nothing is hidden and nothing slides", async ({ page }, testInfo) => {
@@ -93,10 +99,32 @@ test("the logo on the contents page goes back to the front page, and the menu is
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   await page.goto("/");
   await page.getByRole("navigation", { name: "Sections of the site" }).getByRole("link", { name: "Quiz" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeHidden();
+  await expect(page).toHaveURL(/\/chapters$/);
   const menu = page.getByRole("navigation", { name: "Sections of the site" });
   await expect(menu.getByRole("link")).toHaveText(["Works", "Life", "Talk", "Quiz", "Contact"]);
   await page.getByRole("link", { name: "RizalAI", exact: true }).click();
-  await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Meet the national hero, José Rizal." })).toBeVisible();
+});
+
+test("the sections are bands across the window, each with its own background", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "tablet", "desktop and wide viewports only");
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  await page.goto("/");
+  const width = page.viewportSize()!.width;
+  const bands = page.locator("main > section");
+  await expect(bands).toHaveCount(5);
+  const colors: string[] = [];
+  for (const band of await bands.all()) {
+    const box = (await band.boundingBox())!;
+    expect(box.x).toBeLessThanOrEqual(0.5);
+    expect(box.width).toBeGreaterThanOrEqual(width - 20);
+    colors.push(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
+  }
+  // No two neighbours share a background.
+  for (let i = 1; i < colors.length; i++) expect(colors[i], `band ${i}`).not.toBe(colors[i - 1]);
+  // The title fills its band's column: its left edge is the column's, not the middle of the window.
+  const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  const logo = (await page.locator("header img").first().boundingBox())!;
+  expect(Math.abs(title.x - logo.x)).toBeLessThanOrEqual(2);
 });

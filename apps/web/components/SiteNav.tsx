@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { markVisited } from "@/lib/visit";
 
 /** The places on the front page that the menu points at, in order. */
 const SECTIONS = ["works", "life", "talk", "contact"] as const;
@@ -62,7 +61,7 @@ export function SiteNav({ onFrontPage = false }: { onFrontPage?: boolean }) {
         {labels[id]}
       </a>
     ) : (
-      <Link key={id} href={`/about#${id}`} className={LINK}>
+      <Link key={id} href={`/#${id}`} className={LINK}>
         {labels[id]}
       </Link>
     );
@@ -72,7 +71,7 @@ export function SiteNav({ onFrontPage = false }: { onFrontPage?: boolean }) {
       {place("works")}
       {place("life")}
       {place("talk")}
-      <Link href="/" onClick={markVisited} className={LINK}>
+      <Link href="/chapters" className={LINK}>
         {t.navQuiz}
       </Link>
       {place("contact")}

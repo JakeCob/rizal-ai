@@ -90,7 +90,7 @@ export default function PracticePage() {
         <LanguagePicker className="absolute top-1.5 right-3 md:top-3 md:right-6" />
         <h1 className="text-2xl font-extrabold">{items.length === 0 ? t.nothingDue : t.practiceDone}</h1>
         <p className="text-muted-foreground">{t.comeBack}</p>
-        <Link href="/" className={printButton({ className: "mt-2 w-full md:w-80" })}>
+        <Link href="/chapters" className={printButton({ className: "mt-2 w-full md:w-80" })}>
           {t.backToContents}
         </Link>
       </div>
@@ -100,7 +100,7 @@ export default function PracticePage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="brand-bar flex h-14 items-center gap-3 px-4 md:h-16 md:px-8">
-        <Link href="/" aria-label={t.closePractice} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
+        <Link href="/chapters" aria-label={t.closePractice} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
         <p className="flex-1 text-center text-sm font-bold text-muted-foreground">

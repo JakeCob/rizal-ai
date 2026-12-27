@@ -63,7 +63,7 @@ const cont = (page: Page) => page.getByRole("button", { name: "Continue" }).clic
 const check = (page: Page) => page.getByRole("button", { name: "Check" }).click();
 
 async function startLesson(page: Page) {
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
@@ -84,7 +84,7 @@ async function expectCard(page: Page) {
 }
 
 test("the tree and a lesson sit in the card at 768 (below xl)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   await expectCard(page);
   await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();

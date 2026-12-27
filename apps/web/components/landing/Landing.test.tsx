@@ -2,7 +2,7 @@
  * Behaviors (plan 017): the landing page.
  * 1. it says what RizalAI is in one line, and the start link leads straight
  *    into the learner's next lesson (lesson 1 for someone new)
- * 2. following the start link, or the link to all chapters, marks the visit
+ * 2. the link to all the chapters, and Quiz in the menu, open the contents at /chapters
  * 3. the Noli shows its real cover, where and when it was printed, and the
  *    first three lines of lesson 1, each with a play button that plays its clip
  * 4. the page says the lessons are a retelling, not Rizal's own words
@@ -22,7 +22,6 @@ import { en } from "@/lib/i18n/en";
 import { setLang } from "@/lib/i18n";
 import { tl } from "@/lib/i18n/tl";
 import type { LessonOut } from "@/lib/types.generated";
-import { forgetVisit, hasVisited } from "@/lib/visit";
 import { Landing } from "./Landing";
 
 const api = vi.hoisted(() => ({ getTree: vi.fn(), getLesson: vi.fn() }));
@@ -46,7 +45,6 @@ function open() {
 
 beforeEach(() => {
   localStorage.clear();
-  forgetVisit();
   setLang("en");
   api.getTree.mockReset().mockResolvedValue(MOCK_TREE);
   api.getLesson.mockReset().mockResolvedValue(VOICED);
@@ -57,7 +55,7 @@ beforeEach(() => {
 describe("the landing page", () => {
   it("says what the app is and starts the next lesson in one tap", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero, José Rizal." })).toBeInTheDocument();
     // Both start links, the one at the top and the one at the foot.
     await vi.waitFor(() => {
       const start = screen.getAllByRole("link", { name: "Start reading" });
@@ -67,28 +65,12 @@ describe("the landing page", () => {
     expect(api.getLesson).toHaveBeenCalledWith(LESSON_ID);
   });
 
-  it("marks the visit when the learner starts", async () => {
-    const user = userEvent.setup();
+  it("links to all the chapters at /chapters", () => {
     open();
-    const [start] = await screen.findAllByRole("link", { name: "Start reading" });
-    start.addEventListener("click", (e) => e.preventDefault());
-    expect(hasVisited()).toBe(false);
-    await user.click(start);
-    expect(hasVisited()).toBe(true);
+    expect(screen.getByRole("link", { name: "See all the chapters" })).toHaveAttribute("href", "/chapters");
   });
 
-  it("marks the visit when the learner asks for all the chapters", async () => {
-    const user = userEvent.setup();
-    open();
-    const all = screen.getByRole("link", { name: "See all the chapters" });
-    expect(all).toHaveAttribute("href", "/");
-    all.addEventListener("click", (e) => e.preventDefault());
-    await user.click(all);
-    expect(hasVisited()).toBe(true);
-  });
-
-  it("has a menu in the top bar: works, life, talk, quiz, contact", async () => {
-    const user = userEvent.setup();
+  it("has a menu in the top bar: works, life, talk, quiz, contact", () => {
     open();
     const menu = screen.getByRole("navigation", { name: "Sections of the site" });
     const links = within(menu).getAllByRole("link");
@@ -96,15 +78,25 @@ describe("the landing page", () => {
       ["Works", "#works"],
       ["Life", "#life"],
       ["Talk", "#talk"],
-      ["Quiz", "/"],
+      ["Quiz", "/chapters"],
       ["Contact", "#contact"],
     ]);
     // Each address in the menu is a place on the page.
     for (const id of ["works", "life", "talk", "contact"]) expect(document.getElementById(id), id).not.toBeNull();
-    // Quiz is the contents page, where each chapter ends in its questions, so it marks the visit.
-    links[3].addEventListener("click", (e) => e.preventDefault());
-    await user.click(links[3]);
-    expect(hasVisited()).toBe(true);
+  });
+
+  it("has one h1, the title, and the wordmark is not a heading here", () => {
+    open();
+    const h1 = screen.getAllByRole("heading", { level: 1 });
+    expect(h1).toHaveLength(1);
+    expect(h1[0]).toHaveTextContent("Meet the national hero, José Rizal.");
+  });
+
+  it("puts Rizal's portrait behind the title as decoration", () => {
+    const { container } = open();
+    const img = container.querySelector('img[src="/rizal/hero-600.jpg"]');
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute("alt", "");
   });
 
   it("makes the logo a link to the top of the page", () => {
@@ -132,25 +124,37 @@ describe("the landing page", () => {
     expect(within(contact).getByRole("link", { name: /Send feedback/ })).toBeInTheDocument();
   });
 
-  it("shows the Noli with its real cover and three playable lines of lesson 1", async () => {
+  it("shows the Noli with its real cover, which plays the first line when pressed", async () => {
     const user = userEvent.setup();
     open();
     const noli = screen.getByRole("article", { name: "Noli Me Tángere" });
     const cover = within(noli).getByRole("img", { name: /cover of the Noli Me Tángere manuscript/i });
     expect(cover).toHaveAttribute("src", "/books/noli-cover-280.jpg");
     expect(within(noli).getByText("Berlin, 1887")).toBeInTheDocument();
-    const lines = await within(noli).findAllByRole("listitem");
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toHaveTextContent("May hapunan sa bahay ni Kapitan Tiago.");
-    expect(lines[0]).toHaveTextContent("There is a dinner at Capitan Tiago's house.");
-    expect(lines[1]).toHaveTextContent("Tiya Isabel");
-    await user.click(within(lines[1]).getByRole("button", { name: "Play line 2" }));
-    expect(player.play).toHaveBeenCalledWith("https://api.test/audio/1.mp3");
+    // The cover is the play button; there is no list of lines any more.
+    const listen = within(noli).getByRole("button", { name: "Listen to the first line" });
+    expect(listen).toContainElement(cover);
+    await vi.waitFor(() => expect(listen).toBeEnabled());
+    expect(within(noli).queryByRole("listitem")).toBeNull();
+    // The line it plays is printed beside it, with its English for someone reading in English.
+    expect(within(noli).getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeInTheDocument();
+    expect(within(noli).getByText("There is a dinner at Capitan Tiago's house.")).toBeInTheDocument();
+    await user.click(listen);
+    expect(player.play).toHaveBeenCalledWith("https://api.test/audio/0.mp3");
+  });
+
+  it("plays nothing on hover: sound starts only when the visitor asks", async () => {
+    const user = userEvent.setup();
+    open();
+    const listen = screen.getByRole("button", { name: "Listen to the first line" });
+    await vi.waitFor(() => expect(listen).toBeEnabled());
+    player.play.mockClear();
+    await user.hover(listen);
+    expect(player.play).not.toHaveBeenCalled();
   });
 
   it("stops the clip when the page is left", async () => {
     const { unmount } = open();
-    await screen.findAllByRole("listitem");
     unmount();
     expect(player.stop).toHaveBeenCalled();
   });
@@ -180,13 +184,14 @@ describe("the landing page", () => {
     expect(told[4]).toBe("Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.");
   });
 
-  it("stays readable when the API fails: start falls back to home and no lines show", async () => {
+  it("stays readable when the API fails: start falls back to the contents and no line shows", async () => {
     api.getTree.mockRejectedValue(new Error("offline"));
     open();
     await vi.waitFor(() => expect(api.getTree).toHaveBeenCalled());
     const [start] = screen.getAllByRole("link", { name: "Start reading" });
-    expect(start).toHaveAttribute("href", "/");
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(start).toHaveAttribute("href", "/chapters");
+    expect(screen.queryByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Listen to the first line" })).toBeDisabled();
     expect(screen.getByRole("article", { name: "Noli Me Tángere" })).toBeInTheDocument();
   });
 
@@ -203,7 +208,7 @@ describe("the landing page", () => {
   it("leaves no English interface text in Tagalog", async () => {
     setLang("tl");
     open();
-    await screen.findAllByRole("listitem");
+    await screen.findByText("May hapunan sa bahay ni Kapitan Tiago.");
     const seen: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) seen.push(walker.currentNode.textContent!.trim());
@@ -212,7 +217,7 @@ describe("the landing page", () => {
       .filter((k) => typeof en[k] === "string" && en[k] !== tl[k])
       .map((k) => en[k] as string);
     for (const text of english) expect(seen, text).not.toContain(text);
-    expect(screen.getByRole("heading", { level: 2, name: tl.landingTitle })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: tl.landingTitle })).toBeInTheDocument();
     // A story line's English is left out for someone reading in Tagalog, as in a lesson.
     expect(screen.queryByText("There is a dinner at Capitan Tiago's house.")).toBeNull();
   });

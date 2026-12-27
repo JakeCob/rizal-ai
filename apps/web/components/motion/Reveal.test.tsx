@@ -1,6 +1,8 @@
 /**
  * Behaviors (plan 017, the scroll transitions):
  * - a block below the fold waits hidden and is shown when it scrolls into view
+ * - a block that leaves the screen waits again, so it slides in once more when
+ *   the reader comes back to it, from above when they scroll up
  * - a block already on screen when the page opens is never hidden
  * - with reduced motion, or in a browser without IntersectionObserver, nothing
  *   is ever hidden
@@ -51,6 +53,39 @@ describe("Reveal", () => {
     expect(block).toHaveAttribute("data-from", "left");
     act(() => seen!([{ isIntersecting: true, target: block }]));
     expect(block).toHaveAttribute("data-reveal", "shown");
+  });
+
+  it("waits again once it has left the screen, and knows which way it left", () => {
+    stubObserver();
+    stubMotion(false);
+    place(window.innerHeight + 500);
+    render(<Reveal>words</Reveal>);
+    const block = screen.getByText("words");
+    act(() => seen!([{ isIntersecting: true, target: block }]));
+    expect(block).toHaveAttribute("data-reveal", "shown");
+    // The reader scrolled past it: it is above the window now.
+    place(-400);
+    act(() => seen!([{ isIntersecting: false, target: block }]));
+    expect(block).toHaveAttribute("data-reveal", "pending");
+    expect(block).toHaveAttribute("data-side", "above");
+    // They scroll back up to it.
+    act(() => seen!([{ isIntersecting: true, target: block }]));
+    expect(block).toHaveAttribute("data-reveal", "shown");
+    // And on down past the other way.
+    place(window.innerHeight + 50);
+    act(() => seen!([{ isIntersecting: false, target: block }]));
+    expect(block).toHaveAttribute("data-side", "below");
+  });
+
+  it("watches a block that was on screen at the start, so it too animates on the way back", () => {
+    stubObserver();
+    stubMotion(false);
+    place(100);
+    render(<Reveal>words</Reveal>);
+    const block = screen.getByText("words");
+    place(-400);
+    act(() => seen!([{ isIntersecting: false, target: block }]));
+    expect(block).toHaveAttribute("data-reveal", "pending");
   });
 
   it("never hides a block that is on screen when the page opens", () => {
