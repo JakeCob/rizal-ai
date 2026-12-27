@@ -2,9 +2,9 @@
 
 Workflow phases 0 to 5. Status: built and reviewed; waiting on the owner (listening verdict, Tagalog, storage choice, production). Opened 2026-12-25. This is task B of plan 014, grown large enough to need its own plan. Builders: Claude Code agents, each tests first. The design was read by five reviewers and each finding checked by a second agent before any code was written; what changed is in the Phase 0 record at the end.
 
-Scope: every vignette line and every listen_tap transcript (70 lines) gets a clip that plays in production, in two voices the owner chose by ear, with a visible note that the voices are AI-generated.
+Scope: every vignette line and every listen_tap transcript (70 lines) gets a clip that plays in production, in voices the owner chose by ear (two for the characters and, since 2026-12-26, a third for the narrator), with a visible note that the voices are AI-generated.
 
-Not in scope: automatic playback, word audio, a playing indicator, a third voice, respelling or style overrides for pronunciation (see "Not built").
+Not in scope: automatic playback, word audio, a playing indicator, a third character voice, respelling or style overrides for pronunciation (see "Not built").
 
 Branches, all local until the owner asks for a push:
 
@@ -46,9 +46,10 @@ Three code pull requests instead of one, so that neither the note's Tagalog appr
 
 ```yaml
 engine: voxcpm
-narrator: babae
+narrator: tagapagsalaysay
 voices:
   lalaki: {clip: voices/lalaki.wav, sha256: "<64 hex>"}
+  tagapagsalaysay: {clip: voices/tagapagsalaysay.wav, sha256: "<64 hex>"}
   babae: {clip: voices/babae.wav, sha256: "<64 hex>"}
 speakers:
   Ibarra: lalaki
@@ -65,9 +66,8 @@ speakers:
   Sinang: babae
   Mga bata: babae
 lines:
-  noli-the-town/b2: {take: 2}   # take 1 stops inside "bayan"
-  noli-the-town/b5: {take: 2}   # take 1 stops inside "kinabukasan"
-  noli-the-town/b7: {take: 2}   # take 1 loses the last vowel of "tumatawa"
+  noli-the-town/ex7: {take: 7}   # ends in "gubat": takes 1 to 6 are refused by the cut-off check
+  noli-fishing/b5: {take: 2}     # take 1 is cut off
 ```
 
 Rules, in `apps/api/src/rizalai/audio/casting.py`:
@@ -76,8 +76,8 @@ Rules, in `apps/api/src/rizalai/audio/casting.py`:
 - A listen_tap takes the voice of the beat it is cut from: the beat of the same lesson whose words contain the transcript's words as a whole-word run (casefold, anything that is not a letter, digit or apostrophe becomes a space). One match decides. With several, the beat whose `exercise_after` names the exercise decides, else it is an error. No match is an error.
 - `lines` keys are `<lesson slug>/<line id or exercise key>`. An override may set `take` (1 or more) and `voice`. A voice override skips the matching rule. A key that names no line is an error, so stale overrides cannot rot.
 - Errors, each naming the offender: an unknown voice anywhere, a voice name outside `[a-z0-9-]+`, a take below 1, a missing clip path or checksum for a voxcpm voice, a line id used by both a beat and an exercise in one lesson, a `|` in a line's text.
-- The two reference clips are committed as `content/voices/lalaki.wav` and `content/voices/babae.wav` (the two take 2 clips the owner chose, 1.2 MB together) with `content/voices/README.md` giving their provenance: model, the written description, seed, date, license, and that no real person's voice was used. A unit test checks each file against its checksum.
-- Defaults that are the owner's to change: narration in the female voice (with a female narrator 14 of the 33 speaker changes between neighboring beats keep the same voice; with a male narrator, 25), the boys' shout in the female voice (nearer to children than a grown man), and noli-signs-of-storm ex8 (Ibarra's shout quoted inside narration) in the narrator's voice, as the learner just heard it.
+- The reference clips are committed as `content/voices/lalaki.wav` and `content/voices/babae.wav` (the two take 2 clips the owner chose, 1.2 MB together) and, since 2026-12-26, `content/voices/tagapagsalaysay.wav` for the narrator, with `content/voices/README.md` giving their provenance: model, the written description, seed, date, license, and that no real person's voice was used. A unit test checks each file against its checksum.
+- Defaults that are the owner's to change: narration in the narrator's own voice (first planned in the women's voice, which kept the same voice across 14 of the 33 speaker changes between neighboring beats; the owner asked for a narrator who cannot be mistaken for a character, see "The narrator's own voice" below), the boys' shout in the female voice (nearer to children than a grown man), and noli-signs-of-storm ex8 (Ibarra's shout quoted inside narration) in the narrator's voice, as the learner just heard it.
 - The test fixture content has its own `audio.yaml` with `engine: fake`.
 
 **3. The engine.** In `engines.py`:
@@ -86,7 +86,7 @@ Rules, in `apps/api/src/rizalai/audio/casting.py`:
 - `FakeTTS` mixes its voice and the take into its tone.
 - `VoxCPMTTS(voice, clip, sha256, synth=load_voxcpm, encode=to_mp3)`, name `voxcpm`, MP3 out. Constructing it loads nothing and reads nothing, so keys can be computed where there is no model. Its `voice` (the string hashed into keys) is `<name>-<first 8 of the clip's sha256>`, so a new reference clip gives new keys.
 - `synthesize` refuses text that starts with "(" (the model reads a leading parenthesis as a voice description), checks the clip against its checksum, seeds with `voxcpm_seed(text, take) = int.from_bytes(sha256(f"{take}|{text}".encode()).digest()[:4], "big")`, asks the model, refuses a clip that is cut off at the end (the error says to add a take), and returns the encoder's MP3.
-- The model sits behind `Synth` (`sample_rate`, `speak(text, clip, seed) -> bytes` of mono float32 PCM), so tests inject a fake. The real one is loaded once and shared by both voices: the `torch.jit.script` stand-in, the float32 config copy under `~/.cache/rizalai/`, CPU, `cfg_value=2.0, inference_timesteps=10, normalize=False, retry_badcase=True`. `pcm_bytes(wav)` turns the model's array into bytes without numpy and refuses anything that is not one-dimensional float32.
+- The model sits behind `Synth` (`sample_rate`, `speak(text, clip, seed) -> bytes` of mono float32 PCM), so tests inject a fake. The real one is loaded once and shared by every voice: the `torch.jit.script` stand-in, the float32 config copy under `~/.cache/rizalai/`, CPU, `cfg_value=2.0, inference_timesteps=10, normalize=False, retry_badcase=True`. `pcm_bytes(wav)` turns the model's array into bytes without numpy and refuses anything that is not one-dimensional float32.
 - `is_cut_off(pcm, rate)`: the level of the 10 ms that end at each millisecond, in dB relative to the whole clip. The speech ends at the last millisecond where that level is above -20 dB. The clip is cut off when the level reached -4 dB or more in the 12 ms before that: the voice was still loud when it stopped. On 100 rendered clips it flags exactly the three whose last word Whisper heard differently (their levels are +3.3, +2.2 and -0.1 dB; the loudest clean ending is -6.7). Of 485 cuts made on purpose in clean clips at a loud moment it catches 482; of 485 made at any moment of the speech it catches 355, because a clip cut during a quiet sound looks like a word that ends in a stop. So it is a net for the common failure, and Whisper's last word is the second net.
 - `MMSTTS` and `XTTS` are deleted, with `XTTS_SPEAKER_WAV` (tech debt 14 orders it; MMS is CC BY-NC, XTTS has no Tagalog, and MMS would otherwise load in the render environment). `GoogleTTS` stays as it is apart from the take argument: nobody has credentials to prove a change.
 - `voice_engines(casting, content_dir)` maps each casting voice to an engine. `available_engines(settings, casting, content_dir)` lists fake, the VoxCPM voices when `voxcpm` is installed and the clips exist, and Google when credentials exist; only the bake-off uses it. `engine_by_name` and the `TTS_ENGINE` setting go: the engine is named in `content/audio.yaml` and nowhere else.
@@ -203,7 +203,7 @@ Tech debt closed: 14 (losing adapters removed), 28 (blocking route). Row 6 (no a
 New tech debt rows:
 - The S3 store has never worked against the real bucket; the production bucket variables were refused on 2026-12-25. Before audio moves back to a bucket: fix the variables, add timeouts and an addressing style to the client, prove one round trip, and never add a lifecycle rule to the bucket.
 - The render environment (voxcpm, torch) is installed by hand from `requirements-render.txt`.
-- Two voices for thirteen speakers, and adjacent speakers often share one.
+- Two voices for thirteen speakers (the narrator has a third, its own), and adjacent speakers often share one.
 - Changing render settings after publication needs a new voice suffix, or cached clips stay.
 - No respelling or style control for a mispronounced word: the cures are a retake or rewording.
 - The cut-off check is a heuristic tuned on 100 clips, and the Whisper last-word comparison is a manual step of the render checklist.
@@ -304,6 +304,13 @@ What changed while building:
 
 Machine checks on the 97 final clips (the 70, plus the narration and the children's shout in the other voice): none refused by the cut-off rule; -17.2 to -16.3 LUFS; highest true peak -0.07 dBTP; every file labeled; Whisper's last word matches the line's in all 97. Whisper heard another word in four of the shipping 70 (noli-ibarra-arrival b7 "Ibarra", noli-azotea b5 "naaalala", noli-the-town b6 "pinaderan", noli-fishing ex2 "buwaya"); the listening page points the owner at each.
 
+The narrator's own voice (2026-12-26, after the first 70 clips):
+
+- The owner listened and asked that narration not share a voice with any character, so a listener can tell the two apart. The narrator became a third voice, `tagapagsalaysay`: first an older man, then, by the owner's choice, a woman described as "A Filipino woman in her fifties, a radio drama narrator, low rich voice, measured formal pace" (take 1, seed 721). Like the other two it was described in words and never cloned from anyone.
+- The 26 narration lines were rendered again in that voice; the 44 character lines did not change. The three take overrides of the first render fell away with the old narration clips. Two new ones took their place: noli-fishing b5 (take 2) and noli-the-town ex7 (take 7, after the cut-off check refused takes 1 to 6 although Whisper heard the whole sentence in each).
+- Machine checks on the 26: none refused by the cut-off rule; -17.3 to -16.1 LUFS; highest true peak -2.8 dBTP; Whisper at 0.90 or better on all 26 (it hears "cruise" for "krus" in the long line of lesson 6).
+- The numbers further down (97 clips, both narrator voices) describe the first render, before this change.
+
 Run for real, on the VPS:
 
 - The API image built from the branch, against a fresh local database: 70 clips in `/app/content/audio`; `bootstrap --audio --dry-run` then `bootstrap --audio` set 70 URLs and copy nothing; a plain `bootstrap` and a plain `seed` afterwards keep all 70; `smoke --audio` passes all eight checks.
@@ -362,7 +369,7 @@ Next time:
 
 Open after this plan:
 
-- The owner's verdict on the 70 clips, the casting choices and the Tagalog note.
+- The owner's verdict on the 70 clips (the 26 narration lines in the narrator's new voice among them), the casting choices and the Tagalog note.
 - Where production serves clips from (D44 is proposed).
 - ffmpeg in CI, so the two real-encoder tests run there.
 - A lesson removed from the content does not count as audio loss.
