@@ -65,7 +65,7 @@ This plan. Tech debt 57 to 60. Rollback: docs/rollback.md, "Plan 017".
 - [x] The home address chooses; /about; a lesson page marks the visit; the link at the foot of the contents
 - [x] Service worker cache v10
 - [x] The browser test (e2e/landing.spec.ts); every other browser test starts as a returning learner
-- [ ] The home layout baseline (01-tree), from the GitHub runner: the link at the foot of the contents moves it
+- [x] The home layout baseline (01-tree), from the GitHub runner: the link at the foot of the contents moves it (two runs: the boxes, then the screenshot)
 - [ ] The owner approves the Tagalog, or the unapproved strings go back to English before the merge
 - [ ] The owner sees the preview on a phone
 
@@ -90,7 +90,7 @@ What changed while building:
 
 Skipped, and why:
 
-- The 01-tree layout baseline fails locally and in CI until the runner's files are committed. That is the expected failure of this branch.
+- Nothing else. The 01-tree layout baseline failed on the first two pushes, as expected, until the runner's own files were committed.
 - Safari on a real iPhone: no such device here. It is the owner's step.
 - A layout baseline for the landing page itself: not added. The page is new and still waiting on the owner's eye; a baseline now would pin a draft (tech debt 60).
 
