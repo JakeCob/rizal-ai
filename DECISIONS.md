@@ -439,3 +439,13 @@ Context: the owner made a logo for the app: Rizal in front of a gold eight-ray s
 Decision: the logo is the icon set (install, apple, maskable, tab) and the 32px header mark, cut by scripts/render-logo.cjs from brand/logo-source.jpeg. The header on every screen is a navy bar (#12284A) with a gold rule (#E0BF7A) in place of the red stripe. In light mode primary fills, links and focus rings are the navy and the accent is the gold; the page stays aged paper with sepia ink. In dark mode the page is the navy and primary fills are the gold. The flag red stays for errors and wrong answers only. The bookmark ribbon is navy and gold. The plate beside "In Rizal's voice" stays the engraved photograph.
 
 Consequences: the flag blue and yellow are gone from the interface. The script wordmark stays, in gold. The tab icon is a PNG, so app/icon.svg is removed. How the logo image was made is not recorded (brand/SOURCE.md says so); if it came from an image generator, its terms are the owner's to check before wide publicity (tech debt 55).
+
+## D47. The narrator has a voice of its own: three voices, not two
+
+Status: accepted, 2026-12-26, amends D44
+
+Context: D44 kept two voices, one for the men and one for the women, and gave narration to the women's voice. On 2026-12-26 the owner listened to the lessons and found that a narrator who shares a voice with a character is hard to tell from that character. Asked which voice the narrator should have, the owner first took an older man's and then chose a woman's.
+
+Decision: narration has a third voice, `tagapagsalaysay`, described in words as "A Filipino woman in her fifties, a radio drama narrator, low rich voice, measured formal pace" and never cloned from a real person. Its reference clip is committed as content/voices/tagapagsalaysay.wav with its provenance, like the other two. The 26 narration lines were rendered again in it; the 44 character lines did not change. The characters keep D44's two voices, and the men's lines stay in the men's voice.
+
+Consequences: a listener can tell narration from speech in every lesson. Characters who talk to each other can still share a voice (tech debt 43). The take overrides of the first render fell away with the old narration clips, and two new ones took their place (noli-fishing b5 and noli-the-town ex7). The owner's verdict on the 26 new clips is still open, so a retake or a return to another narrator would be a new render of those lines. Everything else in D44 stands.
