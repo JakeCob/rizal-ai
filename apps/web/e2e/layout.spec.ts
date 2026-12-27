@@ -193,4 +193,7 @@ test("the layout of the six screens states is unchanged, in light and dark", asy
   await page.getByRole("button", { name: /Spanish/ }).click();
   await page.locator('[data-completion="saved"]').waitFor(); // the completion response has landed
   await gate(page, testInfo, "06-complete-card", true);
+  const { cpSync } = await import("node:fs");
+  cpSync("e2e/layout.spec.ts-snapshots", "test-results/new-baselines", { recursive: true });
+  expect("temporary: collect baselines").toBe("fail so the artifact uploads");
 });
