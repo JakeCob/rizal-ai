@@ -1,9 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Flame } from "lucide-react";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
-import { ProgressPanel } from "@/components/tree/ProgressPanel";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { LanguagePicker } from "@/components/LanguagePicker";
@@ -14,12 +12,12 @@ import { UnitNav } from "@/components/tree/UnitNav";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import { getApiClient } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { chaptersRead, nextLesson } from "@/lib/tree/summary";
+import { nextLesson } from "@/lib/tree/summary";
 
 /**
  * The contents page (D42). Below 768px it is the phone column. From 768px
- * (D38) a parts nav sits beside the contents, and from 1024px a progress column joins them; both
- * read the same tree and me queries, so the extra columns cost no request.
+ * (D38) a parts nav sits beside the contents, and from 1024px a next-lesson column joins them; both
+ * read the same tree query, so the extra columns cost no request.
  * data-layout="wide" asks the layout frame for the wider width. From xl the
  * frame is gone and this grid caps itself at 100rem, centered, with the side
  * columns fixed and the contents column taking the rest (plan 011). The lg column
@@ -30,7 +28,6 @@ export default function TreePage() {
   const t = useT();
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
   // Its own key, not the practice page's: refetching here must not reshuffle a
   // session in progress. Always fresh, since items fall due by the minute.
   const due = useQuery({
@@ -40,7 +37,6 @@ export default function TreePage() {
   });
 
   const next = tree.data ? nextLesson(tree.data) : null;
-  const chapters = tree.data ? chaptersRead(tree.data.units) : undefined;
   const started = tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ?? false;
 
   return (
@@ -62,14 +58,8 @@ export default function TreePage() {
           className="mr-2 size-8 shrink-0 max-[359px]:hidden"
         />
         <h1 className="mr-auto font-script text-3xl leading-none min-[375px]:text-4xl">RizalAI</h1>
-        <div className="flex items-center gap-3 text-sm font-extrabold sm:gap-4 lg:hidden" aria-live="polite">
-          <span className="flex items-center gap-1 text-gold" aria-label={t.streak}>
-            <Flame aria-hidden className="h-5 w-5" />
-            {me.data?.streak_count ?? "–"}
-          </span>
-        </div>
         <LanguagePicker className="ml-2" />
-        {/* The theme button (plan 013): the header's right end on every width, also from lg where the stats hide. */}
+        {/* The theme button (plan 013): the header's right end on every width. */}
         <ThemeToggle className="sm:ml-1" />
       </header>
       {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
@@ -95,8 +85,7 @@ export default function TreePage() {
         <ReadingBar next={next} started={started} />
       </main>
 
-      <aside aria-label={t.yourProgress} className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4 lg:self-start">
-        <ProgressPanel user={me.data} chapters={chapters} />
+      <aside aria-label={t.upNext} className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4 lg:self-start">
         {tree.data && <NextLessonCard next={next} />}
       </aside>
     </div>

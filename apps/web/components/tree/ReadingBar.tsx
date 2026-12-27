@@ -7,7 +7,7 @@ import type { NextLesson } from "@/lib/tree/summary";
 
 /**
  * Home's one main button (plan 014 E). It stays at the bottom of the phone's
- * screen, in thumb reach. From lg the progress column's card does this job.
+ * screen, in thumb reach. From lg the side column's card does this job.
  */
 export function ReadingBar({ next, started }: { next: NextLesson | null; started: boolean }) {
   const t = useT();

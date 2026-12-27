@@ -68,7 +68,7 @@
    ink text; the Philippine flag's exact colors for fills: primary the flag
    blue #0038A8, danger (the brand stripe, the ribbon) the flag red #CE1126, and
    the accent (the sun, the highlight) the flag yellow #FCD116, which is
-   never text. Gold is the darker page-text gold for XP and streak. --dim is the opacity of the
+   never text. Gold is the darker page-text gold for XP. --dim is the opacity of the
    vignette's earlier lines, tuned per scheme (tech debt 31); --dim-gloss is
    the lighter dim of their English gloss, which is already muted, so it
    stays at 3:1 (plan 013 G). Buttons are flat with

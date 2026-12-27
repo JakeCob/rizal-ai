@@ -191,6 +191,6 @@ test("the layout of the six screens states is unchanged, in light and dark", asy
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("region", { name: "In Rizal's voice" }).waitFor();
   await page.getByRole("button", { name: /Spanish/ }).click();
-  await page.getByText(/day streak/).waitFor(); // the completion response has landed
+  await page.locator('[data-completion="saved"]').waitFor(); // the completion response has landed
   await gate(page, testInfo, "06-complete-card", true);
 });

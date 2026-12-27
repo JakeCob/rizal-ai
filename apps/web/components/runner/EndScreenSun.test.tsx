@@ -91,7 +91,7 @@ describe("end screen sun", () => {
     const t = parseTokens(readFileSync(path.resolve(__dirname, "../../app/globals.css"), "utf8"));
     const c = (n: string) => toRgba(resolveValue(t[scheme].get(n) as string, t[scheme]));
     const under = composite(c(token), alpha, c("background"));
-    // "N XP" is large text (3:1), the correct count and streak are body text (4.5:1).
+    // "N XP" is large text (3:1), the correct count is body text (4.5:1).
     expect(contrast(c("gold"), under)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c("muted-foreground"), under)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c("foreground"), under)).toBeGreaterThanOrEqual(4.5);

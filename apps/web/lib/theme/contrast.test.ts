@@ -41,7 +41,7 @@ type Scheme = "light" | "dark";
 const TODAY: Record<string, string> = {
   "on-success": "white", // text-white on the success button (Runner.tsx)
   "on-danger": "white", // text-white on the danger button (Runner.tsx)
-  gold: "var(--accent-foreground)", // XP and streak text use accent-foreground
+  gold: "var(--accent-foreground)", // XP text uses accent-foreground
   "primary-text": "var(--primary)", // text-primary on links and the play button
   progress: "var(--primary)", // the progress indicator is bg-primary
   highlight: "var(--accent)", // the quoted span is bg-accent/60 (drawn opaque here)
@@ -112,7 +112,7 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["muted-foreground", "muted", TEXT],
   ["muted-foreground", "popover", TEXT],
   ["muted-foreground", "danger@0.15", TEXT], // the explanation on the wrong sheet
-  ["gold", "background", TEXT], // XP and streak text
+  ["gold", "background", TEXT], // XP text
   ["gold", "card", TEXT],
   ["highlight-foreground", "highlight", TEXT], // Rizal's quoted span and the current row
   ["success-foreground", "success@0.15", TEXT], // the correct sheet

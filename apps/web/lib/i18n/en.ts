@@ -14,7 +14,6 @@ export const en = {
   languageLabel: "Language: English",
   toDark: "Switch to dark mode",
   toLight: "Switch to light mode",
-  streak: "Streak",
 
   // Home
   contentsLoading: "Loading contents",
@@ -45,10 +44,6 @@ export const en = {
   // Home, side columns
   parts: "Parts",
   partProgress: (part: string) => `${part} progress`,
-  yourProgress: "Your progress",
-  chaptersReadTerm: "Chapters read",
-  xOfY: (x: number, y: number) => `${x} of ${y}`,
-  days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
   upNext: "Up next",
   allCaughtUp: "All caught up",
   allCaughtUpNote: "New chapters open here as they are written.",
@@ -98,7 +93,6 @@ export const en = {
   notSaved: "Progress could not be saved. Check your connection and finish again.",
   xOfYCorrect: (x: number, y: number) => `${x} of ${y} correct`,
   nothingLost: "Nothing lost. The ones you missed come back in review.",
-  dayStreak: (n: number) => `${n} day streak`,
   backToContents: "Back to contents",
   thePassage: "The passage",
   /** The API's own label for a passage layer. */

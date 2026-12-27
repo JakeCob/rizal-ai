@@ -1,7 +1,7 @@
 /**
  * Plan 010 (D38): the tree at tablet and desktop widths. At 1280x800 a parts
- * nav, the contents in a main landmark and a progress aside sit left to right;
- * at 768x1024 the nav and the contents show and the header keeps the streak.
+ * nav, the contents in a main landmark and an "Up next" aside sit left to right;
+ * at 768x1024 the nav and the contents show and the header has no stats.
  * The mock API keeps its state in memory, so after the lesson the spec goes
  * back to the tree by clicking a link, never by reloading.
  */
@@ -52,10 +52,10 @@ async function playLesson(page: Page) {
   await check();
   await cont();
   await expect(page.getByRole("heading", { name: "Lesson complete" })).toBeVisible();
-  await page.getByText(/day streak/).waitFor();
+  await page.locator('[data-completion="saved"]').waitFor();
 }
 
-test("desktop: units nav, path and progress aside, left to right", async ({ page }, testInfo) => {
+test("desktop: units nav, path and next-lesson aside, left to right", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   test.setTimeout(60_000);
   await page.goto("/");
@@ -84,21 +84,23 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
 
   const nav = page.getByRole("navigation", { name: "Parts" });
   const main = page.getByRole("main");
-  const aside = page.getByRole("complementary", { name: "Your progress" });
+  const aside = page.getByRole("complementary", { name: "Up next" });
   await expect(nav).toBeVisible();
   await expect(main).toBeVisible();
   await expect(aside).toBeVisible();
+  // The aside holds the next lesson only: no progress box, no streak (owner, 2026-12-27).
+  await expect(aside.getByRole("heading")).toHaveText(["Up next"]);
+  await expect(page.getByText(/streak/i)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toBeVisible();
 
   // Left to right without overlap.
   const n = await box(page, ["navigation", { name: "Parts" }]);
   const m = await box(page, ["main"]);
-  const a = await box(page, ["complementary", { name: "Your progress" }]);
+  const a = await box(page, ["complementary", { name: "Up next" }]);
   expect(n.x + n.width).toBeLessThanOrEqual(m.x);
   expect(m.x + m.width).toBeLessThanOrEqual(a.x);
 
-  // The header stats give way to the aside at lg.
-  await expect(page.getByLabel("Streak")).toBeHidden();
+  await expect(page.getByLabel("Streak")).toHaveCount(0);
 
   // The nav's text lines up with the header's first ink (text, not boxes:
   // padding would hide an offset). Since plan 013 E that ink is the round
@@ -142,15 +144,14 @@ test("desktop: units nav, path and progress aside, left to right", async ({ page
   await go.click();
   await playLesson(page);
   await page.getByRole("link", { name: "Back to contents" }).click();
-  await expect(aside.locator("dd").nth(1)).toHaveText("1 of 1");
-  await expect(aside.locator("dd").nth(0)).toHaveText(/1 day/);
+  await expect(page.getByRole("main").getByText("1 of 1 chapters read")).toBeVisible();
   await expect(page.getByRole("link", { name: /Placeholder: the dinner.*read$/ })).toBeVisible();
   await expect(aside).toContainText("All caught up");
   await expect(nav).toContainText("1 of 1 chapters read");
   await expectNoHorizontalOverflow(page);
 });
 
-test("tablet: units nav and path, the aside hidden, the header stats kept", async ({ page }, testInfo) => {
+test("tablet: units nav and path, the aside hidden, no header stats", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "tablet", "tablet viewport only");
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
@@ -158,9 +159,9 @@ test("tablet: units nav and path, the aside hidden, the header stats kept", asyn
   await expect(nav).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toBeVisible();
-  await expect(page.locator('aside[aria-label="Your progress"]')).toHaveCount(1);
-  await expect(page.getByRole("complementary", { name: "Your progress" })).toBeHidden();
-  await expect(page.getByLabel("Streak")).toBeVisible();
+  await expect(page.locator('aside[aria-label="Up next"]')).toHaveCount(1);
+  await expect(page.getByRole("complementary", { name: "Up next" })).toBeHidden();
+  await expect(page.getByLabel("Streak")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Start reading" })).toBeVisible();
   await expect(page.getByLabel("Hearts")).toHaveCount(0);
   // From md the stripe under the header clears the contents and the nav.
