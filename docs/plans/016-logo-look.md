@@ -34,7 +34,7 @@ D46 in DECISIONS.md. Tech debt 55 and 56. Rollback: docs/rollback.md, "Plan 016"
 - [x] Browser theme colors, manifest theme_color, service worker cache v9 with the new files
 - [x] Browser tests: the rule is gold, the header's content edge, not its box, lines up with the columns
 - [x] Layout baseline from the GitHub runner: only the home screenshot changes, and only in the 32px square of the header mark; the gate draws boxes, not colors, so the other five are identical
-- [ ] Owner looks at the preview, then merge
+- [x] Owner looked at the preview page and approved the merge (2026-12-27)
 
 ## Phase 3: Implement
 
