@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
  * picker: the menu goes there.
  *
  * The wordmark is a link to the front page (`home`: "/" from the
- * contents, "#top" on the front page itself). The link also covers the logo
- * mark before it, so a click on either works, and the mark stays decoration.
+ * contents, "#top" on the front page itself). The logo mark before it is a
+ * second link to the same place, so a click on either works.
  */
 export function BrandHeader({
   className,
@@ -29,23 +29,24 @@ export function BrandHeader({
   return (
     <header className={cn("brand-bar flex h-14 items-center justify-between", className)}>
       {/* The logo as the mark: the face and sun cut round from the owner's logo, 32px, before the wordmark; decoration only, so the h1 stays the name. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered 32px asset with its own 1x and 2x files; next/image would add a request-time optimizer for nothing */}
-      <img
-        src="/logo/mark-64.png"
-        srcSet="/logo/mark-64.png 1x, /logo/mark-128.png 2x"
-        width={32}
-        height={32}
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-        className="mr-2 size-8 shrink-0 max-[359px]:hidden"
-      />
+      {/* The mark is a second way to the same place as the wordmark's link, for the pointer only: hidden from
+          screen readers and out of the tab order, so the link is announced once. "contents" gives the link no box of
+          its own, so the mark sits exactly where it did. */}
+      <Link href={home} aria-hidden="true" tabIndex={-1} className="contents">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered 32px asset with its own 1x and 2x files; next/image would add a request-time optimizer for nothing */}
+        <img
+          src="/logo/mark-64.png"
+          srcSet="/logo/mark-64.png 1x, /logo/mark-128.png 2x"
+          width={32}
+          height={32}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="mr-2 size-8 shrink-0 max-[359px]:hidden"
+        />
+      </Link>
       <Wordmark className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">
-        {/* before: an invisible strip over the 40px of the mark to the wordmark's left. */}
-        <Link
-          href={home}
-          className="relative rounded-sm before:absolute before:inset-y-0 before:-left-10 before:w-10 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
+        <Link href={home} className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
           RizalAI
         </Link>
       </Wordmark>

@@ -124,7 +124,12 @@ describe("the tree header mark", () => {
     expect(img).not.toHaveAttribute("loading", "lazy");
     // Directly before the wordmark in the header row, 8px apart (the header
     // stays the h1's parent, which the e2e specs rely on to find it).
-    expect(img.nextElementSibling).toBe(heading);
+    // The mark is wrapped in its own link to the front page (plan 017), hidden from screen readers and the tab order.
+    const markLink = img.parentElement!;
+    expect(markLink.tagName).toBe("A");
+    expect(markLink).toHaveAttribute("aria-hidden", "true");
+    expect(markLink).toHaveAttribute("tabindex", "-1");
+    expect(markLink.nextElementSibling).toBe(heading);
     expect(heading.parentElement?.tagName).toBe("HEADER");
     expect(img).toHaveClass("mr-2");
     // The wordmark takes the row's free space, so the portrait and the name
