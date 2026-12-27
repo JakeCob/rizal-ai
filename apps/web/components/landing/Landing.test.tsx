@@ -57,7 +57,7 @@ beforeEach(() => {
 describe("the landing page", () => {
   it("says what the app is and starts the next lesson in one tap", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 2, name: "Learn Tagalog through the novels of José Rizal." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Meet José Rizal through his novels." })).toBeInTheDocument();
     // Both start links, the one at the top and the one at the foot.
     await vi.waitFor(() => {
       const start = screen.getAllByRole("link", { name: "Start reading" });
@@ -87,23 +87,44 @@ describe("the landing page", () => {
     expect(hasVisited()).toBe(true);
   });
 
-  it("has a menu in the top bar: home, the novels, the biography, the lessons", async () => {
+  it("has a menu in the top bar: works, life, talk, quiz, contact", async () => {
     const user = userEvent.setup();
     open();
     const menu = screen.getByRole("navigation", { name: "Sections of this page" });
     const links = within(menu).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Home", "#top"],
-      ["Novels", "#novels"],
-      ["Biography", "#biography"],
-      ["Lessons", "/"],
+      ["Works", "#works"],
+      ["Life", "#life"],
+      ["Talk", "#talk"],
+      ["Quiz", "/"],
+      ["Contact", "#contact"],
     ]);
     // Each address in the menu is a place on the page.
-    for (const id of ["top", "novels", "biography"]) expect(document.getElementById(id), id).not.toBeNull();
-    // Lessons is the contents page, so it marks the visit like "See all the chapters".
+    for (const id of ["works", "life", "talk", "contact"]) expect(document.getElementById(id), id).not.toBeNull();
+    // Quiz is the contents page, where each chapter ends in its questions, so it marks the visit.
     links[3].addEventListener("click", (e) => e.preventDefault());
     await user.click(links[3]);
     expect(hasVisited()).toBe(true);
+  });
+
+  it("does not say the app teaches Tagalog", () => {
+    open();
+    expect(screen.queryByText(/learn Tagalog/i)).toBeNull();
+    expect(screen.getByText("Read and hear Noli Me Tángere in short chapters, retold in today's Tagalog, with a quiz after each.")).toBeInTheDocument();
+  });
+
+  it("says talking to Rizal is coming later, and that it will be an AI character", () => {
+    open();
+    const talk = screen.getByRole("region", { name: "Talk to Rizal" });
+    expect(within(talk).getByText("Coming later")).toBeInTheDocument();
+    expect(within(talk).getByText(/an AI character answers as Rizal/)).toBeInTheDocument();
+    expect(within(talk).queryByRole("link")).toBeNull();
+  });
+
+  it("has a contact section with the feedback link", () => {
+    open();
+    const contact = screen.getByRole("region", { name: "Contact" });
+    expect(within(contact).getByRole("link", { name: /Send feedback/ })).toBeInTheDocument();
   });
 
   it("shows the Noli with its real cover and three playable lines of lesson 1", async () => {

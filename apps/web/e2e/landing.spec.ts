@@ -10,7 +10,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-const TITLE = "Learn Tagalog through the novels of José Rizal.";
+const TITLE = "Meet José Rizal through his novels.";
 
 test.describe("a first-time visitor", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -61,7 +61,7 @@ test.describe("a first-time visitor", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Language: English" }).click();
     await page.getByRole("button", { name: "Tagalog", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 2, name: "Matuto ng Tagalog sa mga nobela ni José Rizal." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Kilalanin si José Rizal sa kanyang mga nobela." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Simulan ang pagbasa" }).first()).toBeVisible();
   });
 });

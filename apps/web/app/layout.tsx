@@ -37,7 +37,7 @@ const allura = Allura({
 
 export const metadata: Metadata = {
   title: "RizalAI",
-  description: "Learn Tagalog through the world of Jose Rizal.",
+  description: "The works and life of José Rizal, one short chapter at a time.",
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "RizalAI" },
 };

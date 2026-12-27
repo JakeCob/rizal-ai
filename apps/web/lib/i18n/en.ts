@@ -104,8 +104,8 @@ export const en = {
   plateCaption: "Jose Rizal, 1890s",
 
   // The landing page (plan 017)
-  landingTitle: "Learn Tagalog through the novels of José Rizal.",
-  landingLead: "Short chapters retold in today's Tagalog, read aloud line by line, with exercises after each.",
+  landingTitle: "Meet José Rizal through his novels.",
+  landingLead: "Read and hear Noli Me Tángere in short chapters, retold in today's Tagalog, with a quiz after each.",
   seeAllChapters: "See all the chapters",
   aboutRizalAI: "About RizalAI",
   theNovels: "The novels",
@@ -128,10 +128,15 @@ export const en = {
   life1891: "El Filibusterismo is printed in Ghent.",
   life1892: "Arrested in Manila and banished to Dapitan, in Mindanao. He stays four years.",
   navLabel: "Sections of this page",
-  navHome: "Home",
-  navNovels: "Novels",
-  navBiography: "Biography",
-  navLessons: "Lessons",
+  navWorks: "Works",
+  navLife: "Life",
+  navTalk: "Talk",
+  navQuiz: "Quiz",
+  navContact: "Contact",
+  talkTitle: "Talk to Rizal",
+  talkAbout: "Ask about his life and his books, and an AI character answers as Rizal. What it says will not be his own words.",
+  contactTitle: "Contact",
+  contactAbout: "A question, a correction or an idea? Send it here.",
   life1896: "Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.",
 };
 

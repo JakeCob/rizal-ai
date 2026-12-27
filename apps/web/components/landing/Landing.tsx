@@ -71,23 +71,25 @@ export function Landing({ home = false }: { home?: boolean }) {
     <div id="top" data-landing={home ? "home" : "about"} data-layout="wide" className="flex flex-1 flex-col px-4 md:px-10">
       {/* From 1280px the bar also crosses the body's 1.5rem gutters (4rem a side in all), and its padding is that plus the gap beside the 72rem column, so the logo and the buttons line up with the column. */}
       <BrandHeader className="-mx-4 px-4 md:-mx-10 md:rounded-t-3xl md:px-10 xl:-mx-16 xl:rounded-none xl:sticky xl:top-0 xl:z-30 xl:px-[max(4rem,calc((100%-72rem)/2+4rem))]">
-        {/* The menu: places on this page, then the contents. Hidden on a phone, where the bar has no room and the page is one short scroll.
+        {/* The menu: places on this page, then the contents. Hidden below 1024px, where the bar has no room and the page is one short scroll.
             From 1280px the bar stays at the top of the window while the page scrolls, so the menu is always at hand. */}
-        <nav aria-label={t.navLabel} className="hidden items-center md:flex">
-          {(
-            [
-              ["#top", t.navHome],
-              ["#novels", t.navNovels],
-              ["#biography", t.navBiography],
-            ] as const
-          ).map(([href, label]) => (
-            <a key={href} href={href} className={NAV_LINK}>
-              {label}
-            </a>
-          ))}
+        <nav aria-label={t.navLabel} className="hidden items-center lg:flex">
+          <a href="#works" className={NAV_LINK}>
+            {t.navWorks}
+          </a>
+          <a href="#life" className={NAV_LINK}>
+            {t.navLife}
+          </a>
+          <a href="#talk" className={NAV_LINK}>
+            {t.navTalk}
+          </a>
+          {/* The quiz is in the chapters: each one ends in its questions. */}
           <Link href="/" onClick={markVisited} className={NAV_LINK}>
-            {t.navLessons}
+            {t.navQuiz}
           </Link>
+          <a href="#contact" className={NAV_LINK}>
+            {t.navContact}
+          </a>
         </nav>
       </BrandHeader>
       <main className="flex flex-1 flex-col items-center pb-6 lg:mx-auto lg:w-full lg:max-w-6xl lg:pb-10">
@@ -109,7 +111,7 @@ export function Landing({ home = false }: { home?: boolean }) {
         <Divider className="mt-6 w-full" />
 
         {/* One column on a phone and a tablet; from 1024px the two novels sit side by side. */}
-        <section id="novels" aria-labelledby="landing-novels" className="scroll-mt-20 mt-6 flex w-full flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-16">
+        <section id="works" aria-labelledby="landing-novels" className="scroll-mt-20 mt-6 flex w-full flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-16">
           <h2 id="landing-novels" className="text-center font-script text-4xl leading-none lg:col-span-full lg:text-5xl">
             {t.theNovels}
           </h2>
@@ -146,7 +148,7 @@ export function Landing({ home = false }: { home?: boolean }) {
 
         <Divider className="mt-10 w-full" />
 
-        <section id="biography" aria-labelledby="landing-life" className="scroll-mt-20 mt-6 w-full lg:max-w-3xl">
+        <section id="life" aria-labelledby="landing-life" className="scroll-mt-20 mt-6 w-full lg:max-w-3xl">
           <div className="flex items-start justify-between gap-4">
             <h2 id="landing-life" className="rule-double pb-1 font-script text-3xl leading-tight min-[420px]:text-4xl">
               {t.lifeTitle}
@@ -182,8 +184,26 @@ export function Landing({ home = false }: { home?: boolean }) {
         </section>
 
         <div className="mt-10 flex w-full flex-col items-center">{start}</div>
-        <p className="px-6 pt-6 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
-        <FeedbackLink />
+
+        <Divider className="mt-10 w-full" />
+
+        {/* Not built yet (plan 018 holds the draft): named here so a visitor knows it is coming, and told plainly that it will be an AI character. */}
+        <section id="talk" aria-labelledby="landing-talk" className="mt-6 flex w-full scroll-mt-20 flex-col items-center text-center">
+          <h2 id="landing-talk" className="font-script text-4xl leading-none lg:text-5xl">
+            {t.talkTitle}
+          </h2>
+          <p className="mt-3 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">{t.comingLater}</p>
+          <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-balance">{t.talkAbout}</p>
+        </section>
+
+        <section id="contact" aria-labelledby="landing-contact" className="mt-10 flex w-full scroll-mt-20 flex-col items-center text-center">
+          <h2 id="landing-contact" className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            {t.contactTitle}
+          </h2>
+          <p className="mt-2 text-sm">{t.contactAbout}</p>
+          <FeedbackLink />
+        </section>
+        <p className="px-6 pt-4 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
       </main>
     </div>
   );

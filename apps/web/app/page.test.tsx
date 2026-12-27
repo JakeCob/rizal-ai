@@ -38,7 +38,7 @@ beforeEach(() => {
 describe("home", () => {
   it("shows a first-time visitor the landing page", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 2, name: /Learn Tagalog through the novels/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Meet José Rizal through his novels/ })).toBeInTheDocument();
     await screen.findAllByRole("link", { name: "Start reading" });
     expect(screen.queryByText("0 of 1 chapters read")).toBeNull();
   });
@@ -47,7 +47,7 @@ describe("home", () => {
     markVisited();
     open();
     expect((await screen.findAllByText("0 of 1 chapters read")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("heading", { level: 2, name: /Learn Tagalog through the novels/ })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /Meet José Rizal through his novels/ })).toBeNull();
   });
 
   it("takes a learner who already read a chapter to the contents and remembers them", async () => {
