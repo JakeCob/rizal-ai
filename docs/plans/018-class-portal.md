@@ -1,0 +1,189 @@
+# Plan 018: classes for teachers and students
+
+Workflow phases 0 to 5. Status: a draft for the owner to approve. Nothing here is built, and no code is written until the owner says so. Opened 2026-12-27. It does not touch the launch of 2026-12-30.
+
+Scope: the owner wants RizalAI to be "an educational tool for students learning Jose Rizal and his works", with "a portal or log in for students and teachers", where "teachers could create a quiz or something". Agreed with the owner on 2026-12-27, question by question:
+
+- The launch of 2026-12-30 stays as planned. This is planned now and built after.
+- Two kinds of student: people learning Tagalog (today's lessons), and Filipino students who already speak the language and study the novels in school.
+- A teacher's first job in the app: make a class, assign chapters, and see who finished and their scores. Teacher-written quizzes come later.
+- Students join with a class code and a nickname. No email and no password.
+- Teachers sign in with a link sent to their email. No password.
+- The first study material for Filipino students: comprehension questions on the seven retold chapters that exist.
+- The first teacher to try it teaches Filipino in Grade 9 or 10, and the owner knows them.
+
+Not in scope (later, each its own plan): teacher-written quizzes, El Filibusterismo, the real chapters in a public domain translation (issue #28 covers editions of the real text), a biography unit, grades export, school-wide accounts, parents, Google sign-in, a phone app.
+
+## What changes about the product
+
+Today RizalAI teaches Tagalog to people who do not speak it, and everyone is an anonymous visitor (D33). This plan adds a second audience and the first accounts. Three things follow, and the owner should read them before approving:
+
+1. SPEC.md changes. Section 1 (who it is for) gains Filipino students and their teachers. Section 6.1 keeps "no sign-up form" for someone learning alone, and gains classes.
+2. D33 is amended, not replaced. A learner alone stays anonymous. A student in a class is the same anonymous session with a nickname attached to a class. Only teachers get an account with an email.
+3. The app will hold data about minors. The design below keeps that to a nickname and scores, and says how it is deleted. A privacy notice is part of the work, and the owner should have it read by someone who knows the Data Privacy Act of 2012 before a real class uses it. This plan is not legal advice.
+
+## Phase 0: Setup
+
+### Who does what
+
+- A learner alone: as today. No account, nothing new.
+- A teacher: signs in by email link, makes classes, shares each class's code, assigns chapters, reads progress.
+- A student: opens the app, types a class code and a nickname, and is in. Their work in the app counts for the class from then on.
+
+### Behaviors
+
+Teachers:
+
+1. Given a teacher on the sign-in page, when they type their email, then the page says "check your email" whether or not the address is known, and a known address is sent a link that works once and for 15 minutes.
+2. Given a teacher opens a valid link, then they are signed in on that browser for 30 days and see their classes. A used or expired link signs nobody in and offers a new one.
+3. Given a signed-in teacher, when they make a class with a name and a track (Tagalog learners, or Filipino students), then the class gets a six-character code that is easy to read aloud (no 0, O, 1, I or L).
+4. Given a class, when the teacher assigns chapters, with an optional date for each, then its students see those chapters first on their contents page.
+5. Given a class with students, then the teacher sees one row per student: nickname, chapters finished, score per chapter (first try), and when they were last active; and per chapter, the questions most often missed.
+6. Given a teacher, then every class, student and score they can reach is one of their own. Another teacher's class code or id returns "not found".
+7. Given a teacher removes a student, archives a class or deletes a class, then removal detaches the student, archiving closes the code and keeps the scores, and deleting erases the class's nicknames and its link to the students' work.
+
+Students:
+
+8. Given a student with a class code, when they type it with a nickname, then they are in the class and land on the contents page with the assigned chapters first. No email, no password, no other question.
+9. Given a nickname already taken in that class, then the student is asked for another. Given a wrong code, then the page says so, and after ten wrong tries from one browser it waits a minute.
+10. Given a student has joined, then they are shown a personal return code once, with the words "write this down". On a new phone or a cleared browser, the class code and the return code bring their work back. The teacher can issue a new return code for a student who lost theirs.
+11. Given a student in a Filipino students class, then each chapter is the retold scene, read aloud as today, followed by the study questions in Filipino. The vocabulary and translation exercises are left out for them.
+12. Given a student in a Tagalog learners class, then each chapter is exactly today's lesson.
+13. Given a student leaves a class, or the class is deleted, then they keep using the app alone and their own progress stays.
+
+Everyone:
+
+14. Given a learner who never joins a class, then nothing in the app changes for them.
+15. Given the classes feature is switched off (a flag on the API), then the sign-in and join pages say classes are not open yet, and nothing else changes.
+16. Given any page with a nickname field, then it says "use a first name or a nickname, not your full name".
+
+### Design
+
+Identity (amends D33):
+
+- A student is the `users` row they already have from the anonymous session. Joining a class adds a `class_members` row with their nickname. Nothing about the session token changes.
+- A teacher is a new `teachers` row with an email. Their session is a separate token with a teacher claim, signed the same way, valid 30 days.
+- The return code (behavior 10) is stored hashed. Using it moves the class membership to the new browser's session.
+
+New tables (contracts change in apps/api first, then exported, then the web types regenerated):
+
+| Table | Holds |
+|---|---|
+| teachers | id, email (unique, lower case), created_at |
+| login_links | hash of the token, teacher id, expires_at, used_at |
+| classes | id, teacher id, name, track (tagalog or filipino), code (unique), created_at, archived_at |
+| class_members | class id, user id, nickname (unique in the class), return code hash, joined_at |
+| assignments | class id, lesson id, due date (optional) |
+
+Progress is not copied anywhere: the teacher's view reads the tables that exist (`exercise_attempts`, `user_progress`) for the class's members, and every such query filters on the teacher's own id in code, as AGENTS.md requires for learner data.
+
+Study questions for Filipino students:
+
+- The exercise type `comprehension_mc` already exists (21 in the content today), so no new exercise type is needed.
+- Each of the seven chapters gets a set of about six questions in Filipino on characters, events and themes, in the lesson's YAML under a study section. Ids stay uuid5 of slugs and keys.
+- Every question must be answerable from the retold scene, and its answer must also be true of Rizal's chapter. The owner approves the Filipino, as for all Tagalog in the app. The teacher is asked to read them before their class does.
+
+Email (a stack choice, raised here and not decided):
+
+- Sign-in links need a service that sends email. The API calls it behind a protocol with a fake, like the other external clients, so tests never touch the network.
+- Recommended: Resend. Alternatives: Postmark, Amazon SES.
+- Whichever is chosen, sending to teachers' inboxes reliably needs a domain the owner controls. The app lives at rizal-ai.vercel.app and has no domain of its own. A domain is a small yearly cost and the owner's purchase to make.
+- The key goes in the Railway dashboard, never in chat or GitHub.
+
+Who may be a teacher, for the pilot:
+
+- Recommended: a list of allowed emails that the owner sets on the API. Only those addresses are sent links. It stops strangers from using the app to send email, and it fits a pilot with one teacher. Open sign-up for teachers is a later decision.
+
+Privacy, in plain words:
+
+- Students: a nickname, which class, and their answers and scores. No email, no full name, no birthday, no school id, no photo.
+- Teachers: an email address.
+- A page at /privacy says this in English and Tagalog.
+- Deleting a class erases its nicknames. An archived class is deleted 12 months after archiving. A teacher can ask for their account and classes to be erased.
+- Logs never contain nicknames, emails, class codes or return codes.
+
+Security:
+
+- Class codes: six characters from 31, about 890 million combinations, with the wait in behavior 9 against guessing.
+- Sign-in links: random, single use, 15 minutes, stored hashed. The same answer for known and unknown emails. At most five links per address per hour.
+- A class holds at most 60 students, so a leaked code cannot fill the database.
+
+### Phases and dependencies
+
+| Phase | What | Needs |
+|---|---|---|
+| A | Study questions for the seven chapters, in Filipino | The owner's approval of the wording |
+| B | Teacher sign-in; classes and codes; students join and return | The email service and domain decision |
+| C | Assignments; the teacher's progress view; /privacy | B |
+| D | The pilot: one teacher, one class, two weeks | A and C; the privacy notice read by someone who knows the law |
+
+A does not depend on B or C and is worth having even without classes. B and C are behind the flag until D.
+
+A rough size: A is about a week, mostly writing and checking questions. B and C are about two weeks together. This is an estimate, not a promise.
+
+### Open questions
+
+For the owner:
+
+1. The email service, and whether to buy a domain (see Email above).
+2. Teachers for the pilot by an allowed list (recommended), or open sign-up.
+3. Who reads the privacy notice before a real class uses the app.
+4. The 12 months before an archived class is deleted: keep, shorten or lengthen.
+
+For the teacher, before Phase A is written:
+
+1. Which grade, and which chapters of the Noli the class is on between January and March.
+2. How students would use it: phones in class, a computer room, or at home. How good the connection is.
+3. What they need to see to give a mark: finished or not, a score, or each answer.
+4. Whether retold scenes are acceptable as class material beside the textbook, or only as review.
+5. Whether the school has rules on apps that students sign into.
+
+## Phase 1: Document
+
+This plan. On approval, and before any code:
+
+- DECISIONS.md: a new entry, "Classes: teachers have accounts, students join by code", amending D33. Drafted above under Design, Identity.
+- SPEC.md: sections 1 and 6.1, as described under "What changes about the product".
+- docs/architecture.md: the five tables and the two kinds of session.
+- docs/tech-debt.md and docs/rollback.md: entries for plan 018. Rollback in short: switch the flag off; the tables stay and are read by nothing.
+
+## Phase 2: Plan
+
+Tests fail first, shown failing, at every step.
+
+Phase A:
+
+- [ ] The teacher answers the five questions above
+- [ ] Study questions for chapter 1, approved by the owner, as the pattern for the rest
+- [ ] A content test: every chapter has its study set, every question has one right answer, ids are stable
+- [ ] The other six chapters
+- [ ] The lesson shows the study set when the track is Filipino (web tests; strings in en.ts and tl.ts)
+
+Phase B:
+
+- [ ] Contracts first: teacher session, class, membership
+- [ ] Migration for the five tables; tests on a scratch database
+- [ ] The email protocol, its fake, and the chosen service's adapter
+- [ ] Sign-in links: request, use, expiry, reuse, rate limit, the same answer for unknown emails
+- [ ] Classes: create, code, archive, delete. Every query filters on the teacher's id; a test tries another teacher's class and gets "not found"
+- [ ] Join: code, nickname, taken nickname, wrong code and the wait, the 60 student cap
+- [ ] The return code: shown once, used on a new browser, reissued by the teacher
+- [ ] The flag: off by default; the pages say classes are not open yet
+
+Phase C:
+
+- [ ] Assignments, and the assigned chapters first on the student's contents page
+- [ ] The teacher's view: per student and per chapter, at 375px and on a PC
+- [ ] /privacy in English and Tagalog
+- [ ] Deleting a class erases nicknames; the 12 month deletion job; a test for each
+- [ ] Keyboard and screen reader checks on every new page
+
+Phase D:
+
+- [ ] The privacy notice read by someone who knows the law
+- [ ] The flag on in production, with the owner's word
+- [ ] One class for two weeks; the teacher's feedback written into this plan
+
+## Phase 3 to Phase 5
+
+Not started.
