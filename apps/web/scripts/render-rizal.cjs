@@ -1,23 +1,20 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- a CommonJS script run directly by node, not app code */
 /**
- * Renders every Rizal portrait asset from the public domain photograph
- * (public/rizal/source.jpg, see public/rizal/SOURCE.md), plan 013 E, D40.
+ * Renders the Rizal plate (the engraved portrait beside "In Rizal's voice")
+ * from the public domain photograph (public/rizal/source.jpg, see
+ * public/rizal/SOURCE.md), plan 013 E, D40. Since plan 016 (D46) the icons
+ * and the header mark come from the owner's logo (scripts/render-logo.cjs).
  * Run from apps/web: `node scripts/render-rizal.cjs`. Do not hand-edit the
  * outputs; change the treatment here and re-run.
  *
  * The treatment, in order:
- * 1. crop to head and shoulders, the face centered and about 60 percent of
- *    the frame height;
+ * 1. crop to head and shoulders;
  * 2. grayscale, levels normalized;
  * 3. a sepia duotone in the app's ink: shadows toward the ink (#3f2717),
  *    midtones and highlights toward the paper (#f6ead1);
  * 4. an engraving line screen (fine horizontal lines that darken the
- *    shadows only), from 128px up; below that it muddies the face, so the
- *    32px header portrait is left clean;
- * 5. a soft vignette: the round portraits fade to transparent inside their
- *    circle, the plate fades to the paper inside an oval, and the icons fade
- *    to the paper inside a hard circle framed by a thin gold ring on the flag
- *    blue.
+ *    shadows only);
+ * 5. a soft vignette: the plate fades to the paper inside an oval.
  *
  * sharp is the copy Next ships (no dependency of our own), resolved through
  * next's own package. At the end of a run the script writes
@@ -49,17 +46,8 @@ const sharp = loadSharp();
 const SOURCE = path.join(WEB, "public/rizal/source.jpg");
 const INK = [63, 39, 23]; // --foreground, light
 const PAPER = [246, 234, 209]; // --background, light
-const BLUE = "#0038A8"; // the flag's blue
-const GOLD = "#FCD116"; // the flag's yellow
 
-/**
- * Crops on the 955x1358 source. The icons take head and shoulders with the
- * hair clear of the ring; the 32px header mark takes a tighter square so the
- * face (hairline to chin, about 460px) is about 60 percent of its height; the
- * plate is 3:4.
- */
-const CROP_SQUARE = { left: 75, top: 30, width: 820, height: 820 };
-const CROP_HEAD = { left: 125, top: 110, width: 720, height: 720 };
+/** The crop on the 955x1358 source: the plate is 3:4. */
 const CROP_PLATE = { left: 105, top: 20, width: 750, height: 1000 };
 
 const smoothstep = (a, b, x) => {
@@ -84,25 +72,6 @@ async function toned(crop, w, h, { engrave }) {
   };
 }
 
-/** A round portrait of size n, fading to transparent inside its circle. */
-async function roundPortrait(n) {
-  const px = await toned(CROP_HEAD, n, n, { engrave: n >= 128 });
-  const out = Buffer.alloc(n * n * 4);
-  const r = n / 2;
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const d = Math.hypot(x + 0.5 - r, y + 0.5 - r) / r;
-      const [R, G, B] = px(x, y);
-      const i = (y * n + x) * 4;
-      out[i] = R;
-      out[i + 1] = G;
-      out[i + 2] = B;
-      out[i + 3] = Math.round(255 * (1 - smoothstep(0.86, 1, d)));
-    }
-  }
-  return sharp(out, { raw: { width: n, height: n, channels: 4 } }).png();
-}
-
 /** The reflection card's plate, w wide at 3:4, fading to the paper inside an oval. */
 async function plate(w) {
   const h = Math.round((w * 4) / 3);
@@ -120,50 +89,9 @@ async function plate(w) {
   return sharp(out, { raw: { width: w, height: h, channels: 3 } }).png();
 }
 
-/**
- * An icon of size s: the flag blue (rounded corners unless full bleed), the
- * portrait disc fading to the paper at its rim, and a thin gold ring round it.
- * `disc` is the portrait's radius as a share of s (smaller on the maskable,
- * so the ring stays inside the 40 percent safe circle).
- */
-async function icon(s, { disc, rounded }) {
-  const d = Math.round(s * disc * 2);
-  const px = await toned(CROP_SQUARE, d, d, { engrave: s >= 192 });
-  const face = Buffer.alloc(d * d * 4);
-  const r = d / 2;
-  for (let y = 0; y < d; y++) {
-    for (let x = 0; x < d; x++) {
-      const dist = Math.hypot(x + 0.5 - r, y + 0.5 - r);
-      const k = smoothstep(0.78, 1, dist / r);
-      const c = px(x, y);
-      const i = (y * d + x) * 4;
-      for (let j = 0; j < 3; j++) face[i + j] = Math.round(mix(c[j], PAPER[j], k));
-      face[i + 3] = Math.round(255 * Math.min(1, Math.max(0, r - dist + 0.5)));
-    }
-  }
-  const ring = Math.max(1.5, s * 0.022);
-  const rx = rounded ? Math.round(s * 0.22) : 0;
-  const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}"><rect width="${s}" height="${s}" rx="${rx}" fill="${BLUE}"/></svg>`;
-  const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}"><circle cx="${s / 2}" cy="${s / 2}" r="${r + ring / 2}" fill="none" stroke="${GOLD}" stroke-width="${ring}"/></svg>`;
-  const off = Math.round((s - d) / 2);
-  const facePng = await sharp(face, { raw: { width: d, height: d, channels: 4 } }).png().toBuffer();
-  return sharp(Buffer.from(bg)).composite([
-    { input: facePng, left: off, top: off },
-    { input: Buffer.from(rim), left: 0, top: 0 },
-  ]).png();
-}
-
 const OUTPUTS = [
-  ["public/rizal/portrait-64.png", () => roundPortrait(64)],
-  ["public/rizal/portrait-128.png", () => roundPortrait(128)],
   ["public/rizal/plate-240.png", () => plate(240)],
   ["public/rizal/plate-480.png", () => plate(480)],
-  // iOS rounds the apple icon itself and paints transparent corners black, so it is full bleed.
-  ["app/apple-icon.png", () => icon(180, { disc: 0.38, rounded: false })],
-  ["public/icon-192.png", () => icon(192, { disc: 0.38, rounded: true })],
-  ["public/icon-512.png", () => icon(512, { disc: 0.38, rounded: true })],
-  // The maskable icon is full bleed, with the ring inside the 40 percent safe circle.
-  ["public/icon-maskable-512.png", () => icon(512, { disc: 0.33, rounded: false })],
 ];
 
 async function main() {

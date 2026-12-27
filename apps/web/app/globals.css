@@ -64,11 +64,13 @@
   }
 }
 
-/* RizalAI tokens (D40, plan 013): the old book. Aged paper pages and sepia
-   ink text; the Philippine flag's exact colors for fills: primary the flag
-   blue #0038A8, danger (the brand stripe, the ribbon) the flag red #CE1126, and
-   the accent (the sun, the highlight) the flag yellow #FCD116, which is
-   never text. Gold is the darker page-text gold for XP. --dim is the opacity of the
+/* RizalAI tokens (D40, plan 013; D46, plan 016): the old book in the logo's
+   colors. Aged paper pages and sepia ink text; the logo's navy #12284A for
+   primary fills and the header bar, and its gold #E0BF7A for the accent (the
+   sun, the rule under the bar), which is never text on paper. Danger stays the
+   flag red #CE1126, for errors and wrong answers only. The --bar-* tokens are
+   the header bar's own set (the brand-bar utility below), and --ribbon is the
+   bookmark over the current row. Gold is the darker page-text gold for XP. --dim is the opacity of the
    vignette's earlier lines, tuned per scheme (tech debt 31); --dim-gloss is
    the lighter dim of their English gloss, which is already muted, so it
    stays at 3:1 (plan 013 G). Buttons are flat with
@@ -82,10 +84,10 @@
   --card-foreground: oklch(0.3 0.045 55);
   --popover: oklch(0.955 0.03 88);
   --popover-foreground: oklch(0.3 0.045 55);
-  --primary: oklch(0.3957 0.1864 262.24);
+  --primary: oklch(0.279 0.0689 258.86);
   --primary-foreground: oklch(0.97 0.02 88);
-  --primary-text: oklch(0.3957 0.1864 262.24);
-  --accent: oklch(0.8724 0.1757 93.47);
+  --primary-text: oklch(0.279 0.0689 258.86);
+  --accent: oklch(0.818 0.0953 84.84);
   --accent-foreground: oklch(0.3 0.045 55);
   --gold: oklch(0.47 0.095 75);
   --highlight: oklch(0.93 0.08 92);
@@ -93,19 +95,26 @@
   --muted: oklch(0.89 0.035 82);
   --muted-foreground: oklch(0.47 0.04 55);
   --border: oklch(0.8 0.04 80);
-  --ring: oklch(0.3957 0.1864 262.24);
+  --ring: oklch(0.279 0.0689 258.86);
   --success: oklch(0.5 0.11 140);
   --success-foreground: oklch(0.34 0.09 140);
   --on-success: oklch(0.97 0.02 88);
   --danger: oklch(0.5412 0.2127 24.79);
   --danger-foreground: oklch(0.4 0.15 25);
   --on-danger: oklch(0.97 0.02 88);
-  --progress: oklch(0.3957 0.1864 262.24);
+  --progress: oklch(0.279 0.0689 258.86);
   --primary-tint: oklch(0.9 0.018 250);
   --dim: 0.62;
   --dim-gloss: 0.75;
   --overlay: oklch(0.3 0.045 55 / 12%);
   --bar-shadow: oklch(0.3 0.045 55 / 30%);
+  --bar: oklch(0.279 0.0689 258.86);
+  --bar-foreground: oklch(0.97 0.02 88);
+  --bar-muted: oklch(0.4 0.07 258);
+  --bar-muted-foreground: oklch(0.82 0.03 250);
+  --bar-gold: oklch(0.818 0.0953 84.84);
+  --ribbon: oklch(0.279 0.0689 258.86);
+  --ribbon-stitch: oklch(0.818 0.0953 84.84);
   --desk: oklch(0.9 0.04 82);
   --calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7.1 6Q8.46 4.46 10 6Q8.46 7.54 7.1 6M6 7.1Q7.54 8.46 6 10Q4.46 8.46 6 7.1M4.9 6Q3.54 7.54 2 6Q3.54 4.46 4.9 6M6 4.9Q4.46 3.54 6 2Q7.54 3.54 6 4.9M7.84 7.84L9.25 9.25M4.16 7.84L2.75 9.25M4.16 4.16L2.75 2.75M7.84 4.16L9.25 2.75M5.3 6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0M19.1 18Q20.46 16.46 22 18Q20.46 19.54 19.1 18M18 19.1Q19.54 20.46 18 22Q16.46 20.46 18 19.1M16.9 18Q15.54 19.54 14 18Q15.54 16.46 16.9 18M18 16.9Q16.46 15.54 18 14Q19.54 15.54 18 16.9M19.84 19.84L21.25 21.25M16.16 19.84L14.75 21.25M16.16 16.16L14.75 14.75M19.84 16.16L21.25 14.75M17.3 18a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0' fill='none' stroke='%233f2717' stroke-opacity='.07' stroke-width='.75'/%3E%3C/svg%3E");
   --radius: 0.75rem;
@@ -115,42 +124,49 @@
   --frame-w: 45rem;
 }
 
-/* The dark set, lamplight: deep brown pages, paper-cream text, the exact
-   flag yellow, and a lighter blue and red for fills (the flag's own fall
-   under 3:1 on the brown). Progress fills use the gold. */
+/* The dark set (D46): the logo itself. Navy pages, paper-cream text, and the
+   logo's gold for primary fills, links and progress. A lighter red for
+   errors (the flag's own falls under 3:1 on the navy). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: oklch(0.23 0.03 55);
+    --background: oklch(0.2 0.045 260);
     --foreground: oklch(0.95 0.025 88);
-    --card: oklch(0.28 0.035 55);
+    --card: oklch(0.25 0.05 259);
     --card-foreground: oklch(0.95 0.025 88);
-    --popover: oklch(0.3 0.035 55);
+    --popover: oklch(0.27 0.05 259);
     --popover-foreground: oklch(0.95 0.025 88);
-    --primary: oklch(0.53 0.13 262);
-    --primary-foreground: oklch(0.985 0.01 90);
-    --primary-text: oklch(0.8 0.1 262);
-    --accent: oklch(0.8724 0.1757 93.47);
-    --accent-foreground: oklch(0.28 0.04 55);
-    --gold: oklch(0.86 0.15 90);
-    --highlight: oklch(0.45 0.08 75);
+    --primary: oklch(0.818 0.0953 84.84);
+    --primary-foreground: oklch(0.22 0.05 259);
+    --primary-text: oklch(0.86 0.09 86);
+    --accent: oklch(0.818 0.0953 84.84);
+    --accent-foreground: oklch(0.22 0.05 259);
+    --gold: oklch(0.86 0.1 86);
+    --highlight: oklch(0.42 0.07 80);
     --highlight-foreground: oklch(0.96 0.03 90);
-    --muted: oklch(0.31 0.035 55);
-    --muted-foreground: oklch(0.76 0.03 80);
-    --border: oklch(0.4 0.04 60);
-    --ring: oklch(0.8 0.1 262);
+    --muted: oklch(0.29 0.045 259);
+    --muted-foreground: oklch(0.78 0.03 250);
+    --border: oklch(0.42 0.05 258);
+    --ring: oklch(0.86 0.09 86);
     --success: oklch(0.72 0.14 142);
     --success-foreground: oklch(0.88 0.1 142);
     --on-success: oklch(0.22 0.05 142);
     --danger: oklch(0.68 0.19 25);
     --danger-foreground: oklch(0.86 0.07 25);
     --on-danger: oklch(0.22 0.06 25);
-    --progress: oklch(0.86 0.15 90);
-    --primary-tint: oklch(0.33 0.03 70);
+    --progress: oklch(0.818 0.0953 84.84);
+    --primary-tint: oklch(0.3 0.05 258);
     --dim: 0.5;
     --dim-gloss: 0.75;
     --overlay: oklch(0 0 0 / 45%);
     --bar-shadow: oklch(0 0 0 / 60%);
-    --desk: oklch(0.19 0.03 55);
+    --bar: oklch(0.25 0.05 259);
+    --bar-foreground: oklch(0.95 0.025 88);
+    --bar-muted: oklch(0.36 0.05 258);
+    --bar-muted-foreground: oklch(0.78 0.03 250);
+    --bar-gold: oklch(0.818 0.0953 84.84);
+    --ribbon: oklch(0.818 0.0953 84.84);
+    --ribbon-stitch: oklch(0.22 0.05 259);
+    --desk: oklch(0.16 0.04 262);
     --calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7.1 6Q8.46 4.46 10 6Q8.46 7.54 7.1 6M6 7.1Q7.54 8.46 6 10Q4.46 8.46 6 7.1M4.9 6Q3.54 7.54 2 6Q3.54 4.46 4.9 6M6 4.9Q4.46 3.54 6 2Q7.54 3.54 6 4.9M7.84 7.84L9.25 9.25M4.16 7.84L2.75 9.25M4.16 4.16L2.75 2.75M7.84 4.16L9.25 2.75M5.3 6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0M19.1 18Q20.46 16.46 22 18Q20.46 19.54 19.1 18M18 19.1Q19.54 20.46 18 22Q16.46 20.46 18 19.1M16.9 18Q15.54 19.54 14 18Q15.54 16.46 16.9 18M18 16.9Q16.46 15.54 18 14Q19.54 15.54 18 16.9M19.84 19.84L21.25 21.25M16.16 19.84L14.75 21.25M16.16 16.16L14.75 14.75M19.84 16.16L21.25 14.75M17.3 18a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0' fill='none' stroke='%23f5eedc' stroke-opacity='.05' stroke-width='.75'/%3E%3C/svg%3E");
   }
 }
@@ -159,37 +175,44 @@
    two blocks identical: lib/theme/contrast.test.ts asserts they match. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: oklch(0.23 0.03 55);
+  --background: oklch(0.2 0.045 260);
   --foreground: oklch(0.95 0.025 88);
-  --card: oklch(0.28 0.035 55);
+  --card: oklch(0.25 0.05 259);
   --card-foreground: oklch(0.95 0.025 88);
-  --popover: oklch(0.3 0.035 55);
+  --popover: oklch(0.27 0.05 259);
   --popover-foreground: oklch(0.95 0.025 88);
-  --primary: oklch(0.53 0.13 262);
-  --primary-foreground: oklch(0.985 0.01 90);
-  --primary-text: oklch(0.8 0.1 262);
-  --accent: oklch(0.8724 0.1757 93.47);
-  --accent-foreground: oklch(0.28 0.04 55);
-  --gold: oklch(0.86 0.15 90);
-  --highlight: oklch(0.45 0.08 75);
+  --primary: oklch(0.818 0.0953 84.84);
+  --primary-foreground: oklch(0.22 0.05 259);
+  --primary-text: oklch(0.86 0.09 86);
+  --accent: oklch(0.818 0.0953 84.84);
+  --accent-foreground: oklch(0.22 0.05 259);
+  --gold: oklch(0.86 0.1 86);
+  --highlight: oklch(0.42 0.07 80);
   --highlight-foreground: oklch(0.96 0.03 90);
-  --muted: oklch(0.31 0.035 55);
-  --muted-foreground: oklch(0.76 0.03 80);
-  --border: oklch(0.4 0.04 60);
-  --ring: oklch(0.8 0.1 262);
+  --muted: oklch(0.29 0.045 259);
+  --muted-foreground: oklch(0.78 0.03 250);
+  --border: oklch(0.42 0.05 258);
+  --ring: oklch(0.86 0.09 86);
   --success: oklch(0.72 0.14 142);
   --success-foreground: oklch(0.88 0.1 142);
   --on-success: oklch(0.22 0.05 142);
   --danger: oklch(0.68 0.19 25);
   --danger-foreground: oklch(0.86 0.07 25);
   --on-danger: oklch(0.22 0.06 25);
-  --progress: oklch(0.86 0.15 90);
-  --primary-tint: oklch(0.33 0.03 70);
+  --progress: oklch(0.818 0.0953 84.84);
+  --primary-tint: oklch(0.3 0.05 258);
   --dim: 0.5;
   --dim-gloss: 0.75;
   --overlay: oklch(0 0 0 / 45%);
   --bar-shadow: oklch(0 0 0 / 60%);
-  --desk: oklch(0.19 0.03 55);
+  --bar: oklch(0.25 0.05 259);
+  --bar-foreground: oklch(0.95 0.025 88);
+  --bar-muted: oklch(0.36 0.05 258);
+  --bar-muted-foreground: oklch(0.78 0.03 250);
+  --bar-gold: oklch(0.818 0.0953 84.84);
+  --ribbon: oklch(0.818 0.0953 84.84);
+  --ribbon-stitch: oklch(0.22 0.05 259);
+  --desk: oklch(0.16 0.04 262);
   --calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7.1 6Q8.46 4.46 10 6Q8.46 7.54 7.1 6M6 7.1Q7.54 8.46 6 10Q4.46 8.46 6 7.1M4.9 6Q3.54 7.54 2 6Q3.54 4.46 4.9 6M6 4.9Q4.46 3.54 6 2Q7.54 3.54 6 4.9M7.84 7.84L9.25 9.25M4.16 7.84L2.75 9.25M4.16 4.16L2.75 2.75M7.84 4.16L9.25 2.75M5.3 6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0M19.1 18Q20.46 16.46 22 18Q20.46 19.54 19.1 18M18 19.1Q19.54 20.46 18 22Q16.46 20.46 18 19.1M16.9 18Q15.54 19.54 14 18Q15.54 16.46 16.9 18M18 16.9Q16.46 15.54 18 14Q19.54 15.54 18 16.9M19.84 19.84L21.25 21.25M16.16 19.84L14.75 21.25M16.16 16.16L14.75 14.75M19.84 16.16L21.25 14.75M17.3 18a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0-1.4 0' fill='none' stroke='%23f5eedc' stroke-opacity='.05' stroke-width='.75'/%3E%3C/svg%3E");
 }
 
@@ -235,6 +258,50 @@
 
 /* Printed double rules (plan 013): 3px double in the border token, under a
    heading (rule-double) or above a line (rule-double-top). */
+/* The navy header bar (plan 016, D46): inside it the page tokens become the
+   bar's own, so the wordmark, the language and theme buttons, the close
+   button and the lesson progress read on navy without knowing about it. */
+@utility brand-bar {
+  --background: var(--bar);
+  --foreground: var(--bar-foreground);
+  --muted: var(--bar-muted);
+  --muted-foreground: var(--bar-muted-foreground);
+  --gold: var(--bar-gold);
+  --progress: var(--bar-gold);
+  --primary-text: var(--bar-gold);
+  --ring: var(--bar-gold);
+  background-color: var(--bar);
+  color: var(--bar-foreground);
+  border-bottom: 2px solid var(--bar-gold);
+}
+
+/* The page's own values of the tokens the header bar replaces, resolved here
+   at the root element, so a popover inside the bar can take them back
+   (page-tokens). On html, not :root, so the token tests read them as
+   aliases and not as colors of their own. */
+html {
+  --page-background: var(--background);
+  --page-foreground: var(--foreground);
+  --page-muted: var(--muted);
+  --page-muted-foreground: var(--muted-foreground);
+  --page-gold: var(--gold);
+  --page-progress: var(--progress);
+  --page-primary-text: var(--primary-text);
+  --page-ring: var(--ring);
+}
+
+/* Inside the bar, a popover is a piece of the page again. */
+@utility page-tokens {
+  --background: var(--page-background);
+  --foreground: var(--page-foreground);
+  --muted: var(--page-muted);
+  --muted-foreground: var(--page-muted-foreground);
+  --gold: var(--page-gold);
+  --progress: var(--page-progress);
+  --primary-text: var(--page-primary-text);
+  --ring: var(--page-ring);
+}
+
 @utility rule-double {
   border-bottom: 3px double var(--border);
 }

@@ -84,21 +84,23 @@ test("home is full-bleed: no frame, sticky side columns, a fluid contents column
   expect(Math.abs(banner.x - m.x - (m.x + m.width - (banner.x + banner.width)))).toBeLessThanOrEqual(2);
   expect(Math.abs(list.x + list.width / 2 - (m.x + m.width / 2))).toBeLessThanOrEqual(2);
 
-  // The header row carries the red brand stripe (2px, the --danger token, plan 013),
-  // spanning the layout from the nav's left to the aside's right.
+  // The header row is the navy bar with the gold rule (2px, the --bar-gold token, plan 016).
+  // Its content spans the layout from the nav's left to the aside's right; the bar itself
+  // bleeds through the side padding.
   const header = page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..");
   const stripe = await header.evaluate((el) => {
     const probe = document.createElement("span");
-    probe.style.color = "var(--danger)";
+    probe.style.color = "var(--bar-gold)";
     document.body.appendChild(probe);
-    const danger = getComputedStyle(probe).color;
+    const gold = getComputedStyle(probe).color;
     probe.remove();
-    return { width: getComputedStyle(el).borderBottomWidth, isDanger: getComputedStyle(el).borderBottomColor === danger };
+    return { width: getComputedStyle(el).borderBottomWidth, isGold: getComputedStyle(el).borderBottomColor === gold };
   });
-  expect(stripe).toEqual({ width: "2px", isDanger: true });
+  expect(stripe).toEqual({ width: "2px", isGold: true });
   const h = await boxOf(header);
-  expect(Math.abs(h.x - n.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(h.x + h.width - (a.x + a.width))).toBeLessThanOrEqual(2);
+  const pad = await header.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+  expect(Math.abs(h.x + pad - n.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(h.x + h.width - pad - (a.x + a.width))).toBeLessThanOrEqual(2);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: `${OUT}/wide-tree-011b.png`, animations: "disabled" });
 });

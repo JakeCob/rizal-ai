@@ -3,7 +3,7 @@
  * - the book's title is a heading, with how many chapters are read under it
  * - units are parts, lessons are rows with their Noli chapter numbers
  * - a read row links back to its lesson; the current row links to its lesson,
- *   carries the red ribbon and aria-current; each says its title, its
+ *   carries the ribbon and aria-current; each says its title, its
  *   chapters and its state to a screen reader
  * - a locked row does not link anywhere: a tap explains why, a second tap
  *   puts the note away

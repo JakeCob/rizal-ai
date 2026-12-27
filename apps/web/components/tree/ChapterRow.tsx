@@ -84,12 +84,12 @@ export function ChapterRow({ lesson, started }: { lesson: TreeLesson; started: b
   );
 }
 
-/** The red ribbon that hangs over the current row, stitched in the page's color. */
+/** The bookmark ribbon over the current row: the logo's navy stitched in gold (gold stitched in navy in dark). */
 function Ribbon() {
   return (
     <svg aria-hidden="true" data-motif="ribbon" width="26" height="74" viewBox="0 0 26 74" className="absolute -top-1.5 left-4 md:left-3">
-      <path d="M0 0H26V74L13 62L0 74Z" fill="var(--danger)" />
-      <path d="M3.5 0V65M22.5 0V65" stroke="var(--background)" strokeDasharray="3 3" fill="none" />
+      <path d="M0 0H26V74L13 62L0 74Z" fill="var(--ribbon)" />
+      <path d="M3.5 0V65M22.5 0V65" stroke="var(--ribbon-stitch)" strokeDasharray="3 3" fill="none" />
     </svg>
   );
 }

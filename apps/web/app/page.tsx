@@ -44,12 +44,12 @@ export default function TreePage() {
       data-layout="wide"
       className="flex flex-1 flex-col px-4 md:flex-none md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
     >
-      <header className="-mx-4 flex h-14 items-center justify-between border-b-2 border-danger px-4 md:col-span-full md:mx-0 md:px-0">
-        {/* Rizal as the mark (plan 013, D40): a 32px round portrait before the wordmark, decoration only, so the h1 stays the name. */}
+      <header className="brand-bar -mx-4 flex h-14 items-center justify-between px-4 md:col-span-full md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
+        {/* The logo as the mark (plan 016, D46): the face and sun cut round from the owner's logo, 32px, before the wordmark; decoration only, so the h1 stays the name. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered 32px asset with its own 1x and 2x files; next/image would add a request-time optimizer for nothing */}
         <img
-          src="/rizal/portrait-64.png"
-          srcSet="/rizal/portrait-64.png 1x, /rizal/portrait-128.png 2x"
+          src="/logo/mark-64.png"
+          srcSet="/logo/mark-64.png 1x, /logo/mark-128.png 2x"
           width={32}
           height={32}
           alt=""
@@ -57,7 +57,7 @@ export default function TreePage() {
           decoding="async"
           className="mr-2 size-8 shrink-0 max-[359px]:hidden"
         />
-        <h1 className="mr-auto font-script text-3xl leading-none min-[375px]:text-4xl">RizalAI</h1>
+        <h1 className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">RizalAI</h1>
         <LanguagePicker className="ml-2" />
         {/* The theme button (plan 013): the header's right end on every width. */}
         <ThemeToggle className="sm:ml-1" />

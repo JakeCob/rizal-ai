@@ -67,3 +67,7 @@ The clips are files committed under content/audio and named by key; the lessons 
 4. Web. Revert the player commits, bump the service worker cache name, and redeploy. The API and the database need no change.
 5. A domain change. `AUDIO_BASE_URL` is stored inside every audio URL, so after changing it run `rizalai bootstrap --audio` to rewrite them. The clips keep their keys. In production the URL must be https and end in /audio, or the API refuses to start.
 6. The API image rolled back to any earlier commit that has plan 015. The URLs in the database name the clips of the newer image, and the older image may not hold all of them (a retake or a reworded line has another key), so those lines would answer 404. After the rollback, run that image's own `rizalai bootstrap --audio` (through `railway ssh`, as in docs/deploy.md): it writes the URLs of the clips that image holds. If it refuses because the content of that commit would silence a line, read the lines it names before passing `--allow-audio-loss`.
+
+### Plan 016 (the logo's look)
+
+Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.

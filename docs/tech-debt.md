@@ -40,3 +40,5 @@ Known shortcuts, each with the plan that introduced it and the condition for pay
 | 52 | The end-to-end tests do not exercise audio: the fixtures have no clips, and the test browser is not Safari. | Plan 015 | When a playback bug reaches production that a test could have caught: add fixture clips and a WebKit project. |
 | 53 | Web deploys from the CLI upload content/, clips included, which the web build never reads. | Plan 015 | When the upload size slows a deploy: add content/audio to .vercelignore. |
 | 54 | The API still computes and returns streak_count, which the interface no longer shows (D45). | D45 | When the owner decides the streak is not coming back: drop it from the completion transaction and the contracts. |
+| 55 | How the logo image was made, and under what terms, is not recorded (brand/SOURCE.md). | Plan 016 | Before wide publicity: the owner records the tool and checks its terms for commercial use and for a likeness of Rizal. |
+| 56 | The 512px install icons are full color PNGs of about 0.5 MB and 0.4 MB. | Plan 016 | If install time on a slow phone matters: quantize them in scripts/render-logo.cjs and compare by eye. |

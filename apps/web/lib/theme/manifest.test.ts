@@ -3,16 +3,15 @@
  * and a maskable icon.
  * - theme_color is the light --primary and background_color the light
  *   --background, both as hex (within one 8-bit step of the tokens)
- * - the icons are the 192 and 512 PNGs and a maskable 512 (the Rizal
- *   portrait since plan 013 E), and every listed file exists, in public/ or
+ * - the icons are the 192 and 512 PNGs and a maskable 512 (the owner's logo
+ *   since plan 016), and every listed file exists, in public/ or
  *   as a Next metadata file in app/. No SVG entry: Chrome prefers an "any"
- *   SVG for the install icon, which would put the sun favicon
- *   (app/icon.svg) over the portrait on the home screen
- * - plan 013 G: the favicon (app/icon.svg) is drawn in the exact flag blue
- *   and yellow, the light --primary and --accent within one 8-bit step
+ *   SVG for the install icon
+ * - plan 016: the tab icon is app/icon.png, cut from the logo; there is no
+ *   app/icon.svg any more
  * - plan 013 E: each PNG icon's pixel size matches its declared sizes, and
- *   the service worker's shell cache moves to v4 and holds the header
- *   portrait (both densities) so the tree header paints offline
+ *   the service worker's shell cache (v9 since plan 016) holds the header
+ *   mark (both densities) so the tree header paints offline
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -70,28 +69,20 @@ describe("manifest.json", () => {
 
 describe("sw.js", () => {
   const sw = readFileSync(path.join(WEB, "public/sw.js"), "utf8");
-  it("bumps the shell cache and holds the header portrait", () => {
-    expect(sw).toMatch(/const CACHE = "rizalai-shell-v8";/);
+  it("bumps the shell cache and holds the header mark", () => {
+    expect(sw).toMatch(/const CACHE = "rizalai-shell-v9";/);
     const shell = sw.match(/const SHELL = (\[[^\]]*\]);/)?.[1] ?? "[]";
     const list = JSON.parse(shell) as string[];
-    expect(list).toEqual(expect.arrayContaining(["/", "/manifest.json", "/rizal/portrait-64.png", "/rizal/portrait-128.png"]));
+    expect(list).toEqual(expect.arrayContaining(["/", "/manifest.json", "/icon.png", "/logo/mark-64.png", "/logo/mark-128.png"]));
     for (const f of list.filter((x) => x !== "/")) {
       expect(existsSync(path.join(WEB, "public", f)) || existsSync(path.join(WEB, "app", f)), f).toBe(true);
     }
   });
 });
 
-describe("app/icon.svg", () => {
-  it("fills in the light --primary and --accent", () => {
-    const svg = readFileSync(path.join(WEB, "app/icon.svg"), "utf8");
-    const fills = [...new Set([...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1].toLowerCase()))];
-    expect(fills).toHaveLength(2);
-    const [bg, sun] = [svg.match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? "", svg.match(/<g fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? ""];
-    const close = (hex: string, token: string) => {
-      const want = tokenRgb255(token);
-      hexRgb255(hex).forEach((v, i) => expect(Math.abs(v - want[i]), `${hex} vs --${token}`).toBeLessThanOrEqual(1));
-    };
-    close(bg, "primary");
-    close(sun, "accent");
+describe("the tab icon", () => {
+  it("is app/icon.png from the logo, with no svg beside it", () => {
+    expect(existsSync(path.join(WEB, "app/icon.png"))).toBe(true);
+    expect(existsSync(path.join(WEB, "app/icon.svg"))).toBe(false);
   });
 });

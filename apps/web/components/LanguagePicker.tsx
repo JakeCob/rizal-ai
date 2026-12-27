@@ -57,7 +57,7 @@ export function LanguagePicker({ className }: { className?: string }) {
         <ChevronDown aria-hidden className="size-3.5" />
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-40 w-40 rounded-[2px] border border-foreground bg-popover p-1 text-popover-foreground">
+        <div className="page-tokens absolute top-full right-0 z-40 w-40 rounded-[2px] border border-foreground bg-popover p-1 text-popover-foreground">
           {LANGUAGES.map(({ code, name }) => (
             <button
               key={code}
