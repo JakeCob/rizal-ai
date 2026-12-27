@@ -33,7 +33,6 @@ export const tl: Messages = {
   languageLabel: "Wika: Tagalog",
   toDark: "Lumipat sa madilim na kulay",
   toLight: "Lumipat sa maliwanag na kulay",
-  streak: "Tuloy-tuloy na araw",
 
   // Home
   contentsLoading: "Binubuksan ang talaan",
@@ -63,10 +62,6 @@ export const tl: Messages = {
   // Home, side columns
   parts: "Mga bahagi",
   partProgress: (part) => `Pag-usad sa ${part}`,
-  yourProgress: "Ang iyong pag-usad",
-  chaptersReadTerm: "Nabasang kabanata",
-  xOfY: (x, y) => `${x} sa ${y}`,
-  days: (n) => `${counted(n)} araw`,
   upNext: "Susunod",
   allCaughtUp: "Nabasa mo na lahat",
   allCaughtUpNote: "Dito magbubukas ang mga bagong kabanata kapag naisulat na.",
@@ -116,7 +111,6 @@ export const tl: Messages = {
   notSaved: "Hindi naitala ang iyong pag-usad. Tingnan ang iyong koneksyon at tapusin muli ang aralin.",
   xOfYCorrect: (x, y) => `${x} sa ${y} ang tama`,
   nothingLost: "Walang nabawas sa iyo. Babalik sa balik-aral ang mga hindi mo nakuha.",
-  dayStreak: (n) => `${counted(n)} araw na tuloy-tuloy`,
   backToContents: "Bumalik sa talaan",
   thePassage: "Ang sipi",
   layer: (label) => LAYERS[label] ?? label,

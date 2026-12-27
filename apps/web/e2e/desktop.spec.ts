@@ -215,7 +215,7 @@ test("a lesson, its end screens and practice fit the 720px reading column", asyn
 
   // Completion: the passage section and the reflection side by side.
   await expect(page.getByRole("heading", { name: "Lesson complete" })).toBeVisible();
-  await page.getByText(/day streak/).waitFor();
+  await page.locator('[data-completion="saved"]').waitFor();
   const passage = await page.getByRole("region", { name: "The passage" }).boundingBox();
   const reflection = await page.getByRole("region", { name: "In Rizal's voice" }).boundingBox();
   if (!passage || !reflection) throw new Error("completion card missing");

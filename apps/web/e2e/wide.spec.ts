@@ -54,13 +54,13 @@ test("home is full-bleed: no frame, sticky side columns, a fluid contents column
 
   const nav = page.getByRole("navigation", { name: "Parts" });
   const main = page.getByRole("main");
-  const aside = page.getByRole("complementary", { name: "Your progress" });
+  const aside = page.getByRole("complementary", { name: "Up next" });
   await expect(nav).toBeVisible();
   await expect(aside).toBeVisible();
   const sticky = await page.evaluate(() => {
     const pos = (el: Element | null) => (el ? getComputedStyle(el).position : "missing");
     const nav = document.querySelector('nav[aria-label="Parts"]');
-    return { nav: pos(nav?.parentElement ?? null), aside: pos(document.querySelector('aside[aria-label="Your progress"]')) };
+    return { nav: pos(nav?.parentElement ?? null), aside: pos(document.querySelector('aside[aria-label="Up next"]')) };
   });
   expect(sticky).toEqual({ nav: "sticky", aside: "sticky" });
 

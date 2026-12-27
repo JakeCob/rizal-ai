@@ -2,7 +2,7 @@
  * The first deliverable, made executable: on a phone viewport, open the
  * contents page, start the current lesson, play the vignette and every exercise,
  * reach the completion screen with the XP total and the "In Rizal's voice"
- * card, and see the chapter read and the streak on home afterwards. Runs against the
+ * card, and see the chapter read on home afterwards. Runs against the
  * mock API (NEXT_PUBLIC_API_MODE=mock set by playwright.config.ts).
  *
  * Also asserts the two non-functional requirements the app can already
@@ -72,10 +72,11 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   await check();
   await cont();
 
-  // Completion: server XP, streak, and the card with three layers and the toggle.
+  // Completion: server XP, no streak (owner, 2026-12-27), and the card with three layers and the toggle.
   await expect(page.getByRole("heading", { name: "Lesson complete" })).toBeVisible();
   await expect(page.getByText("60 XP")).toBeVisible();
-  await expect(page.getByText(/1 day streak/)).toBeVisible();
+  await page.locator('[data-completion="saved"]').waitFor();
+  await expect(page.getByText(/streak/i)).toHaveCount(0);
   const card = page.getByRole("region", { name: "In Rizal's voice" });
   await expect(card).toContainText("Isang hapunan");
   await expect(card.locator("mark[data-passage-id]")).toHaveText("daba una cena");
@@ -87,13 +88,13 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   // A feedback link sits at the end of a lesson and on home.
   await expect(page.getByRole("link", { name: /Send feedback/ })).toBeVisible();
 
-  // Back on home the chapter is read, the header shows the streak, and the end note shows.
+  // Back on home the chapter is read, the header has no streak, and the end note shows.
   await page.getByRole("link", { name: "Back to contents" }).click();
   await expect(page.getByRole("main").getByText("1 of 1 chapters read")).toBeVisible();
   await expect(page.getByText("You have read every chapter so far.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Send feedback/ })).toBeVisible();
   await expect(page.getByLabel("Total XP")).toHaveCount(0);
-  await expect(page.getByLabel("Streak")).toHaveText(/1/);
+  await expect(page.getByLabel("Streak")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Placeholder: the dinner.*read$/ })).toBeVisible();
 
   // Review opens from home, takes an answer, and has one fewer waiting afterwards.

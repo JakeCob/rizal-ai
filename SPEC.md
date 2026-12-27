@@ -30,7 +30,7 @@ Design bias: assume the learner knows nothing. Scaffold everything, including 19
 In scope:
 - A table of contents of units. Each unit 3 to 6 lessons. Each lesson 3 to 7 minutes.
 - Lesson structure: 4 to 8 line vignette, then 6 to 12 exercises across four types: sentence_assembly, translate_line, listen_tap, comprehension_mc.
-- Chapters read, daily streak, spaced repetition review queue. XP is recorded but not shown on the main screens.
+- Chapters read, spaced repetition review queue. XP is recorded but not shown on the main screens. The streak is recorded by the API but shown nowhere (D45).
 - "In Rizal's voice" card: original passage in Spanish, 1909 Tagalog, and English, plus a bilingual generated reflection with cited quotes.
 - A language picker at the top of every screen: the interface in English or Tagalog.
 - Anonymous sessions issued by the API with persistent progress.
@@ -51,7 +51,7 @@ Learning ideas we keep: short lessons, one line at a time, tapping words into or
 | Chunky buttons with a raised lip | Flat, printed buttons with an ink border | Launch |
 | XP as the main reward | Chapters read is the main number; XP stays in the data but leaves the main screens | Launch |
 | Green or red sheet sliding up | A margin note beside the answer, in ink, with an icon and words as well as color | After launch |
-| Streak flame | An oil lamp (gasera) that stays lit on the days you read | After launch |
+| Streak flame | Removed (D45). An oil lamp (gasera) that stays lit on the days you read is an idea for later, if the owner wants it | Removed at launch |
 
 No mascot, no confetti, no guilt-based reminders. The look follows D40: aged paper, sepia ink, period type, engraved ornaments.
 
@@ -97,7 +97,7 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 ### 6.1 Identity and progress
 
 - Given a first-time visitor, when they open the app, then the API issues an anonymous session token, the browser keeps it, and the table of contents renders without a sign-up form.
-- Given a learner with progress, when they reload the page, then chapters read, streak, and lesson completion are unchanged.
+- Given a learner with progress, when they reload the page, then chapters read and lesson completion are unchanged.
 
 ### 6.1.1 Interface language
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Flame, X } from "lucide-react";
+import { X } from "lucide-react";
 import { ReflectionCard } from "@/components/card/ReflectionCard";
 import { BarongPair } from "@/components/motif/BarongPair";
 import { Divider } from "@/components/motif/Divider";
@@ -111,7 +111,7 @@ export function Runner({
       <EndScreen
         title={t.lessonComplete}
         xp={completion?.xp_earned ?? state.xp}
-        streak={completion?.streak_count ?? null}
+        completion={completion ? "saved" : completionFailed ? "failed" : "pending"}
         correct={state.results.filter((r) => r.correct).length}
         total={state.results.length}
         note={completionFailed ? t.notSaved : null}
@@ -223,7 +223,7 @@ function BigButton({
 function EndScreen({
   title,
   xp,
-  streak,
+  completion,
   correct,
   total,
   note,
@@ -231,7 +231,8 @@ function EndScreen({
 }: {
   title: string;
   xp: number;
-  streak: number | null;
+  /** Whether the server has recorded the lesson; the browser tests wait on it. */
+  completion: "pending" | "saved" | "failed";
   correct: number;
   total: number;
   note: string | null;
@@ -244,7 +245,7 @@ function EndScreen({
   }, []);
 
   return (
-    <div className="relative flex min-h-dvh flex-col gap-6 px-5 pb-10 pt-10 md:px-10 md:pt-14">
+    <div data-completion={completion} className="relative flex min-h-dvh flex-col gap-6 px-5 pb-10 pt-10 md:px-10 md:pt-14">
       <LanguagePicker className="absolute top-1.5 right-3 z-10 md:top-3 md:right-6" />
       {/* isolate keeps the sun's -z-10 inside this group, so the column's own
           background (the framed card from md) does not paint over it. */}
@@ -268,12 +269,6 @@ function EndScreen({
         </p>
         {correct < total && (
           <p className="text-sm text-muted-foreground">{t.nothingLost}</p>
-        )}
-        {streak !== null && (
-          <p className="rule-double-top flex items-center gap-1 pt-2 font-bold text-gold">
-            <Flame aria-hidden className="h-5 w-5" />
-            {t.dayStreak(streak)}
-          </p>
         )}
         {note && <p className="text-sm text-danger-foreground">{note}</p>}
       </div>

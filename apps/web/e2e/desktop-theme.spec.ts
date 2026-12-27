@@ -1,6 +1,6 @@
 /**
  * Plan 013 (D40): the sun and moon button in the tree header at 1280, where
- * the header stats are hidden; it sits at the header's right end and works.
+ * it sits at the header's right end and works.
  */
 import { expect, test } from "@playwright/test";
 

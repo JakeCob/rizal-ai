@@ -93,7 +93,6 @@ describe("the messages", () => {
 
   it("count right", () => {
     expect([en.due(1), en.due(6), en.due(10)]).toEqual(["1 exercise is ready to review.", "6 exercises are ready to review.", "10 or more exercises are ready to review."]);
-    expect([en.days(1), en.days(3)]).toEqual(["1 day", "3 days"]);
     expect([tl.minutes(4), tl.minutes(5), tl.minutes(6)]).toEqual(["Mga 4 na minuto", "Mga 5 minuto", "Mga 6 na minuto"]);
     expect([tl.due(6), tl.due(10)]).toEqual(["May 6 na pagsasanay na puwede nang balikan.", "May 10 o higit pang pagsasanay na puwede nang balikan."]);
   });

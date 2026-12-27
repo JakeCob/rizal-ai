@@ -6,7 +6,7 @@ import { titleIn, useLang, useT } from "@/lib/i18n";
 import { bookAndPart, type NextLesson } from "@/lib/tree/summary";
 
 /**
- * The next lesson in the desktop progress column (plan 010). From lg it does
+ * The next lesson in the desktop side column (plan 010). From lg it does
  * the job of the phone's ReadingBar.
  */
 export function NextLessonCard({ next }: { next: NextLesson | null }) {

@@ -140,7 +140,7 @@ test("the runner and practice headers carry the button too", async ({ page }) =>
   // Practice has a header only with due items, which the mock serves after a
   // completion: finish the lesson, then open review from home.
   await play(page);
-  await page.getByText(/day streak/).waitFor();
+  await page.locator('[data-completion="saved"]').waitFor();
   await page.getByRole("link", { name: "Back to contents" }).click();
   await page.getByRole("link", { name: "Practice now" }).click();
   await expect(page.getByText(/Review 1 of \d+/)).toBeVisible();
@@ -187,9 +187,9 @@ test("the tree header fits a 320px and a 360px phone", async ({ page }) => {
     const gap = await page.evaluate(() => {
       const range = document.createRange();
       range.selectNodeContents(document.querySelector("header h1")!);
-      const stat = document.querySelector('header [aria-label="Streak"]')!.getBoundingClientRect();
-      return stat.left - range.getBoundingClientRect().right;
+      const control = document.querySelector("header button")!.getBoundingClientRect();
+      return control.left - range.getBoundingClientRect().right;
     });
-    expect(gap, `wordmark to first stat at ${width}`).toBeGreaterThanOrEqual(8);
+    expect(gap, `wordmark to first control at ${width}`).toBeGreaterThanOrEqual(8);
   }
 });

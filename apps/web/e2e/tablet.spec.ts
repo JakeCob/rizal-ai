@@ -166,7 +166,7 @@ test("a lesson, its end screens and practice at 768x1024 keep the phone type ins
 
   // Completion keeps the phone type: title 30px, XP 48px, passage 15px, reflection 17px.
   await expect(page.getByRole("heading", { name: "Lesson complete" })).toBeVisible();
-  await page.getByText(/day streak/).waitFor();
+  await page.locator('[data-completion="saved"]').waitFor();
   expect(await fontSize(page.getByRole("heading", { name: "Lesson complete" }))).toBe(30);
   expect(await fontSize(page.getByText("60 XP", { exact: true }))).toBe(48);
   await page.getByRole("button", { name: /Spanish/ }).click();

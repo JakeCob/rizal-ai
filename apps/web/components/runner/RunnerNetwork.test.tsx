@@ -111,7 +111,9 @@ describe("Runner network edges", () => {
     expect(await screen.findByRole("heading", { name: /lesson complete/i })).toBeInTheDocument();
     await waitFor(() => expect(api.completeLesson).toHaveBeenCalledTimes(1));
     expect(await screen.findByText(/60 XP/)).toBeInTheDocument();
-    expect(await screen.findByText(/streak/i)).toBeInTheDocument();
+    // No streak anywhere (owner, 2026-12-27): the end screen shows the score and the count only.
+    await waitFor(() => expect(document.querySelector('[data-completion="saved"]')).not.toBeNull());
+    expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
     expect(await screen.findByRole("region", { name: /in rizal's voice/i })).toBeInTheDocument();
     expect(api.postAttempt).toHaveBeenCalledTimes(6);
   });

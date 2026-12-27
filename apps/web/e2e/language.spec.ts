@@ -69,7 +69,8 @@ test("a lesson plays through in Tagalog", async ({ page }) => {
   await go("Suriin");
   await go("Magpatuloy");
   await expect(page.getByRole("heading", { name: "Tapos na ang aralin" })).toBeVisible();
-  await expect(page.getByText("1 araw na tuloy-tuloy")).toBeVisible();
+  await page.locator('[data-completion="saved"]').waitFor();
+  await expect(page.getByText(/tuloy-tuloy/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Wika: Tagalog" })).toBeInViewport();
   await expectNoOverflow(page, "end");
   await page.screenshot({ path: `${OUT}/06-end.png`, fullPage: true, animations: "disabled" });

@@ -61,7 +61,7 @@ for (const scheme of SCHEMES) {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("region", { name: "In Rizal's voice" }).waitFor();
     await page.getByRole("button", { name: /Spanish/ }).click();
-    await page.getByText(/day streak/).waitFor(); // the completion response has landed
+    await page.locator('[data-completion="saved"]').waitFor(); // the completion response has landed
     await page.screenshot({ path: `${OUT}/06-complete-card.png`, fullPage: true, animations: "disabled", mask: badge(page) });
   });
 }
