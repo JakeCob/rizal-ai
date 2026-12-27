@@ -1,6 +1,6 @@
 # Plan 018: classes for teachers and students
 
-Workflow phases 0 to 5. Status: a draft for the owner to approve. Nothing here is built, and no code is written until the owner says so. Opened 2026-12-27. It does not touch the launch of 2026-12-30.
+Workflow phases 0 to 5. Status: a draft for the owner to approve. Phases B to D are on hold until the app has users and the owner buys a domain. Nothing here is built, and no code is written until the owner says so. Opened 2026-12-27. It does not touch the launch of 2026-12-30.
 
 Scope: the owner wants RizalAI to be "an educational tool for students learning Jose Rizal and his works", with "a portal or log in for students and teachers", where "teachers could create a quiz or something". Agreed with the owner on 2026-12-27, question by question:
 
@@ -123,7 +123,7 @@ A rough size: A is about a week, mostly writing and checking questions. B and C 
 
 ### Settled with the owner, 2026-12-27
 
-- Email: Resend, with a domain the owner buys. The app can live at that address too.
+- Email: Resend, with a domain the owner buys. Later the same day the owner put the domain on hold: no domain until the app has users. Until then the owner pitches the app from their own profile.
 - Teachers in the pilot: only emails the owner allows.
 - The privacy notice: the owner finds someone who knows the Data Privacy Act to read it before the pilot.
 - An archived class is deleted after 12 months.
@@ -137,7 +137,7 @@ The last four are the owner's answers about the teacher's class, not the teacher
 
 ### Still open
 
-- The domain's name, and when the owner buys it. Sign-in cannot be built before it exists.
+- The domain: on hold until the app has users (the owner, 2026-12-27). Phases B, C and D wait for it, because teacher sign-in cannot be built without it. Phase A needs no domain and no accounts, and can go ahead after the launch if the owner approves it.
 - The teacher confirms the four answers above, and says which chapters of the Noli the class covers from January to March.
 - Who reads the privacy notice, by name, before Phase D.
 
