@@ -127,6 +127,11 @@ export const en = {
   life1887: "Noli Me Tángere is printed in Berlin.",
   life1891: "El Filibusterismo is printed in Ghent.",
   life1892: "Arrested in Manila and banished to Dapitan, in Mindanao. He stays four years.",
+  navLabel: "Sections of this page",
+  navHome: "Home",
+  navNovels: "Novels",
+  navBiography: "Biography",
+  navLessons: "Lessons",
   life1896: "Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.",
 };
 

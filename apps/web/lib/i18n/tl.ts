@@ -144,5 +144,10 @@ export const tl: Messages = {
   life1887: "Nalimbag sa Berlin ang Noli Me Tángere.",
   life1891: "Nalimbag sa Ghent ang El Filibusterismo.",
   life1892: "Dinakip sa Maynila at ipinatapon sa Dapitan, sa Mindanao. Apat na taon siya roon.",
+  navLabel: "Mga bahagi ng pahinang ito",
+  navHome: "Simula",
+  navNovels: "Mga nobela",
+  navBiography: "Talambuhay",
+  navLessons: "Mga aralin",
   life1896: "Binaril sa Bagumbayan, Maynila, noong Disyembre 30. Tatlumpu't limang taong gulang siya.",
 };

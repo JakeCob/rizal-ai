@@ -4,6 +4,9 @@
  * - the navy header is a band across the whole window, not a box in a column
  * - the two novels sit side by side, with larger covers than on a phone
  * - the start link is on screen without scrolling, and nothing scrolls sideways
+ * - the header has a menu (Home, Novels, Biography, Lessons); Biography brings
+ *   Rizal's life on screen with its heading clear of the header, which stays
+ *   in view
  * At 768px (tablet) the page stays one column inside the framed card.
  */
 import { expect, test } from "@playwright/test";
@@ -40,4 +43,26 @@ test("a tablet keeps one column inside the card", async ({ page }, testInfo) => 
   expect(fili.y).toBeGreaterThanOrEqual(noli.y + noli.height);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("the menu in the header jumps to a section and the header stays in view", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "tablet", "desktop and wide viewports only");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 700 });
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Sections of this page" });
+  await expect(menu.getByRole("link")).toHaveText(["Home", "Novels", "Biography", "Lessons"]);
+
+  await menu.getByRole("link", { name: "Biography" }).click();
+  const heading = page.getByRole("heading", { name: "José Rizal, 1861 to 1896" });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  const banner = (await page.getByRole("banner").boundingBox())!;
+  expect(banner.y).toBe(0);
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(banner.height);
+
+  await menu.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Learn Tagalog through the novels of José Rizal." })).toBeInViewport({ ratio: 1 });
+
+  await menu.getByRole("link", { name: "Lessons" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Learn Tagalog through the novels of José Rizal." })).toBeHidden();
 });

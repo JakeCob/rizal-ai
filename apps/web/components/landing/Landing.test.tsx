@@ -87,6 +87,25 @@ describe("the landing page", () => {
     expect(hasVisited()).toBe(true);
   });
 
+  it("has a menu in the top bar: home, the novels, the biography, the lessons", async () => {
+    const user = userEvent.setup();
+    open();
+    const menu = screen.getByRole("navigation", { name: "Sections of this page" });
+    const links = within(menu).getAllByRole("link");
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Home", "#top"],
+      ["Novels", "#novels"],
+      ["Biography", "#biography"],
+      ["Lessons", "/"],
+    ]);
+    // Each address in the menu is a place on the page.
+    for (const id of ["top", "novels", "biography"]) expect(document.getElementById(id), id).not.toBeNull();
+    // Lessons is the contents page, so it marks the visit like "See all the chapters".
+    links[3].addEventListener("click", (e) => e.preventDefault());
+    await user.click(links[3]);
+    expect(hasVisited()).toBe(true);
+  });
+
   it("shows the Noli with its real cover and three playable lines of lesson 1", async () => {
     const user = userEvent.setup();
     open();
