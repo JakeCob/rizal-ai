@@ -27,7 +27,7 @@ Behaviors:
 4. Given a learner from before the landing page existed (a chapter read, no mark stored), when they open the home address, then they are taken to the contents and remembered.
 5. Given the landing page, then the Noli shows the image of its manuscript cover, "Berlin, 1887", two sentences on the novel, and the first three lines of lesson 1, each with a play button that plays its clip on the app's one audio element; the clip stops when the page is left.
 6. Given the landing page, then it says in plain words that the lessons retell each scene in today's Tagalog and are not Rizal's own words.
-7. Given the landing page, then the Fili shows the title page of its first edition, "Ghent, 1891", one line on the novel, and "Coming later", with no link.
+7. Given the landing page, then the Fili shows a cover captioned as a later edition's, "Ghent, 1891", one line on the novel, and "Coming later", with no link.
 8. Given the landing page, then Rizal's life is five dated moments in order (1861, 1887, 1891, 1892, 1896), each a fact checked against a source.
 9. Given the API is slow or down, then the page still reads: the start link falls back to the home address and the preview lines are left out. Nothing shows an error.
 10. Given the contents page, then a link "About RizalAI" at its foot opens the landing page at /about, where it always shows.
@@ -49,7 +49,7 @@ Facts checked (2026-12-27), all against Wikipedia's articles on José Rizal, Nol
 The images (brand/books/SOURCE.md has the full record):
 
 - The Noli: Commons "Noli Me Tangere.jpg", public domain, a 282 x 450 greyscale photograph that Wikipedia captions "The original front cover of the book manuscript". It is small: on a 3x phone it is shown slightly soft.
-- The Fili: the first edition's cover is not on Commons. The file Wikipedia shows is a modern facsimile's cover from a shop listing and was not used. The page shows the first edition's title page ("Gent, Boekdrukkerij F. Meyer-van Loo, 1891") as the 1961 centennial edition reproduced it, from the National Library's microfilm on Commons (public domain). The caption says "The first edition's title page, 1891"; SOURCE.md says plainly that it is a 1961 reproduction of that page.
+- The Fili: the first edition's cover is not on Commons, and the file Wikipedia shows is a modern facsimile's cover from a shop listing. The page first showed the 1891 title page as the 1961 centennial edition reproduced it. On 2026-12-27 the owner supplied a cover picture (slanted title, open book, quill, dagger) and asked for it instead. It is not the 1891 cover: an archive describes a cover with the same drawings as a 1975 Philippine edition's. Its source and rights are not confirmed. The caption says "A later edition's cover"; SOURCE.md says all of this plainly.
 
 ## Phase 1: Document
 
@@ -84,7 +84,7 @@ How it works:
 
 What changed while building:
 
-- The Fili's cover. The owner was told the first edition "has a plain cover of printed words only" and chose "the real covers as they are". No image of that cover that is free to use was found; the title page stands in, and the caption says title page.
+- The Fili's cover. The owner was told the first edition "has a plain cover of printed words only" and chose "the real covers as they are". No image of that cover that is free to use was found; the title page stands in, and the caption says title page. Later the same day the owner supplied a cover picture of a later edition and it replaced the title page; the caption says so.
 - The Noli's image is the manuscript's cover, not a printed first edition's, and is captioned so.
 - The link back to the landing page sits under the feedback link, not beside it: an existing test holds the AI voices note directly above the feedback link.
 

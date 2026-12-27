@@ -8,9 +8,9 @@
  * - The Noli source is a 282 x 450 greyscale photograph of the manuscript
  *   cover. It is used whole. The page shows it 140 CSS px wide, so the 2x
  *   file (560) is an enlargement of a small original and no sharper than it.
- * - The Fili source is a 960 x 1378 microfilm frame of the 1891 title page
- *   as a 1961 edition reproduced it. The crop drops the film's dark edges
- *   and the library's stamp along the bottom.
+ * - The Fili source is a 402 x 590 picture of a later edition's cover that
+ *   the owner supplied. The crop drops the white margin around the board.
+ *   Like the Noli, its 2x file is an enlargement of a small original.
  *
  * Nothing is recolored or redrawn: the images are resized and saved as JPEG,
  * no more. sharp is the copy Next ships (no dependency of our own). At the
@@ -36,7 +36,7 @@ function loadSharp() {
 const sharp = loadSharp();
 
 const NOLI = { file: "brand/books/noli-cover-source.jpg", region: null };
-const FILI = { file: "brand/books/fili-title-source.jpg", region: { left: 40, top: 30, width: 880, height: 1320 } };
+const FILI = { file: "brand/books/fili-cover-source.jpg", region: { left: 16, top: 4, width: 372, height: 558 } };
 
 function cut(source, width) {
   let img = sharp(path.join(WEB, source.file));
@@ -47,8 +47,8 @@ function cut(source, width) {
 const OUTPUTS = [
   ["public/books/noli-cover-280.jpg", () => cut(NOLI, 280)],
   ["public/books/noli-cover-560.jpg", () => cut(NOLI, 560)],
-  ["public/books/fili-title-280.jpg", () => cut(FILI, 280)],
-  ["public/books/fili-title-560.jpg", () => cut(FILI, 560)],
+  ["public/books/fili-cover-280.jpg", () => cut(FILI, 280)],
+  ["public/books/fili-cover-560.jpg", () => cut(FILI, 560)],
 ];
 
 async function main() {

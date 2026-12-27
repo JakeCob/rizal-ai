@@ -6,7 +6,7 @@
  * 3. the Noli shows its real cover, where and when it was printed, and the
  *    first three lines of lesson 1, each with a play button that plays its clip
  * 4. the page says the lessons are a retelling, not Rizal's own words
- * 5. the Fili shows its real title page and is marked as coming later, with
+ * 5. the Fili shows a cover, captioned as a later edition's, and is marked as coming later, with
  *    no link to a lesson
  * 6. Rizal's life is five dated moments, in order
  * 7. a failed or slow API leaves the page readable: the start link falls back
@@ -115,10 +115,11 @@ describe("the landing page", () => {
     expect(screen.getByText("The lessons retell each scene in today's Tagalog. They are not Rizal's own words.")).toBeInTheDocument();
   });
 
-  it("shows the Fili with its real title page, marked as coming later, with no lesson link", () => {
+  it("shows the Fili with a later edition's cover, marked as coming later, with no lesson link", () => {
     open();
     const fili = screen.getByRole("article", { name: "El Filibusterismo" });
-    expect(within(fili).getByRole("img", { name: /title page of the first edition of El Filibusterismo/i })).toHaveAttribute("src", "/books/fili-title-280.jpg");
+    expect(within(fili).getByRole("img", { name: /cover of a later edition of El Filibusterismo/i })).toHaveAttribute("src", "/books/fili-cover-280.jpg");
+    expect(within(fili).getByText("A later edition's cover")).toBeInTheDocument();
     expect(within(fili).getByText("Ghent, 1891")).toBeInTheDocument();
     expect(within(fili).getByText("Coming later")).toBeInTheDocument();
     expect(within(fili).queryByRole("link")).toBeNull();

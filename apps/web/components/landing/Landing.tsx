@@ -109,7 +109,7 @@ export function Landing({ home = false }: { home?: boolean }) {
             title={t.filiTitle}
             printed={t.filiPrinted}
             about={t.filiAbout}
-            image="fili-title"
+            image="fili-cover"
             ratio="aspect-[2/3]"
             alt={t.filiCoverAlt}
             caption={t.filiCoverCaption}
@@ -177,7 +177,7 @@ function Book({
   title: string;
   printed: string;
   about: string;
-  image: "noli-cover" | "fili-title";
+  image: "noli-cover" | "fili-cover";
   ratio: string;
   alt: string;
   caption: string;

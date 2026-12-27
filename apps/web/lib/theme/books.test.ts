@@ -14,8 +14,8 @@ const WEB = path.resolve(__dirname, "../..");
 const RENDERS: [string, number][] = [
   ["public/books/noli-cover-280.jpg", 280],
   ["public/books/noli-cover-560.jpg", 560],
-  ["public/books/fili-title-280.jpg", 280],
-  ["public/books/fili-title-560.jpg", 560],
+  ["public/books/fili-cover-280.jpg", 280],
+  ["public/books/fili-cover-560.jpg", 560],
 ];
 
 /** Width from a baseline or progressive JPEG's start-of-frame segment. */
@@ -36,11 +36,12 @@ describe("the book images", () => {
   it("records where each source came from, and keeps the sources out of public/", () => {
     const source = readFileSync(path.join(WEB, "brand/books/SOURCE.md"), "utf8");
     expect(source).toContain("https://commons.wikimedia.org/wiki/File:Noli_Me_Tangere.jpg");
-    expect(source).toContain("El_filibusterismo_por_Jos%C3%A9_Rizal_(JRNCC,_1961).djvu");
     expect(source).toMatch(/Public domain/);
-    // Said plainly: the Fili image is the 1891 title page as a 1961 edition reproduced it.
-    expect(source).toMatch(/1891 title page as reproduced in the 1961/);
-    for (const f of ["noli-cover-source.jpg", "fili-title-source.jpg"]) {
+    // Said plainly: the Fili image came from the owner, is not the 1891 cover, and its rights are not confirmed.
+    expect(source).toMatch(/supplied by the owner/);
+    expect(source).toMatch(/not the cover of the 1891 first edition/);
+    expect(source).toMatch(/rights are not confirmed/);
+    for (const f of ["noli-cover-source.jpg", "fili-cover-source.jpg"]) {
       expect(existsSync(path.join(WEB, "brand/books", f)), f).toBe(true);
       expect(existsSync(path.join(WEB, "public/books", f)), f).toBe(false);
     }
