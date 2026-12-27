@@ -33,6 +33,7 @@ Behaviors:
 10. Given the contents page, then a link "About RizalAI" at its foot opens the landing page at /about, where it always shows.
 11. Given the interface is in Tagalog, then no English interface text is left on the page, and the English under each story line is left out, as in a lesson.
 12. Given a book image, then its source is committed outside public/ with a record of where it came from, its license and exactly what it shows, one script cuts every served file, and a test fails if a served file no longer matches.
+13. Given a window 1280px wide or more, then the navy header is a band across the whole window, the two novels sit side by side with covers 200px wide, the start link is on screen without scrolling, and nothing scrolls sideways. At 768px the page stays one column inside the framed card. (Added 2026-12-27 after the owner opened the preview on a PC and found the phone column in the middle of the screen odd; checked by e2e/desktop-landing.spec.ts.)
 
 Dependencies: none on the API or the contracts. The page reads the tree and lesson 1 through the client the app already has.
 

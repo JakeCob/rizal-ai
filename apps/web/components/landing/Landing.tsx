@@ -62,14 +62,17 @@ export function Landing({ home = false }: { home?: boolean }) {
   );
 
   return (
-    <div data-landing={home ? "home" : "about"} className="flex flex-1 flex-col px-4 md:px-10">
-      <BrandHeader className="-mx-4 px-4 md:-mx-10 md:rounded-t-3xl md:px-10 xl:rounded-none" />
-      <main className="flex flex-1 flex-col items-center pb-6">
+    // data-layout="wide" asks the layout frame for the wider width, as the contents page does: a wider card
+    // from 768px and the whole window from 1280px, where the header becomes a band from edge to edge.
+    <div data-landing={home ? "home" : "about"} data-layout="wide" className="flex flex-1 flex-col px-4 md:px-10">
+      {/* From 1280px the bar also crosses the body's 1.5rem gutters (4rem a side in all), and its padding is that plus the gap beside the 72rem column, so the logo and the buttons line up with the column. */}
+      <BrandHeader className="-mx-4 px-4 md:-mx-10 md:rounded-t-3xl md:px-10 xl:-mx-16 xl:rounded-none xl:px-[max(4rem,calc((100%-72rem)/2+4rem))]" />
+      <main className="flex flex-1 flex-col items-center pb-6 lg:mx-auto lg:w-full lg:max-w-6xl lg:pb-10">
         {/* The title page: everything a visitor needs to start, above the fold at 375 x 667. */}
         <section className="flex w-full flex-col items-center pt-8 text-center md:pt-12">
-          <h2 className="max-w-[20ch] font-serif text-3xl font-bold leading-tight text-balance md:text-4xl">{t.landingTitle}</h2>
+          <h2 className="max-w-[20ch] font-serif text-3xl font-bold leading-tight text-balance md:text-4xl lg:text-5xl">{t.landingTitle}</h2>
           <span aria-hidden="true" className="mt-4 block h-px w-16 bg-gold" />
-          <p className="mt-4 max-w-[34ch] text-base text-balance text-muted-foreground">{t.landingLead}</p>
+          <p className="mt-4 max-w-[34ch] text-base text-balance text-muted-foreground lg:text-lg">{t.landingLead}</p>
           <div className="mt-6 flex w-full flex-col items-center">{start}</div>
           <Link
             href="/"
@@ -82,8 +85,9 @@ export function Landing({ home = false }: { home?: boolean }) {
 
         <Divider className="mt-6 w-full" />
 
-        <section aria-labelledby="landing-novels" className="mt-6 flex w-full flex-col gap-10">
-          <h2 id="landing-novels" className="text-center font-script text-4xl leading-none">
+        {/* One column on a phone and a tablet; from 1024px the two novels sit side by side. */}
+        <section aria-labelledby="landing-novels" className="mt-6 flex w-full flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-16">
+          <h2 id="landing-novels" className="text-center font-script text-4xl leading-none lg:col-span-full lg:text-5xl">
             {t.theNovels}
           </h2>
 
@@ -119,7 +123,7 @@ export function Landing({ home = false }: { home?: boolean }) {
 
         <Divider className="mt-10 w-full" />
 
-        <section aria-labelledby="landing-life" className="mt-6 w-full">
+        <section aria-labelledby="landing-life" className="mt-6 w-full lg:max-w-3xl">
           <div className="flex items-start justify-between gap-4">
             <h2 id="landing-life" className="rule-double pb-1 font-script text-3xl leading-tight min-[420px]:text-4xl">
               {t.lifeTitle}
@@ -187,8 +191,8 @@ function Book({
   const id = `landing-${image}`;
   return (
     <article aria-labelledby={id}>
-      <div className="flex items-start gap-4">
-        <figure className="w-[140px] shrink-0">
+      <div className="flex items-start gap-4 lg:gap-6">
+        <figure className="w-[140px] shrink-0 lg:w-[200px]">
           {/* The image is untouched; the book around it is drawn: a line for the spine's hinge and a printed shadow under the board. */}
           <div className="relative rounded-r-[3px] rounded-l-[1px] shadow-[3px_4px_0_var(--border)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- prerendered 1x and 2x files; next/image would add a request-time optimizer for nothing */}
