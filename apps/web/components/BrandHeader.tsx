@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/lib/utils";
@@ -7,9 +8,13 @@ import { cn } from "@/lib/utils";
  * theme button (plan 016, D46). Home and the landing page share it (plan 017);
  * each passes the negative margins and padding that let the bar reach the
  * edges of its own column. Children go between the wordmark and the language
- * picker: the landing page puts its menu there.
+ * picker: the menu goes there.
+ *
+ * The wordmark is a link to the front page (`home`: "/about" from the
+ * contents, "#top" on the front page itself). The link also covers the logo
+ * mark before it, so a click on either works, and the mark stays decoration.
  */
-export function BrandHeader({ className, children }: { className?: string; children?: React.ReactNode }) {
+export function BrandHeader({ className, children, home = "/about" }: { className?: string; children?: React.ReactNode; home?: string }) {
   return (
     <header className={cn("brand-bar flex h-14 items-center justify-between", className)}>
       {/* The logo as the mark: the face and sun cut round from the owner's logo, 32px, before the wordmark; decoration only, so the h1 stays the name. */}
@@ -24,7 +29,15 @@ export function BrandHeader({ className, children }: { className?: string; child
         decoding="async"
         className="mr-2 size-8 shrink-0 max-[359px]:hidden"
       />
-      <h1 className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">RizalAI</h1>
+      <h1 className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">
+        {/* before: an invisible strip over the 40px of the mark to the wordmark's left. */}
+        <Link
+          href={home}
+          className="relative rounded-sm before:absolute before:inset-y-0 before:-left-10 before:w-10 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        >
+          RizalAI
+        </Link>
+      </h1>
       {children}
       <LanguagePicker className="ml-2" />
       {/* The theme button (plan 013): the header's right end on every width. */}

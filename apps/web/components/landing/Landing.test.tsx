@@ -57,7 +57,7 @@ beforeEach(() => {
 describe("the landing page", () => {
   it("says what the app is and starts the next lesson in one tap", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 2, name: "Meet José Rizal through his novels." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeInTheDocument();
     // Both start links, the one at the top and the one at the foot.
     await vi.waitFor(() => {
       const start = screen.getAllByRole("link", { name: "Start reading" });
@@ -90,7 +90,7 @@ describe("the landing page", () => {
   it("has a menu in the top bar: works, life, talk, quiz, contact", async () => {
     const user = userEvent.setup();
     open();
-    const menu = screen.getByRole("navigation", { name: "Sections of this page" });
+    const menu = screen.getByRole("navigation", { name: "Sections of the site" });
     const links = within(menu).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Works", "#works"],
@@ -105,6 +105,11 @@ describe("the landing page", () => {
     links[3].addEventListener("click", (e) => e.preventDefault());
     await user.click(links[3]);
     expect(hasVisited()).toBe(true);
+  });
+
+  it("makes the logo a link to the top of the page", () => {
+    open();
+    expect(screen.getByRole("link", { name: "RizalAI" })).toHaveAttribute("href", "#top");
   });
 
   it("does not say the app teaches Tagalog", () => {

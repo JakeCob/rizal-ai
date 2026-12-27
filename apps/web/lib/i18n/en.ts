@@ -104,7 +104,7 @@ export const en = {
   plateCaption: "Jose Rizal, 1890s",
 
   // The landing page (plan 017)
-  landingTitle: "Meet José Rizal through his novels.",
+  landingTitle: "Meet the national hero, José Rizal.",
   landingLead: "Read and hear Noli Me Tángere in short chapters, retold in today's Tagalog, with a quiz after each.",
   seeAllChapters: "See all the chapters",
   aboutRizalAI: "About RizalAI",
@@ -127,7 +127,7 @@ export const en = {
   life1887: "Noli Me Tángere is printed in Berlin.",
   life1891: "El Filibusterismo is printed in Ghent.",
   life1892: "Arrested in Manila and banished to Dapitan, in Mindanao. He stays four years.",
-  navLabel: "Sections of this page",
+  navLabel: "Sections of the site",
   navWorks: "Works",
   navLife: "Life",
   navTalk: "Talk",

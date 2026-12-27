@@ -367,3 +367,38 @@ html {
 html[data-visited] [data-landing="home"] {
   visibility: hidden;
 }
+
+/* The landing page's motion (plan 017). A block that components/motion/Reveal
+   marked as waiting is transparent and a little out of place; when it is
+   scrolled to, the mark changes and it slides home. Blocks without a mark are
+   untouched, so no script means no hiding. The reduced-motion rule above ends
+   both in an instant, and Reveal sets no mark at all for those readers. */
+[data-reveal] {
+  transition:
+    opacity 700ms ease-out,
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translate3d(0, 2rem, 0);
+}
+[data-reveal="pending"][data-from="left"] {
+  transform: translate3d(-3rem, 0, 0);
+}
+[data-reveal="pending"][data-from="right"] {
+  transform: translate3d(3rem, 0, 0);
+}
+/* The title page's entrance: each line rises into place, one after the other.
+   Plain CSS, so it needs no script; "backwards" holds the first frame only
+   during the line's own delay. */
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.75rem, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-rise {
+    animation: landing-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--rise-delay, 0ms) backwards;
+  }
+}

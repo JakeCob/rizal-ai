@@ -7,7 +7,7 @@
  * - "See all the chapters" opens the contents on the same address
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockClient } from "@/lib/api/client";
@@ -38,7 +38,7 @@ beforeEach(() => {
 describe("home", () => {
   it("shows a first-time visitor the landing page", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 2, name: /Meet José Rizal through his novels/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Meet the national hero, José Rizal/ })).toBeInTheDocument();
     await screen.findAllByRole("link", { name: "Start reading" });
     expect(screen.queryByText("0 of 1 chapters read")).toBeNull();
   });
@@ -47,7 +47,22 @@ describe("home", () => {
     markVisited();
     open();
     expect((await screen.findAllByText("0 of 1 chapters read")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("heading", { level: 2, name: /Meet José Rizal through his novels/ })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /Meet the national hero, José Rizal/ })).toBeNull();
+  });
+
+  it("gives the contents the same menu and a logo that goes back to the front page", async () => {
+    markVisited();
+    open();
+    await screen.findAllByText("0 of 1 chapters read");
+    expect(screen.getByRole("link", { name: "RizalAI" })).toHaveAttribute("href", "/about");
+    const menu = screen.getByRole("navigation", { name: "Sections of the site" });
+    expect(within(menu).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Works", "/about#works"],
+      ["Life", "/about#life"],
+      ["Talk", "/about#talk"],
+      ["Quiz", "/"],
+      ["Contact", "/about#contact"],
+    ]);
   });
 
   it("takes a learner who already read a chapter to the contents and remembers them", async () => {

@@ -7,6 +7,7 @@ import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { BrandHeader } from "@/components/BrandHeader";
+import { SiteNav } from "@/components/SiteNav";
 import { Landing } from "@/components/landing/Landing";
 import { Contents } from "@/components/tree/Contents";
 import { ReadingBar } from "@/components/tree/ReadingBar";
@@ -69,7 +70,9 @@ function TreePage() {
       data-layout="wide"
       className="flex flex-1 flex-col px-4 md:flex-none md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
     >
-      <BrandHeader className="-mx-4 px-4 md:col-span-full md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12" />
+      <BrandHeader className="-mx-4 px-4 md:col-span-full md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
+        <SiteNav />
+      </BrandHeader>
       {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
       <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
 

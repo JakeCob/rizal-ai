@@ -50,7 +50,7 @@ test("the menu in the header jumps to a section and the header stays in view", a
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 700 });
   await page.goto("/");
-  const menu = page.getByRole("navigation", { name: "Sections of this page" });
+  const menu = page.getByRole("navigation", { name: "Sections of the site" });
   await expect(menu.getByRole("link")).toHaveText(["Works", "Life", "Talk", "Quiz", "Contact"]);
 
   await menu.getByRole("link", { name: "Life" }).click();
@@ -64,5 +64,39 @@ test("the menu in the header jumps to a section and the header stays in view", a
   await expect(page.getByRole("heading", { name: "The novels" })).toBeInViewport({ ratio: 1 });
 
   await menu.getByRole("link", { name: "Quiz" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Meet José Rizal through his novels." })).toBeHidden();
+  await expect(page.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeHidden();
+});
+
+test("sections below the fold slide in as they are scrolled to", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
+  await page.goto("/");
+  const life = page.getByRole("region", { name: "José Rizal, 1861 to 1896" });
+  const reveal = life.locator("xpath=ancestor-or-self::*[@data-reveal][1]");
+  await expect(reveal).toHaveAttribute("data-reveal", "pending");
+  await expect(reveal).toHaveCSS("opacity", "0");
+  await life.scrollIntoViewIfNeeded();
+  await expect(reveal).toHaveAttribute("data-reveal", "shown");
+  await expect(reveal).toHaveCSS("opacity", "1");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("with reduced motion nothing is hidden and nothing slides", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "The novels" })).toBeVisible();
+  await expect(page.locator('[data-reveal="pending"]')).toHaveCount(0);
+});
+
+test("the logo on the contents page goes back to the front page, and the menu is there too", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Sections of the site" }).getByRole("link", { name: "Quiz" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeHidden();
+  const menu = page.getByRole("navigation", { name: "Sections of the site" });
+  await expect(menu.getByRole("link")).toHaveText(["Works", "Life", "Talk", "Quiz", "Contact"]);
+  await page.getByRole("link", { name: "RizalAI", exact: true }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Meet the national hero, José Rizal." })).toBeVisible();
 });

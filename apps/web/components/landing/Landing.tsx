@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Volume2 } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
+import { SiteNav } from "@/components/SiteNav";
+import { Reveal } from "@/components/motion/Reveal";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import { Divider } from "@/components/motif/Divider";
 import { printButton } from "@/components/ui/print-button";
@@ -16,10 +18,6 @@ import { nextLesson } from "@/lib/tree/summary";
 import type { Beat } from "@/lib/types.generated";
 import { cn } from "@/lib/utils";
 import { markVisited } from "@/lib/visit";
-
-/** One entry of the menu in the header bar; the colors are the bar's own. */
-const NAV_LINK =
-  "flex min-h-11 items-center px-3 text-sm font-bold text-foreground underline-offset-8 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** How many of lesson 1's lines the Noli shows. */
 const PREVIEW_LINES = 3;
@@ -48,19 +46,33 @@ export function Landing({ home = false }: { home?: boolean }) {
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
   const next = tree.data ? nextLesson(tree.data) : null;
-  const started = tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ?? false;
+  const started =
+    tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ??
+    false;
   // The preview is always lesson 1, whichever lesson the learner is on.
   const firstId = tree.data?.units[0]?.lessons[0]?.id;
-  const first = useQuery({ queryKey: ["lesson", firstId], queryFn: () => api.getLesson(firstId!), enabled: Boolean(firstId) });
+  const first = useQuery({
+    queryKey: ["lesson", firstId],
+    queryFn: () => api.getLesson(firstId!),
+    enabled: Boolean(firstId),
+  });
   // The lesson the start link opens: fetched ahead, so the tap shows it at once.
   const nextId = next?.lesson.id;
-  useQuery({ queryKey: ["lesson", nextId], queryFn: () => api.getLesson(nextId!), enabled: Boolean(nextId) });
+  useQuery({
+    queryKey: ["lesson", nextId],
+    queryFn: () => api.getLesson(nextId!),
+    enabled: Boolean(nextId),
+  });
 
   // A clip still talking would follow the visitor into the lesson.
   useEffect(() => stop, []);
 
   const start = (
-    <Link href={nextId ? `/lesson/${nextId}` : "/"} onClick={markVisited} className={printButton({ className: "w-full sm:w-80" })}>
+    <Link
+      href={nextId ? `/lesson/${nextId}` : "/"}
+      onClick={markVisited}
+      className={printButton({ className: "w-full sm:w-80" })}
+    >
       {started ? t.continueReading : t.startReading}
     </Link>
   );
@@ -68,37 +80,37 @@ export function Landing({ home = false }: { home?: boolean }) {
   return (
     // data-layout="wide" asks the layout frame for the wider width, as the contents page does: a wider card
     // from 768px and the whole window from 1280px, where the header becomes a band from edge to edge.
-    <div id="top" data-landing={home ? "home" : "about"} data-layout="wide" className="flex flex-1 flex-col px-4 md:px-10">
+    <div
+      id="top"
+      data-landing={home ? "home" : "about"}
+      data-layout="wide"
+      className="flex flex-1 flex-col px-4 md:px-10"
+    >
       {/* From 1280px the bar also crosses the body's 1.5rem gutters (4rem a side in all), and its padding is that plus the gap beside the 72rem column, so the logo and the buttons line up with the column. */}
-      <BrandHeader className="-mx-4 px-4 md:-mx-10 md:rounded-t-3xl md:px-10 xl:-mx-16 xl:rounded-none xl:sticky xl:top-0 xl:z-30 xl:px-[max(4rem,calc((100%-72rem)/2+4rem))]">
-        {/* The menu: places on this page, then the contents. Hidden below 1024px, where the bar has no room and the page is one short scroll.
-            From 1280px the bar stays at the top of the window while the page scrolls, so the menu is always at hand. */}
-        <nav aria-label={t.navLabel} className="hidden items-center lg:flex">
-          <a href="#works" className={NAV_LINK}>
-            {t.navWorks}
-          </a>
-          <a href="#life" className={NAV_LINK}>
-            {t.navLife}
-          </a>
-          <a href="#talk" className={NAV_LINK}>
-            {t.navTalk}
-          </a>
-          {/* The quiz is in the chapters: each one ends in its questions. */}
-          <Link href="/" onClick={markVisited} className={NAV_LINK}>
-            {t.navQuiz}
-          </Link>
-          <a href="#contact" className={NAV_LINK}>
-            {t.navContact}
-          </a>
-        </nav>
+      <BrandHeader
+        className="-mx-4 px-4 md:-mx-10 md:rounded-t-3xl md:px-10 xl:-mx-16 xl:rounded-none xl:sticky xl:top-0 xl:z-30 xl:px-[max(4rem,calc((100%-72rem)/2+4rem))]"
+        home="#top"
+      >
+        {/* From 1280px the bar stays at the top of the window while the page scrolls, so the menu is always at hand. */}
+        <SiteNav onFrontPage />
       </BrandHeader>
-      <main className="flex flex-1 flex-col items-center pb-6 lg:mx-auto lg:w-full lg:max-w-6xl lg:pb-10">
+      {/* overflow-x-clip: a block waiting to slide in from the side must not add a sideways scroll. */}
+      <main className="flex flex-1 flex-col items-center overflow-x-clip pb-6 lg:mx-auto lg:w-full lg:max-w-6xl lg:pb-10">
         {/* The title page: everything a visitor needs to start, above the fold at 375 x 667. */}
         <section className="flex w-full flex-col items-center pt-8 text-center md:pt-12">
-          <h2 className="max-w-[20ch] font-serif text-3xl font-bold leading-tight text-balance md:text-4xl lg:text-5xl">{t.landingTitle}</h2>
-          <span aria-hidden="true" className="mt-4 block h-px w-16 bg-gold" />
-          <p className="mt-4 max-w-[34ch] text-base text-balance text-muted-foreground lg:text-lg">{t.landingLead}</p>
-          <div className="mt-6 flex w-full flex-col items-center">{start}</div>
+          <h2 className="landing-rise max-w-[20ch] font-serif text-3xl font-bold leading-tight text-balance md:text-4xl lg:text-5xl">
+            {t.landingTitle}
+          </h2>
+          <span
+            aria-hidden="true"
+            className="landing-rise mt-4 block h-px w-16 bg-gold [--rise-delay:80ms]"
+          />
+          <p className="landing-rise mt-4 max-w-[34ch] text-base text-balance text-muted-foreground [--rise-delay:160ms] lg:text-lg">
+            {t.landingLead}
+          </p>
+          <div className="landing-rise mt-6 flex w-full flex-col items-center [--rise-delay:240ms]">
+            {start}
+          </div>
           <Link
             href="/"
             onClick={markVisited}
@@ -111,8 +123,15 @@ export function Landing({ home = false }: { home?: boolean }) {
         <Divider className="mt-6 w-full" />
 
         {/* One column on a phone and a tablet; from 1024px the two novels sit side by side. */}
-        <section id="works" aria-labelledby="landing-novels" className="scroll-mt-20 mt-6 flex w-full flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-16">
-          <h2 id="landing-novels" className="text-center font-script text-4xl leading-none lg:col-span-full lg:text-5xl">
+        <section
+          id="works"
+          aria-labelledby="landing-novels"
+          className="scroll-mt-20 mt-6 flex w-full flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-16"
+        >
+          <h2
+            id="landing-novels"
+            className="text-center font-script text-4xl leading-none lg:col-span-full lg:text-5xl"
+          >
             {t.theNovels}
           </h2>
 
@@ -120,6 +139,7 @@ export function Landing({ home = false }: { home?: boolean }) {
             title={t.noliTitle}
             printed={t.noliPrinted}
             about={t.noliAbout}
+            from="left"
             image="noli-cover"
             ratio="aspect-[280/447]"
             alt={t.noliCoverAlt}
@@ -127,8 +147,13 @@ export function Landing({ home = false }: { home?: boolean }) {
           >
             {first.data && (
               <div className="mt-5">
-                <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">{t.firstLines}</h4>
-                <Lines beats={first.data.vignette.slice(0, PREVIEW_LINES)} t={t} />
+                <h4 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+                  {t.firstLines}
+                </h4>
+                <Lines
+                  beats={first.data.vignette.slice(0, PREVIEW_LINES)}
+                  t={t}
+                />
               </div>
             )}
             <p className="mt-4 text-sm text-muted-foreground">{t.retoldNote}</p>
@@ -138,6 +163,7 @@ export function Landing({ home = false }: { home?: boolean }) {
             title={t.filiTitle}
             printed={t.filiPrinted}
             about={t.filiAbout}
+            from="right"
             image="fili-cover"
             ratio="aspect-[2/3]"
             alt={t.filiCoverAlt}
@@ -148,62 +174,95 @@ export function Landing({ home = false }: { home?: boolean }) {
 
         <Divider className="mt-10 w-full" />
 
-        <section id="life" aria-labelledby="landing-life" className="scroll-mt-20 mt-6 w-full lg:max-w-3xl">
-          <div className="flex items-start justify-between gap-4">
-            <h2 id="landing-life" className="rule-double pb-1 font-script text-3xl leading-tight min-[420px]:text-4xl">
-              {t.lifeTitle}
-            </h2>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered plate with its own 1x and 2x files */}
-            <img
-              src="/rizal/plate-240.png"
-              srcSet="/rizal/plate-240.png 1x, /rizal/plate-480.png 2x"
-              width={72}
-              height={96}
-              alt={t.plateCaption}
-              loading="lazy"
-              decoding="async"
-              className="aspect-[3/4] w-18 shrink-0 rounded-sm border border-border"
-            />
-          </div>
-          <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
-            {(
-              [
-                ["1861", t.life1861],
-                ["1887", t.life1887],
-                ["1891", t.life1891],
-                ["1892", t.life1892],
-                ["1896", t.life1896],
-              ] as const
-            ).map(([year, told]) => (
-              <div key={year} className="contents">
-                <dt className="font-serif text-lg font-bold tabular-nums text-primary-text">{year}</dt>
-                <dd className="font-serif text-lg leading-snug">{told}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <Reveal className="mt-6 w-full lg:max-w-3xl">
+          <section
+            id="life"
+            aria-labelledby="landing-life"
+            className="w-full scroll-mt-20"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2
+                id="landing-life"
+                className="rule-double pb-1 font-script text-3xl leading-tight min-[420px]:text-4xl"
+              >
+                {t.lifeTitle}
+              </h2>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered plate with its own 1x and 2x files */}
+              <img
+                src="/rizal/plate-240.png"
+                srcSet="/rizal/plate-240.png 1x, /rizal/plate-480.png 2x"
+                width={72}
+                height={96}
+                alt={t.plateCaption}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[3/4] w-18 shrink-0 rounded-sm border border-border"
+              />
+            </div>
+            <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
+              {(
+                [
+                  ["1861", t.life1861],
+                  ["1887", t.life1887],
+                  ["1891", t.life1891],
+                  ["1892", t.life1892],
+                  ["1896", t.life1896],
+                ] as const
+              ).map(([year, told]) => (
+                <div key={year} className="contents">
+                  <dt className="font-serif text-lg font-bold tabular-nums text-primary-text">
+                    {year}
+                  </dt>
+                  <dd className="font-serif text-lg leading-snug">{told}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </Reveal>
 
         <div className="mt-10 flex w-full flex-col items-center">{start}</div>
 
         <Divider className="mt-10 w-full" />
 
         {/* Not built yet (plan 018 holds the draft): named here so a visitor knows it is coming, and told plainly that it will be an AI character. */}
-        <section id="talk" aria-labelledby="landing-talk" className="mt-6 flex w-full scroll-mt-20 flex-col items-center text-center">
-          <h2 id="landing-talk" className="font-script text-4xl leading-none lg:text-5xl">
-            {t.talkTitle}
-          </h2>
-          <p className="mt-3 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">{t.comingLater}</p>
-          <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-balance">{t.talkAbout}</p>
-        </section>
+        <Reveal className="mt-6 w-full">
+          <section
+            id="talk"
+            aria-labelledby="landing-talk"
+            className="flex w-full scroll-mt-20 flex-col items-center text-center"
+          >
+            <h2
+              id="landing-talk"
+              className="font-script text-4xl leading-none lg:text-5xl"
+            >
+              {t.talkTitle}
+            </h2>
+            <p className="mt-3 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">
+              {t.comingLater}
+            </p>
+            <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-balance">
+              {t.talkAbout}
+            </p>
+          </section>
+        </Reveal>
 
-        <section id="contact" aria-labelledby="landing-contact" className="mt-10 flex w-full scroll-mt-20 flex-col items-center text-center">
-          <h2 id="landing-contact" className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+        <section
+          id="contact"
+          aria-labelledby="landing-contact"
+          className="mt-10 flex w-full scroll-mt-20 flex-col items-center text-center"
+        >
+          <h2
+            id="landing-contact"
+            className="text-xs font-bold tracking-widest text-muted-foreground uppercase"
+          >
             {t.contactTitle}
           </h2>
           <p className="mt-2 text-sm">{t.contactAbout}</p>
           <FeedbackLink />
         </section>
-        <p className="px-6 pt-4 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
+        <p className="px-6 pt-4 text-center text-xs text-balance text-muted-foreground">
+          {t.aiVoicesNote}
+        </p>
       </main>
     </div>
   );
@@ -219,6 +278,7 @@ function Book({
   alt,
   caption,
   badge,
+  from,
   children,
 }: {
   title: string;
@@ -229,39 +289,61 @@ function Book({
   alt: string;
   caption: string;
   badge?: string;
+  /** The side the book slides in from. */
+  from: "left" | "right";
   children?: React.ReactNode;
 }) {
   const id = `landing-${image}`;
   return (
-    <article aria-labelledby={id}>
-      <div className="flex items-start gap-4 lg:gap-6">
-        <figure className="w-[140px] shrink-0 lg:w-[200px]">
-          {/* The image is untouched; the book around it is drawn: a line for the spine's hinge and a printed shadow under the board. */}
-          <div className="relative rounded-r-[3px] rounded-l-[1px] shadow-[3px_4px_0_var(--border)]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- prerendered 1x and 2x files; next/image would add a request-time optimizer for nothing */}
-            <img
-              src={`/books/${image}-280.jpg`}
-              srcSet={`/books/${image}-280.jpg 1x, /books/${image}-560.jpg 2x`}
-              width={140}
-              alt={alt}
-              decoding="async"
-              className={cn("w-full rounded-r-[3px] rounded-l-[1px] border border-foreground/40", ratio)}
-            />
-            <span aria-hidden="true" className="absolute inset-y-0 left-1.5 w-px bg-foreground/30" />
+    <Reveal from={from}>
+      <article aria-labelledby={id} className="group">
+        <div className="flex items-start gap-4 lg:gap-6">
+          <figure className="w-[140px] shrink-0 lg:w-[200px]">
+            {/* The image is untouched; the book around it is drawn: a line for the spine's hinge and a printed shadow under the board. */}
+            <div className="relative rounded-r-[3px] rounded-l-[1px] shadow-[3px_4px_0_var(--border)] transition-[transform,box-shadow] duration-300 ease-out motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:-rotate-1 motion-safe:group-hover:shadow-[6px_9px_0_var(--border)]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- prerendered 1x and 2x files; next/image would add a request-time optimizer for nothing */}
+              <img
+                src={`/books/${image}-280.jpg`}
+                srcSet={`/books/${image}-280.jpg 1x, /books/${image}-560.jpg 2x`}
+                width={140}
+                alt={alt}
+                decoding="async"
+                className={cn(
+                  "w-full rounded-r-[3px] rounded-l-[1px] border border-foreground/40",
+                  ratio,
+                )}
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-1.5 w-px bg-foreground/30"
+              />
+            </div>
+            <figcaption className="mt-2 text-xs leading-tight text-muted-foreground">
+              {caption}
+            </figcaption>
+          </figure>
+          <div className="min-w-0">
+            <h3
+              id={id}
+              lang="es"
+              className="font-serif text-2xl font-bold leading-tight"
+            >
+              {title}
+            </h3>
+            <p className="mt-1 text-xs font-bold tracking-widest text-muted-foreground uppercase">
+              {printed}
+            </p>
+            {badge && (
+              <p className="mt-2 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">
+                {badge}
+              </p>
+            )}
+            <p className="mt-2 text-sm leading-relaxed">{about}</p>
           </div>
-          <figcaption className="mt-2 text-xs leading-tight text-muted-foreground">{caption}</figcaption>
-        </figure>
-        <div className="min-w-0">
-          <h3 id={id} lang="es" className="font-serif text-2xl font-bold leading-tight">
-            {title}
-          </h3>
-          <p className="mt-1 text-xs font-bold tracking-widest text-muted-foreground uppercase">{printed}</p>
-          {badge && <p className="mt-2 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">{badge}</p>}
-          <p className="mt-2 text-sm leading-relaxed">{about}</p>
         </div>
-      </div>
-      {children}
-    </article>
+        {children}
+      </article>
+    </Reveal>
   );
 }
 
@@ -272,7 +354,11 @@ function Lines({ beats, t }: { beats: readonly Beat[]; t: Messages }) {
     <ol className="mt-3 flex flex-col gap-4">
       {beats.map((beat, i) => (
         <li key={beat.line_id} className="flex flex-col gap-1">
-          {beat.speaker && <p className="font-serif text-lg italic leading-tight text-muted-foreground">{beat.speaker}</p>}
+          {beat.speaker && (
+            <p className="font-serif text-lg italic leading-tight text-muted-foreground">
+              {beat.speaker}
+            </p>
+          )}
           <div className="flex items-start gap-3">
             <button
               type="button"
@@ -289,7 +375,10 @@ function Lines({ beats, t }: { beats: readonly Beat[]; t: Messages }) {
               <Volume2 aria-hidden className="h-5 w-5" />
             </button>
             <div>
-              <p lang="tl" className="font-serif text-lg font-bold leading-snug">
+              <p
+                lang="tl"
+                className="font-serif text-lg font-bold leading-snug"
+              >
                 {beat.tl}
               </p>
               {/* Someone reading in Tagalog asked for no English, as in a lesson (SPEC.md 6.1.1). */}

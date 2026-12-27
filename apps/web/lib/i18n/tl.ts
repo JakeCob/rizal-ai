@@ -121,7 +121,7 @@ export const tl: Messages = {
   plateCaption: "Jose Rizal, dekada 1890",
 
   // Ang pambungad na pahina (plan 017). Burador: hinihintay ang pagsang-ayon ng may-ari.
-  landingTitle: "Kilalanin si José Rizal sa kanyang mga nobela.",
+  landingTitle: "Kilalanin ang pambansang bayani na si José Rizal.",
   landingLead: "Basahin at pakinggan ang Noli Me Tángere sa maiikling kabanata, muling isinalaysay sa Tagalog ngayon, na may pagsusulit pagkatapos ng bawat isa.",
   seeAllChapters: "Tingnan ang lahat ng kabanata",
   aboutRizalAI: "Tungkol sa RizalAI",
@@ -144,7 +144,7 @@ export const tl: Messages = {
   life1887: "Nalimbag sa Berlin ang Noli Me Tángere.",
   life1891: "Nalimbag sa Ghent ang El Filibusterismo.",
   life1892: "Dinakip sa Maynila at ipinatapon sa Dapitan, sa Mindanao. Apat na taon siya roon.",
-  navLabel: "Mga bahagi ng pahinang ito",
+  navLabel: "Mga bahagi ng site",
   navWorks: "Mga akda",
   navLife: "Buhay",
   navTalk: "Kausapin",
