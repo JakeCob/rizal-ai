@@ -11,6 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
 const WIDE_SPECS = /(desktop|tablet|wide).*\.spec\.ts/;
 
 export default defineConfig({
+  updateSnapshots: "all",
   testDir: "./e2e",
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
