@@ -1,0 +1,173 @@
+/**
+ * Behaviors (plan 017): the landing page.
+ * 1. it says what RizalAI is in one line, and the start link leads straight
+ *    into the learner's next lesson (lesson 1 for someone new)
+ * 2. following the start link, or the link to all chapters, marks the visit
+ * 3. the Noli shows its real cover, where and when it was printed, and the
+ *    first three lines of lesson 1, each with a play button that plays its clip
+ * 4. the page says the lessons are a retelling, not Rizal's own words
+ * 5. the Fili shows its real title page and is marked as coming later, with
+ *    no link to a lesson
+ * 6. Rizal's life is five dated moments, in order
+ * 7. a failed or slow API leaves the page readable: the start link falls back
+ *    to home and the preview lines are simply absent
+ * 8. in Tagalog no English interface text is left
+ */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LESSON_ID, MOCK_LESSON, MOCK_TREE } from "@/lib/api/fixtures";
+import { en } from "@/lib/i18n/en";
+import { setLang } from "@/lib/i18n";
+import { tl } from "@/lib/i18n/tl";
+import type { LessonOut } from "@/lib/types.generated";
+import { forgetVisit, hasVisited } from "@/lib/visit";
+import { Landing } from "./Landing";
+
+const api = vi.hoisted(() => ({ getTree: vi.fn(), getLesson: vi.fn() }));
+vi.mock("@/lib/api", () => ({ getApiClient: () => api }));
+const player = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
+vi.mock("@/lib/audio/player", () => player);
+
+const VOICED: LessonOut = {
+  ...MOCK_LESSON,
+  vignette: MOCK_LESSON.vignette.map((b, i) => ({ ...b, audio_url: `https://api.test/audio/${i}.mp3` })),
+};
+
+function open() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <Landing />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  forgetVisit();
+  setLang("en");
+  api.getTree.mockReset().mockResolvedValue(MOCK_TREE);
+  api.getLesson.mockReset().mockResolvedValue(VOICED);
+  player.play.mockReset();
+  player.stop.mockReset();
+});
+
+describe("the landing page", () => {
+  it("says what the app is and starts the next lesson in one tap", async () => {
+    open();
+    expect(screen.getByRole("heading", { level: 2, name: "Learn Tagalog through the novels of José Rizal." })).toBeInTheDocument();
+    // Both start links, the one at the top and the one at the foot.
+    await vi.waitFor(() => {
+      const start = screen.getAllByRole("link", { name: "Start reading" });
+      expect(start).toHaveLength(2);
+      for (const link of start) expect(link).toHaveAttribute("href", `/lesson/${LESSON_ID}`);
+    });
+    expect(api.getLesson).toHaveBeenCalledWith(LESSON_ID);
+  });
+
+  it("marks the visit when the learner starts", async () => {
+    const user = userEvent.setup();
+    open();
+    const [start] = await screen.findAllByRole("link", { name: "Start reading" });
+    start.addEventListener("click", (e) => e.preventDefault());
+    expect(hasVisited()).toBe(false);
+    await user.click(start);
+    expect(hasVisited()).toBe(true);
+  });
+
+  it("marks the visit when the learner asks for all the chapters", async () => {
+    const user = userEvent.setup();
+    open();
+    const all = screen.getByRole("link", { name: "See all the chapters" });
+    expect(all).toHaveAttribute("href", "/");
+    all.addEventListener("click", (e) => e.preventDefault());
+    await user.click(all);
+    expect(hasVisited()).toBe(true);
+  });
+
+  it("shows the Noli with its real cover and three playable lines of lesson 1", async () => {
+    const user = userEvent.setup();
+    open();
+    const noli = screen.getByRole("article", { name: "Noli Me Tángere" });
+    const cover = within(noli).getByRole("img", { name: /cover of the Noli Me Tángere manuscript/i });
+    expect(cover).toHaveAttribute("src", "/books/noli-cover-280.jpg");
+    expect(within(noli).getByText("Berlin, 1887")).toBeInTheDocument();
+    const lines = await within(noli).findAllByRole("listitem");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toHaveTextContent("May hapunan sa bahay ni Kapitan Tiago.");
+    expect(lines[0]).toHaveTextContent("There is a dinner at Capitan Tiago's house.");
+    expect(lines[1]).toHaveTextContent("Tiya Isabel");
+    await user.click(within(lines[1]).getByRole("button", { name: "Play line 2" }));
+    expect(player.play).toHaveBeenCalledWith("https://api.test/audio/1.mp3");
+  });
+
+  it("stops the clip when the page is left", async () => {
+    const { unmount } = open();
+    await screen.findAllByRole("listitem");
+    unmount();
+    expect(player.stop).toHaveBeenCalled();
+  });
+
+  it("says the lessons are a retelling, not Rizal's own words", () => {
+    open();
+    expect(screen.getByText("The lessons retell each scene in today's Tagalog. They are not Rizal's own words.")).toBeInTheDocument();
+  });
+
+  it("shows the Fili with its real title page, marked as coming later, with no lesson link", () => {
+    open();
+    const fili = screen.getByRole("article", { name: "El Filibusterismo" });
+    expect(within(fili).getByRole("img", { name: /title page of the first edition of El Filibusterismo/i })).toHaveAttribute("src", "/books/fili-title-280.jpg");
+    expect(within(fili).getByText("Ghent, 1891")).toBeInTheDocument();
+    expect(within(fili).getByText("Coming later")).toBeInTheDocument();
+    expect(within(fili).queryByRole("link")).toBeNull();
+  });
+
+  it("tells Rizal's life in five dated moments, in order", () => {
+    open();
+    const life = screen.getByRole("region", { name: "José Rizal, 1861 to 1896" });
+    const years = within(life).getAllByRole("term").map((el) => el.textContent);
+    expect(years).toEqual(["1861", "1887", "1891", "1892", "1896"]);
+    const told = within(life).getAllByRole("definition").map((el) => el.textContent);
+    expect(told[0]).toBe("Born on June 19 in Calamba, Laguna.");
+    expect(told[4]).toBe("Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.");
+  });
+
+  it("stays readable when the API fails: start falls back to home and no lines show", async () => {
+    api.getTree.mockRejectedValue(new Error("offline"));
+    open();
+    await vi.waitFor(() => expect(api.getTree).toHaveBeenCalled());
+    const [start] = screen.getAllByRole("link", { name: "Start reading" });
+    expect(start).toHaveAttribute("href", "/");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("article", { name: "Noli Me Tángere" })).toBeInTheDocument();
+  });
+
+  it("offers to continue to a learner who has already read a chapter", async () => {
+    const tree = structuredClone(MOCK_TREE);
+    tree.units[0].lessons[0].status = "done";
+    tree.units[0].lessons[1].status = "active";
+    api.getTree.mockResolvedValue(tree);
+    open();
+    const [next] = await screen.findAllByRole("link", { name: "Continue reading" });
+    expect(next).toHaveAttribute("href", `/lesson/${tree.units[0].lessons[1].id}`);
+  });
+
+  it("leaves no English interface text in Tagalog", async () => {
+    setLang("tl");
+    open();
+    await screen.findAllByRole("listitem");
+    const seen: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) seen.push(walker.currentNode.textContent!.trim());
+    for (const el of document.body.querySelectorAll("[aria-label], [alt]")) seen.push(el.getAttribute("aria-label") ?? el.getAttribute("alt")!);
+    const english = (Object.keys(en) as (keyof typeof en)[])
+      .filter((k) => typeof en[k] === "string" && en[k] !== tl[k])
+      .map((k) => en[k] as string);
+    for (const text of english) expect(seen, text).not.toContain(text);
+    expect(screen.getByRole("heading", { level: 2, name: tl.landingTitle })).toBeInTheDocument();
+    // A story line's English is left out for someone reading in Tagalog, as in a lesson.
+    expect(screen.queryByText("There is a dinner at Capitan Tiago's house.")).toBeNull();
+  });
+});

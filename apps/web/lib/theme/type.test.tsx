@@ -44,6 +44,8 @@ function expectNoScriptOnControls(root: HTMLElement) {
 
 describe("the script face", () => {
   it("sets the wordmark only; the contents page is in the book face", async () => {
+    // A returning learner: a first visit shows the landing page instead (plan 017).
+    localStorage.setItem("rizalai.visited", "1");
     const { default: TreePage } = await import("@/app/page");
     const { container } = withQuery(<TreePage />);
     expect(screen.getByRole("heading", { name: "RizalAI" })).toHaveClass("font-script");

@@ -102,6 +102,32 @@ export const en = {
   noReflection: "Rizal's reflection is not available for this lesson yet.",
   reflectionLanguage: "Reflection language",
   plateCaption: "Jose Rizal, 1890s",
+
+  // The landing page (plan 017)
+  landingTitle: "Learn Tagalog through the novels of José Rizal.",
+  landingLead: "Short chapters retold in today's Tagalog, read aloud line by line, with exercises after each.",
+  seeAllChapters: "See all the chapters",
+  aboutRizalAI: "About RizalAI",
+  theNovels: "The novels",
+  noliTitle: "Noli Me Tángere",
+  noliPrinted: "Berlin, 1887",
+  noliAbout: "Rizal's first novel. Crisostomo Ibarra comes home after seven years in Europe and sees what has become of his town.",
+  noliCoverAlt: "Cover of the Noli Me Tángere manuscript, about 1887, with the title lettered by hand across it",
+  noliCoverCaption: "The manuscript's cover, about 1887",
+  firstLines: "Hear the first lines",
+  retoldNote: "The lessons retell each scene in today's Tagalog. They are not Rizal's own words.",
+  filiTitle: "El Filibusterismo",
+  filiPrinted: "Ghent, 1891",
+  filiAbout: "The sequel to the Noli. Its story begins thirteen years later.",
+  filiCoverAlt: "Title page of the first edition of El Filibusterismo, printed in Ghent in 1891",
+  filiCoverCaption: "The first edition's title page, 1891",
+  comingLater: "Coming later",
+  lifeTitle: "José Rizal, 1861 to 1896",
+  life1861: "Born on June 19 in Calamba, Laguna.",
+  life1887: "Noli Me Tángere is printed in Berlin.",
+  life1891: "El Filibusterismo is printed in Ghent.",
+  life1892: "Arrested in Manila and banished to Dapitan, in Mindanao. He stays four years.",
+  life1896: "Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.",
 };
 
 export type Messages = typeof en;

@@ -10,6 +10,15 @@ import { defineConfig, devices } from "@playwright/test";
 // credentials.
 const WIDE_SPECS = /(desktop|tablet|wide).*\.spec\.ts/;
 
+// Every spec starts as a returning learner, so the home address is the
+// contents page they were written against. A first-time visitor gets the
+// landing page there instead (plan 017); landing.spec.ts clears this mark to
+// be one.
+const RETURNING = {
+  cookies: [],
+  origins: [{ origin: "http://localhost:3000", localStorage: [{ name: "rizalai.visited", value: "1" }] }],
+};
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
@@ -17,6 +26,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: "http://localhost:3000",
+    storageState: RETURNING,
     trace: "retain-on-failure",
   },
   // iPhone 13 viewport, touch, and user agent, but on Chromium so CI only

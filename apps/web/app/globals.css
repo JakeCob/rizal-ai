@@ -359,3 +359,11 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
+/* The landing page at the home address (plan 017). The server cannot know who
+   has been here before, so it always sends the landing page; the inline script
+   in <head> marks a returning learner's <html> before the first paint, and this
+   keeps the landing page out of sight for the moment until the contents
+   replace it. At /about (data-landing="about") it always shows. */
+html[data-visited] [data-landing="home"] {
+  visibility: hidden;
+}

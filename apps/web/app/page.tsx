@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
-import { LanguagePicker } from "@/components/LanguagePicker";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { BrandHeader } from "@/components/BrandHeader";
+import { Landing } from "@/components/landing/Landing";
 import { Contents } from "@/components/tree/Contents";
 import { ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
@@ -13,6 +15,7 @@ import { FeedbackLink } from "@/components/FeedbackLink";
 import { getApiClient } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { nextLesson } from "@/lib/tree/summary";
+import { markVisited, useVisited } from "@/lib/visit";
 
 /**
  * The contents page (D42). Below 768px it is the phone column. From 768px
@@ -24,7 +27,29 @@ import { nextLesson } from "@/lib/tree/summary";
  * widths and gaps carry on through xl, so crossing 1280 never narrows the
  * contents; the wider side columns and gutters start at 2xl (1536).
  */
-export default function TreePage() {
+export default function HomePage() {
+  const visited = useVisited();
+  return visited ? <TreePage /> : <FirstVisit />;
+}
+
+/**
+ * The home address for a browser that has not started yet (plan 017): the
+ * landing page. It asks for the tree as the contents page does (same cache
+ * key, so no second request), and a learner from before the landing page
+ * existed, who has a chapter read and no mark stored, is marked here and so
+ * moved on to the contents.
+ */
+function FirstVisit() {
+  const api = getApiClient();
+  const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
+  const started = tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ?? false;
+  useEffect(() => {
+    if (started) markVisited();
+  }, [started]);
+  return <Landing home />;
+}
+
+function TreePage() {
   const t = useT();
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
@@ -44,24 +69,7 @@ export default function TreePage() {
       data-layout="wide"
       className="flex flex-1 flex-col px-4 md:flex-none md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
     >
-      <header className="brand-bar -mx-4 flex h-14 items-center justify-between px-4 md:col-span-full md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
-        {/* The logo as the mark (plan 016, D46): the face and sun cut round from the owner's logo, 32px, before the wordmark; decoration only, so the h1 stays the name. */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered 32px asset with its own 1x and 2x files; next/image would add a request-time optimizer for nothing */}
-        <img
-          src="/logo/mark-64.png"
-          srcSet="/logo/mark-64.png 1x, /logo/mark-128.png 2x"
-          width={32}
-          height={32}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          className="mr-2 size-8 shrink-0 max-[359px]:hidden"
-        />
-        <h1 className="mr-auto font-script text-3xl leading-none text-gold min-[375px]:text-4xl">RizalAI</h1>
-        <LanguagePicker className="ml-2" />
-        {/* The theme button (plan 013): the header's right end on every width. */}
-        <ThemeToggle className="sm:ml-1" />
-      </header>
+      <BrandHeader className="-mx-4 px-4 md:col-span-full md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12" />
       {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
       <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
 
@@ -81,7 +89,14 @@ export default function TreePage() {
             a short page. text-balance evens out the two lines a phone needs (an older browser just
             wraps); the link's 44px tap area already leaves room above its words. */}
         <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
-        <FeedbackLink className="mb-4" />
+        <FeedbackLink />
+        {/* The way back to the landing page for someone who is past it (plan 017). Under the feedback link, so the note and that link stay together. */}
+        <Link
+          href="/about"
+          className="mb-4 flex min-h-11 items-center justify-center self-center px-3 text-sm text-muted-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {t.aboutRizalAI}
+        </Link>
         <ReadingBar next={next} started={started} />
       </main>
 

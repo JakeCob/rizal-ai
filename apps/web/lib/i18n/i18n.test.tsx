@@ -70,8 +70,8 @@ describe("the choice", () => {
 });
 
 describe("the messages", () => {
-  /** The same in both on purpose. */
-  const SAME = new Set(["correct"]);
+  /** The same in both on purpose: "Tama!" and, on the landing page (plan 017), the two titles and where each was printed. */
+  const SAME = new Set(["correct", "noliTitle", "noliPrinted", "filiTitle", "filiPrinted"]);
 
   it("are all translated", () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) {

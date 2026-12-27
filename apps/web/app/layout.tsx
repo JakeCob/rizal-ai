@@ -4,6 +4,7 @@ import "./globals.css";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 import { NO_FLASH_SCRIPT } from "@/components/theme/theme";
 import { LANG_SCRIPT } from "@/lib/i18n/script";
+import { VISIT_SCRIPT } from "@/lib/visit-script";
 import { Providers } from "./providers";
 
 // Nunito for the controls and labels (D28); Old Standard TT, a nineteenth
@@ -73,8 +74,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
     >
       <head>
-        {/* Applies a stored theme and language choice before the first paint (plans 013 and 014). */}
-        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT + LANG_SCRIPT }} />
+        {/* Applies a stored theme and language choice, and marks a returning learner, before the first paint (plans 013, 014 and 017). */}
+        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT + LANG_SCRIPT + VISIT_SCRIPT }} />
       </head>
       {/* Below md the classes are the phone layout, unchanged. From md up the
           column becomes a framed card on the desk background (plan 009), a

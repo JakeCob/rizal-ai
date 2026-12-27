@@ -1,0 +1,105 @@
+# Plan 017: the landing page
+
+Workflow phases 0 to 5. Status: built, waiting on the owner to see the preview and approve the Tagalog. Opened 2026-12-27. No new decision entry: nothing here amends one.
+
+Scope: a front door for a first-time visitor. Today the home address opens the table of contents with no word about what RizalAI is, and the app is shared publicly on 2026-12-30. The owner pictured "a modern / old Filipino style landing page" with Rizal's works shown as books with their actual covers, previews, and a biography, and then chose the small version of each for the launch (agreed 2026-12-27, question by question):
+
+- The page's one job is to get a visitor into lesson 1.
+- A small version by 2026-12-30, the fuller one after launch.
+- First-time visitors see it at the home address; a learner who has started goes straight to the contents and can still open it from a link.
+- El Filibusterismo is shown and marked as coming later.
+- The preview is a taste of lesson 1: its first lines, playable.
+- Rizal's life is five dated moments.
+- The look is today's navy and gold book, laid out like a title page. No new ornament.
+- The covers are the real ones, as they are.
+- Top of the page: the name, one line and the start button. Start goes straight into the lesson.
+- Tagalog: drafted here, approved by the owner in one list. Only approved wording goes live; the rest shows in English.
+
+Not in scope (the fuller version, after launch): passages of the real novels, a longer biography, Rizal's other works, a preview of the Fili, new ornament or patterns, redrawn covers, a link preview image for social posts.
+
+## Phase 0: Setup
+
+Behaviors:
+
+1. Given a browser that has never started, when it opens the home address, then it sees the landing page: the name, one line saying what the app is, and a start link, all on screen at 375 x 667 without scrolling and with no sideways scroll.
+2. Given the landing page, when the visitor taps start, then the next screen is the first line of the learner's next lesson (lesson 1 for someone new), and the lesson was fetched ahead so it opens without a spinner.
+3. Given the visitor has tapped start, tapped "See all the chapters", or opened any lesson address, when they open the home address again, then they see the contents, and the landing page does not flash before it.
+4. Given a learner from before the landing page existed (a chapter read, no mark stored), when they open the home address, then they are taken to the contents and remembered.
+5. Given the landing page, then the Noli shows the image of its manuscript cover, "Berlin, 1887", two sentences on the novel, and the first three lines of lesson 1, each with a play button that plays its clip on the app's one audio element; the clip stops when the page is left.
+6. Given the landing page, then it says in plain words that the lessons retell each scene in today's Tagalog and are not Rizal's own words.
+7. Given the landing page, then the Fili shows the title page of its first edition, "Ghent, 1891", one line on the novel, and "Coming later", with no link.
+8. Given the landing page, then Rizal's life is five dated moments in order (1861, 1887, 1891, 1892, 1896), each a fact checked against a source.
+9. Given the API is slow or down, then the page still reads: the start link falls back to the home address and the preview lines are left out. Nothing shows an error.
+10. Given the contents page, then a link "About RizalAI" at its foot opens the landing page at /about, where it always shows.
+11. Given the interface is in Tagalog, then no English interface text is left on the page, and the English under each story line is left out, as in a lesson.
+12. Given a book image, then its source is committed outside public/ with a record of where it came from, its license and exactly what it shows, one script cuts every served file, and a test fails if a served file no longer matches.
+
+Dependencies: none on the API or the contracts. The page reads the tree and lesson 1 through the client the app already has.
+
+Facts checked (2026-12-27), all against Wikipedia's articles on José Rizal, Noli Me Tángere and El filibusterismo; Britannica and nhcp.gov.ph refused automated reading, so there is no second source:
+
+- "José Mercado was born on June 19, 1861, in Calamba, Laguna."
+- Noli Me Tángere: publisher "Berliner Buchdruckerei-Aktiengesellschaft, Berlin", publication date 1887.
+- El filibusterismo: "first published in 1891 in Ghent", publisher "F. Meyer van Loo Press, Ghent".
+- "On July 6, 1892, a few days after establishing the secret society La Liga Filipina within Manila, Rizal was arrested" and banished to Dapitan in Mindanao; "After four years in exile, Rizal left Dapitan".
+- Died December 30, 1896, aged 35, at Bagumbayan, Manila; executed by firing squad.
+- Not confirmed, so not said on the page: that Rizal drew the Noli's cover himself. The page says only what the image is.
+- From the novels themselves: Ibarra returns after seven years in Europe (Noli, chapter 2); the Fili's story begins thirteen years after the Noli's.
+
+The images (brand/books/SOURCE.md has the full record):
+
+- The Noli: Commons "Noli Me Tangere.jpg", public domain, a 282 x 450 greyscale photograph that Wikipedia captions "The original front cover of the book manuscript". It is small: on a 3x phone it is shown slightly soft.
+- The Fili: the first edition's cover is not on Commons. The file Wikipedia shows is a modern facsimile's cover from a shop listing and was not used. The page shows the first edition's title page ("Gent, Boekdrukkerij F. Meyer-van Loo, 1891") as the 1961 centennial edition reproduced it, from the National Library's microfilm on Commons (public domain). The caption says "The first edition's title page, 1891"; SOURCE.md says plainly that it is a 1961 reproduction of that page.
+
+## Phase 1: Document
+
+This plan. Tech debt 57 to 60. Rollback: docs/rollback.md, "Plan 017".
+
+## Phase 2: Plan
+
+- [x] Tests first: the visit mark (5), the landing page (11), the home address (5), the book images (7). All failing before any code (see Phase 3).
+- [x] The two sources, scripts/render-books.cjs, the four served files and their checksums
+- [x] lib/visit.ts and the inline script; the CSS rule that hides the landing page from a returning learner before the app starts
+- [x] The strings, in en.ts and tl.ts (Tagalog is a draft)
+- [x] components/landing/Landing.tsx; the header shared with home (components/BrandHeader.tsx)
+- [x] The home address chooses; /about; a lesson page marks the visit; the link at the foot of the contents
+- [x] Service worker cache v10
+- [x] The browser test (e2e/landing.spec.ts); every other browser test starts as a returning learner
+- [ ] The home layout baseline (01-tree), from the GitHub runner: the link at the foot of the contents moves it
+- [ ] The owner approves the Tagalog, or the unapproved strings go back to English before the merge
+- [ ] The owner sees the preview on a phone
+
+## Phase 3: Implement
+
+Red first. Before any code the four new test files were run: three could not be imported (the modules did not exist) and the image tests failed seven of seven ("no such file" for each render and for CHECKSUMS.md). After the code: 416 unit tests pass, lint and the type check are clean.
+
+Not red first, said plainly: the browser test was written after the page, and four older tests that render the home page were changed to start as a returning learner (they describe the contents page, which a first visit no longer shows).
+
+How it works:
+
+- The server cannot know who has been here before, so it always sends the landing page at the home address. That is also the fastest first paint for the visitor the page is for.
+- A mark in localStorage (`rizalai.visited`) says a browser is past the landing page. It is set by the start link, by "See all the chapters", and by opening any lesson. A one-line script in the head puts the mark on `<html>` before the first paint, and one CSS rule keeps the landing page out of sight for a marked browser until the contents replace it.
+- The landing page asks for the tree and for lesson 1 with the same cache keys as the contents and lesson pages, so a tap on start finds the lesson already there.
+- The images are resized and saved as JPEG, no more. The book around each (a hinge line and a printed shadow) is drawn in CSS.
+
+What changed while building:
+
+- The Fili's cover. The owner was told the first edition "has a plain cover of printed words only" and chose "the real covers as they are". No image of that cover that is free to use was found; the title page stands in, and the caption says title page.
+- The Noli's image is the manuscript's cover, not a printed first edition's, and is captioned so.
+- The link back to the landing page sits under the feedback link, not beside it: an existing test holds the AI voices note directly above the feedback link.
+
+Skipped, and why:
+
+- The 01-tree layout baseline fails locally and in CI until the runner's files are committed. That is the expected failure of this branch.
+- Safari on a real iPhone: no such device here. It is the owner's step.
+- A layout baseline for the landing page itself: not added. The page is new and still waiting on the owner's eye; a baseline now would pin a draft (tech debt 60).
+
+## Phase 4: Review
+
+Open: the owner's look at the preview and the Tagalog list. Security: the page adds no input and no new request; the mark in localStorage holds the value "1". Performance: the landing page's own content is in the first response; the four images total 162 kB, and a phone loads one size of each (two files). Feature flag: none; the rollback is the revert.
+
+Knowledge share: the comment at the top of components/landing/Landing.tsx explains the frontend choices for a reader who knows Python better, and the pull request repeats them.
+
+## Phase 5: Retrospective
+
+To be written after the owner has seen it and it has merged.

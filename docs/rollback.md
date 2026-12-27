@@ -71,3 +71,7 @@ The clips are files committed under content/audio and named by key; the lessons 
 ### Plan 016 (the logo's look)
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.
+
+### Plan 017 (the landing page)
+
+Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts), then let Vercel deploy. The home address is the contents page again for everyone; the home layout baseline reverts with the commit. The mark the page left in a browser (`rizalai.visited` in localStorage) is read by nothing after the revert and can stay. The API and the database need no change.

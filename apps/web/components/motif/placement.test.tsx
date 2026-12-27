@@ -34,6 +34,8 @@ const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node
 
 describe("the tree", () => {
   it("puts a divider under the header, above the book title", async () => {
+    // A returning learner: a first visit shows the landing page instead (plan 017).
+    localStorage.setItem("rizalai.visited", "1");
     const { default: TreePage } = await import("@/app/page");
     const { container } = withQuery(<TreePage />);
     const banner = await screen.findByRole("heading", { level: 2, name: "Noli Me Tangere" });
