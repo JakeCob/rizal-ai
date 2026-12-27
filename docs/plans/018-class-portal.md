@@ -86,13 +86,13 @@ Study questions for Filipino students:
 Email (a stack choice, raised here and not decided):
 
 - Sign-in links need a service that sends email. The API calls it behind a protocol with a fake, like the other external clients, so tests never touch the network.
-- Recommended: Resend. Alternatives: Postmark, Amazon SES.
+- Chosen by the owner on 2026-12-27: Resend. (Postmark and Amazon SES were the alternatives.)
 - Whichever is chosen, sending to teachers' inboxes reliably needs a domain the owner controls. The app lives at rizal-ai.vercel.app and has no domain of its own. A domain is a small yearly cost and the owner's purchase to make.
 - The key goes in the Railway dashboard, never in chat or GitHub.
 
 Who may be a teacher, for the pilot:
 
-- Recommended: a list of allowed emails that the owner sets on the API. Only those addresses are sent links. It stops strangers from using the app to send email, and it fits a pilot with one teacher. Open sign-up for teachers is a later decision.
+- Chosen by the owner: a list of allowed emails that the owner sets on the API. Only those addresses are sent links. It stops strangers from using the app to send email, and it fits a pilot with one teacher. Open sign-up for teachers is a later decision.
 
 Privacy, in plain words:
 
@@ -113,7 +113,7 @@ Security:
 | Phase | What | Needs |
 |---|---|---|
 | A | Study questions for the seven chapters, in Filipino | The owner's approval of the wording |
-| B | Teacher sign-in; classes and codes; students join and return | The email service and domain decision |
+| B | Teacher sign-in; classes and codes; students join and return | The owner's domain, set up with Resend |
 | C | Assignments; the teacher's progress view; /privacy | B |
 | D | The pilot: one teacher, one class, two weeks | A and C; the privacy notice read by someone who knows the law |
 
@@ -121,22 +121,25 @@ A does not depend on B or C and is worth having even without classes. B and C ar
 
 A rough size: A is about a week, mostly writing and checking questions. B and C are about two weeks together. This is an estimate, not a promise.
 
-### Open questions
+### Settled with the owner, 2026-12-27
 
-For the owner:
+- Email: Resend, with a domain the owner buys. The app can live at that address too.
+- Teachers in the pilot: only emails the owner allows.
+- The privacy notice: the owner finds someone who knows the Data Privacy Act to read it before the pilot.
+- An archived class is deleted after 12 months.
+- The pilot is the teacher's Grade 9 class, on the Noli. The teacher also has Grade 10 classes on El Filibusterismo; chapters of the Fili are a later plan.
+- Students would mostly use their own phones at home, so pages and audio stay light and nothing depends on the teacher watching live.
+- A mark needs a score per chapter, as the plan has it. No view of each answer.
+- The retold scenes are used beside the textbook, not in place of it.
+- The owner knows of no school rules on apps that students sign into.
 
-1. The email service, and whether to buy a domain (see Email above).
-2. Teachers for the pilot by an allowed list (recommended), or open sign-up.
-3. Who reads the privacy notice before a real class uses the app.
-4. The 12 months before an archived class is deleted: keep, shorten or lengthen.
+The last four are the owner's answers about the teacher's class, not the teacher's own.
 
-For the teacher, before Phase A is written:
+### Still open
 
-1. Which grade, and which chapters of the Noli the class is on between January and March.
-2. How students would use it: phones in class, a computer room, or at home. How good the connection is.
-3. What they need to see to give a mark: finished or not, a score, or each answer.
-4. Whether retold scenes are acceptable as class material beside the textbook, or only as review.
-5. Whether the school has rules on apps that students sign into.
+- The domain's name, and when the owner buys it. Sign-in cannot be built before it exists.
+- The teacher confirms the four answers above, and says which chapters of the Noli the class covers from January to March.
+- Who reads the privacy notice, by name, before Phase D.
 
 ## Phase 1: Document
 
@@ -153,7 +156,7 @@ Tests fail first, shown failing, at every step.
 
 Phase A:
 
-- [ ] The teacher answers the five questions above
+- [ ] The teacher confirms the owner's answers and names the chapters for January to March
 - [ ] Study questions for chapter 1, approved by the owner, as the pattern for the rest
 - [ ] A content test: every chapter has its study set, every question has one right answer, ids are stable
 - [ ] The other six chapters
