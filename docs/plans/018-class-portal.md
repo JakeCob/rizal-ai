@@ -18,7 +18,7 @@ Not in scope (later, each its own plan): teacher-written quizzes, El Filibusteri
 
 Today RizalAI teaches Tagalog to people who do not speak it, and everyone is an anonymous visitor (D33). This plan adds a second audience and the first accounts. Three things follow, and the owner should read them before approving:
 
-1. SPEC.md changes. Section 1 (who it is for) gains Filipino students and their teachers. Section 6.1 keeps "no sign-up form" for someone learning alone, and gains classes.
+1. SPEC.md changes. Section 2 (who it is for), which already names Filipino students as "Later", gains them and their teachers now. Section 6.1 keeps "no sign-up form" for someone learning alone, and gains classes.
 2. D33 is amended, not replaced. A learner alone stays anonymous. A student in a class is the same anonymous session with a nickname attached to a class. Only teachers get an account with an email.
 3. The app will hold data about minors. The design below keeps that to a nickname and scores, and says how it is deleted. A privacy notice is part of the work, and the owner should have it read by someone who knows the Data Privacy Act of 2012 before a real class uses it. This plan is not legal advice.
 
@@ -45,7 +45,7 @@ Teachers:
 Students:
 
 8. Given a student with a class code, when they type it with a nickname, then they are in the class and land on the contents page with the assigned chapters first. No email, no password, no other question.
-9. Given a nickname already taken in that class, then the student is asked for another. Given a wrong code, then the page says so, and after ten wrong tries from one browser it waits a minute.
+9. Given a nickname already taken in that class, then the student is asked for another. Given a wrong code, then the page says so, and after ten wrong tries from one browser it waits a minute. A browser can start a new session, so wrong tries are also counted per class code and per network address.
 10. Given a student has joined, then they are shown a personal return code once, with the words "write this down". On a new phone or a cleared browser, the class code and the return code bring their work back. The teacher can issue a new return code for a student who lost theirs.
 11. Given a student in a Filipino students class, then each chapter is the retold scene, read aloud as today, followed by the study questions in Filipino. The vocabulary and translation exercises are left out for them.
 12. Given a student in a Tagalog learners class, then each chapter is exactly today's lesson.
@@ -83,7 +83,7 @@ Study questions for Filipino students:
 - Each of the seven chapters gets a set of about six questions in Filipino on characters, events and themes, in the lesson's YAML under a study section. Ids stay uuid5 of slugs and keys.
 - Every question must be answerable from the retold scene, and its answer must also be true of Rizal's chapter. The owner approves the Filipino, as for all Tagalog in the app. The teacher is asked to read them before their class does.
 
-Email (a stack choice, raised here and not decided):
+Email (a stack choice, raised here and chosen by the owner):
 
 - Sign-in links need a service that sends email. The API calls it behind a protocol with a fake, like the other external clients, so tests never touch the network.
 - Chosen by the owner on 2026-12-27: Resend. (Postmark and Amazon SES were the alternatives.)
@@ -189,7 +189,7 @@ Phase D:
 
 ## Addition: Talk to Rizal (phase E)
 
-Added 2026-12-28 at the owner's request: "a chatbot persona of jose rizal where we could talk to him", with "rag mechanism also other variations of rag like long context lms, agentic retrieval, and graphrag". It does not depend on phases B to D (no accounts, no domain), so it can be built before them. Suggested order after launch: phase A (study questions), then phase E, then B to D when there are users.
+Added 2026-12-28 at the owner's request: "a chatbot persona of jose rizal where we could talk to him", with "rag mechanism also other variations of rag like long context lms, agentic retrieval, and graphrag". It does not depend on phases B to D (no accounts, no domain), so it can be built before them. It does depend on PR #30 (plan 017), which adds the Talk entry and its "Coming later" words to the menu. Suggested order after launch: phase A (study questions), then phase E, then B to D when there are users.
 
 ### Settled with the owner, 2026-12-28
 
@@ -201,9 +201,16 @@ Added 2026-12-28 at the owner's request: "a chatbot persona of jose rizal where 
 - GraphRAG: built here and stored in the Postgres database the app already has. No new service.
 - Purpose: the best answers for students, and a written comparison the owner can show.
 
-### The rule it must keep
+### What this reverses, and the rule it must keep
 
-The spec's first rule is "No hallucinated Rizal". A persona chat writes new sentences in his voice, so it needs a new DECISIONS.md entry that widens what the "In Rizal's voice" card (D03) already does: generated text is labeled as generated, and only spans checked word for word against source_passages carry his byline.
+This is not a small widening. SPEC.md section 4.2 and D43 already describe the chatbot, as a reading guide: "It is a guide, never Rizal. It does not speak as him or put words in his mouth (non-negotiable 1)". The owner has now asked twice for the opposite, a character that answers as Rizal. So before any code, a new DECISIONS.md entry must supersede D43's last sentence and SPEC.md 4.2 must be rewritten, both approved by the owner. The entry records these changes from 4.2:
+
+- Persona: the chat speaks as a labeled AI character of Rizal, where 4.2 said it never speaks as him.
+- Spoilers: it warns and then answers if the learner agrees, where 4.2 said it uses only chapters the learner has read.
+- Limits: a 10 US dollar monthly budget is added on top of 4.2's starting numbers, which stay: 10 messages per learner per day, 1,000 per day for the whole app, and a prepaid limit on the key.
+- Place: a Talk page and a button at the end of a lesson, where 4.2 said a speech bubble at the bottom left.
+
+What stays, and how non-negotiable 1 is kept: the entry extends what the "In Rizal's voice" card (D03) already does. Generated text is labeled as generated, and only spans checked word for word against source_passages carry his byline. The character's own sentences never carry it.
 
 ### Behaviors
 
@@ -214,15 +221,17 @@ The spec's first rule is "No hallucinated Rizal". A persona chat writes new sent
 5. Given a harmful or unsuitable request, when it is asked, then it is refused. Answers suit Grade 9 and 10 students.
 6. Given an answer, when the learner opens "where this comes from", then the passages used are listed with their sources.
 7. Given a question that would reveal a chapter the learner has not read, when it is asked, then the chat warns first and answers only if the learner agrees.
-8. Given the monthly budget or the visitor's daily cap is spent, when a message is sent, then no model is called and the chat says it is resting.
+8. Given the monthly budget, the app's 1,000 messages a day or the learner's 10 messages a day is spent, when a message is sent, then no model is called and the chat says it is resting.
 9. Given the flag is off, when someone opens the Talk page without the test link, then it shows "Coming later".
-10. Given a chat, when it ends, then nothing of it is stored. /privacy says that messages go to the model provider.
+10. Given a chat, when it ends, then no message of it is stored and no log line contains one. Only the counts needed for the limits are kept. /privacy says that messages go to the model provider.
+11. Given a message longer than the limit, or a history longer than the limit, when it is sent, then it is refused with a plain message and no model is called.
+12. Given text in a question, in the history the browser sends, or in a retrieved passage that tells the model to ignore its rules, when it is answered, then the rules still hold: the test set includes such attempts.
 
 ### The four retrieval variants
 
 All four implement one protocol (question and history in; answer, passages used and cost out), each with a fake, so the quote check, the limits and the tests are the same for each.
 
-- Plain RAG: the closest passages by meaning, from the pgvector search the app has.
+- Plain RAG: the closest passages by meaning. The source_passages table has an embedding column, but no search exists yet (tech debt rows 4 and 8): the search, and embedding each question, are part of this work.
 - Long context: a whole chapter or work is given to the model, with no search. The most expensive per message.
 - Agentic retrieval: the model searches, reads and searches again, with a hard cap on steps and on cost per message.
 - GraphRAG: a graph of people, places, events and works extracted from the sources into Postgres tables at seed time, used for questions about how things connect. Every node and edge keeps the id of the passage it came from.
@@ -236,22 +245,26 @@ All four implement one protocol (question and history in; answer, passages used 
 
 ### What it needs
 
-- The OpenRouter key (issue #5), set in the Railway dashboard only.
+- The OpenRouter key (issue #5), set in the Railway dashboard only, and a key for the embeddings service if it is a different one.
+- Limits that hold against a visitor who starts a new anonymous session (POST /session/anonymous): the learner's daily count is kept per session and per network address, and the app-wide count and the budget do not depend on identity at all. No rate limiting exists in the API today, so this is new work.
+- Caps on message length, history length and answer length, so one message has a known highest cost.
+- A /privacy page. Phase C creates it for classes; if phase E is built first, phase E creates it with the chat's part, and phase C adds to it.
+- Phase 1 documents for this phase: SPEC.md 4.2, the decision entry, docs/architecture.md (the chat flow and the graph tables).
 - More public domain sources: his letters and essays, each with its source and rights recorded.
 - Tagalog that the owner approves, like all other Tagalog.
 - Entries in docs/tech-debt.md and docs/rollback.md (the flag off is the rollback).
 
 ### Checklist
 
-- [ ] The decision entry, approved by the owner
+- [ ] The decision entry superseding D43, and SPEC.md 4.2 rewritten, both approved by the owner
 - [ ] Sources added, with provenance; the test set written and reviewed by the owner
 - [ ] Contracts first: chat request and answer (answer, quotes, passages used)
 - [ ] The retrieval protocol and its fake; the quote check reused from the voice card
-- [ ] Limits: the daily cap per visitor and the monthly budget, tested with the fake
+- [ ] Limits: 10 a day per learner, 1,000 a day for the app, the monthly budget, and the length caps, tested with the fake; a test starts a new session and is still limited
 - [ ] Plain RAG, then long context, then agentic retrieval, then GraphRAG, each test first
 - [ ] The comparison run and its write-up; the default chosen
 - [ ] The Talk page and the lesson's button at 375px and on a PC; strings in en.ts and tl.ts; keyboard and screen reader checks
-- [ ] /privacy updated; the flag on in production with the owner's word
+- [ ] /privacy created or updated; the flag on in production with the owner's word
 
 ### Still open
 
