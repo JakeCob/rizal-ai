@@ -187,6 +187,79 @@ Phase D:
 - [ ] The flag on in production, with the owner's word
 - [ ] One class for two weeks; the teacher's feedback written into this plan
 
+## Addition: Talk to Rizal (phase E)
+
+Added 2026-12-28 at the owner's request: "a chatbot persona of jose rizal where we could talk to him", with "rag mechanism also other variations of rag like long context lms, agentic retrieval, and graphrag". It does not depend on phases B to D (no accounts, no domain), so it can be built before them. Suggested order after launch: phase A (study questions), then phase E, then B to D when there are users.
+
+### Settled with the owner, 2026-12-28
+
+- Place: a Talk page in the menu, and a button at the end of each lesson that opens the chat on that chapter.
+- Access: link only at first. The menu keeps "Coming later" until the test set passes and the owner opens it.
+- Budget: 10 US dollars a month for model calls. When it is spent, the chat says it is resting until next month.
+- Scope: anything about Rizal that the stored sources cover. It warns before spoiling a chapter the learner has not read.
+- Retrieval: four variants behind one interface, scored on the same questions; the best becomes the default.
+- GraphRAG: built here and stored in the Postgres database the app already has. No new service.
+- Purpose: the best answers for students, and a written comparison the owner can show.
+
+### The rule it must keep
+
+The spec's first rule is "No hallucinated Rizal". A persona chat writes new sentences in his voice, so it needs a new DECISIONS.md entry that widens what the "In Rizal's voice" card (D03) already does: generated text is labeled as generated, and only spans checked word for word against source_passages carry his byline.
+
+### Behaviors
+
+1. Given any chat screen, when it is shown, then it says in plain words that this is an AI character and not Rizal's own words.
+2. Given an answer that quotes Rizal, when it is shown, then each quote is set apart with its source named, and code has checked it as a verbatim substring of a source_passages row. A quote that fails is removed before the answer is sent.
+3. Given a question the sources do not cover, when it is asked, then the character says it does not know and makes nothing up.
+4. Given a question about today's politics, parties, candidates or religious disputes, when it is asked, then the character declines and offers what Rizal wrote about his own time.
+5. Given a harmful or unsuitable request, when it is asked, then it is refused. Answers suit Grade 9 and 10 students.
+6. Given an answer, when the learner opens "where this comes from", then the passages used are listed with their sources.
+7. Given a question that would reveal a chapter the learner has not read, when it is asked, then the chat warns first and answers only if the learner agrees.
+8. Given the monthly budget or the visitor's daily cap is spent, when a message is sent, then no model is called and the chat says it is resting.
+9. Given the flag is off, when someone opens the Talk page without the test link, then it shows "Coming later".
+10. Given a chat, when it ends, then nothing of it is stored. /privacy says that messages go to the model provider.
+
+### The four retrieval variants
+
+All four implement one protocol (question and history in; answer, passages used and cost out), each with a fake, so the quote check, the limits and the tests are the same for each.
+
+- Plain RAG: the closest passages by meaning, from the pgvector search the app has.
+- Long context: a whole chapter or work is given to the model, with no search. The most expensive per message.
+- Agentic retrieval: the model searches, reads and searches again, with a hard cap on steps and on cost per message.
+- GraphRAG: a graph of people, places, events and works extracted from the sources into Postgres tables at seed time, used for questions about how things connect. Every node and edge keeps the id of the passage it came from.
+
+### How the default is chosen
+
+- A test set of about 50 questions, written before any variant: facts, multi-step questions, big-picture questions, trick questions, and attempts to make him say something false or offensive.
+- Each variant is scored on correct answers, quotes that pass the check, refusals where a refusal is right, cost and speed.
+- The winner is the default. The others stay in the code behind a setting. The scores go in a short write-up under docs/.
+- No variant opens to anyone until it passes the refusal and quote questions in full.
+
+### What it needs
+
+- The OpenRouter key (issue #5), set in the Railway dashboard only.
+- More public domain sources: his letters and essays, each with its source and rights recorded.
+- Tagalog that the owner approves, like all other Tagalog.
+- Entries in docs/tech-debt.md and docs/rollback.md (the flag off is the rollback).
+
+### Checklist
+
+- [ ] The decision entry, approved by the owner
+- [ ] Sources added, with provenance; the test set written and reviewed by the owner
+- [ ] Contracts first: chat request and answer (answer, quotes, passages used)
+- [ ] The retrieval protocol and its fake; the quote check reused from the voice card
+- [ ] Limits: the daily cap per visitor and the monthly budget, tested with the fake
+- [ ] Plain RAG, then long context, then agentic retrieval, then GraphRAG, each test first
+- [ ] The comparison run and its write-up; the default chosen
+- [ ] The Talk page and the lesson's button at 375px and on a PC; strings in en.ts and tl.ts; keyboard and screen reader checks
+- [ ] /privacy updated; the flag on in production with the owner's word
+
+### Still open
+
+- Which model: chosen by the comparison within the budget, unless the owner names one.
+- Whether the comparison is a public page in the app or a write-up only.
+
+Rough size: three to four weeks. An estimate, not a promise.
+
 ## Phase 3 to Phase 5
 
 Not started.
