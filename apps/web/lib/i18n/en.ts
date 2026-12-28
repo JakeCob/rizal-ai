@@ -104,7 +104,7 @@ export const en = {
   plateCaption: "Jose Rizal, 1890s",
 
   // The landing page (plan 017)
-  landingTitle: "Meet the national hero, José Rizal.",
+  landingTitle: "Meet the national hero of the Philippines, José Rizal.",
   landingLead: "Read and hear Noli Me Tángere in short chapters, retold in today's Tagalog, with a quiz after each.",
   seeAllChapters: "See all the chapters",
   aboutRizalAI: "About RizalAI",

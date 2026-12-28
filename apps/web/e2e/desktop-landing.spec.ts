@@ -104,7 +104,7 @@ test("the logo on the contents page goes back to the front page, and the menu is
   await expect(menu.getByRole("link")).toHaveText(["Works", "Life", "Talk", "Quiz", "Contact"]);
   await page.getByRole("link", { name: "RizalAI", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Meet the national hero, José Rizal." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Meet the national hero of the Philippines, José Rizal." })).toBeVisible();
 });
 
 test("the sections are bands across the window, each with its own background", async ({ page }, testInfo) => {

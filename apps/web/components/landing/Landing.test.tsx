@@ -55,7 +55,7 @@ beforeEach(() => {
 describe("the landing page", () => {
   it("says what the app is and starts the next lesson in one tap", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero, José Rizal." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero of the Philippines, José Rizal." })).toBeInTheDocument();
     // Both start links, the one at the top and the one at the foot.
     await vi.waitFor(() => {
       const start = screen.getAllByRole("link", { name: "Start reading" });
@@ -89,7 +89,7 @@ describe("the landing page", () => {
     open();
     const h1 = screen.getAllByRole("heading", { level: 1 });
     expect(h1).toHaveLength(1);
-    expect(h1[0]).toHaveTextContent("Meet the national hero, José Rizal.");
+    expect(h1[0]).toHaveTextContent("Meet the national hero of the Philippines, José Rizal.");
   });
 
   it("puts Rizal's portrait behind the title as decoration", () => {

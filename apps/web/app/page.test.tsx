@@ -33,7 +33,7 @@ beforeEach(() => {
 describe("the home address", () => {
   it("shows a first-time visitor the front page", async () => {
     open();
-    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero, José Rizal." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero of the Philippines, José Rizal." })).toBeInTheDocument();
     expect(await screen.findAllByRole("link", { name: "Start reading" })).toHaveLength(2);
     expect(screen.queryByText("0 of 1 chapters read")).toBeNull();
   });
@@ -43,7 +43,7 @@ describe("the home address", () => {
     tree.units[0].lessons[0].status = "done";
     mock = { ...mock, getTree: async () => tree };
     open();
-    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero, José Rizal." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero of the Philippines, José Rizal." })).toBeInTheDocument();
     expect((await screen.findAllByRole("link", { name: "Continue reading" })).length).toBeGreaterThan(0);
     expect(screen.queryByText("1 of 1 chapters read")).toBeNull();
   });
