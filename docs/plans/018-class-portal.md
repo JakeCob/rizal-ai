@@ -12,7 +12,7 @@ Scope: the owner wants RizalAI to be "an educational tool for students learning 
 - The first study material for Filipino students: comprehension questions on the seven retold chapters that exist.
 - The first teacher to try it teaches Filipino in Grade 9 or 10, and the owner knows them.
 
-Not in scope (later, each its own plan): teacher-written quizzes, El Filibusterismo, the real chapters in a public domain translation (issue #28 covers editions of the real text), a biography unit, grades export, school-wide accounts, parents, Google sign-in, a phone app.
+Not in scope (later, each its own plan): teacher-written quizzes, El Filibusterismo, the real chapters in a public domain translation (issue #28 covers Cebuano and Ilokano editions on the "In Rizal's voice" card), a biography unit, grades export, school-wide accounts, parents, Google sign-in, a phone app.
 
 ## What changes about the product
 
@@ -146,7 +146,7 @@ The last four are the owner's answers about the teacher's class, not the teacher
 This plan. On approval, and before any code:
 
 - DECISIONS.md: a new entry, "Classes: teachers have accounts, students join by code", amending D33. Drafted above under Design, Identity.
-- SPEC.md: sections 1 and 6.1, as described under "What changes about the product".
+- SPEC.md: sections 2 and 6.1, as described under "What changes about the product".
 - docs/architecture.md: the five tables and the two kinds of session.
 - docs/tech-debt.md and docs/rollback.md: entries for plan 018. Rollback in short: switch the flag off; the tables stay and are read by nothing.
 
