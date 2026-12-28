@@ -10,7 +10,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-const TITLE = "Meet the national hero, José Rizal.";
+const TITLE = "Meet the national hero of the Philippines, José Rizal.";
 
 test.describe("a first-time visitor", () => {
   test("lands on the front door and is reading in one tap", async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe("a first-time visitor", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Language: English" }).click();
     await page.getByRole("button", { name: "Tagalog", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Kilalanin ang pambansang bayani na si José Rizal." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Kilalanin ang pambansang bayani ng Pilipinas na si José Rizal." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Simulan ang pagbasa" }).first()).toBeVisible();
   });
 });

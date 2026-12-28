@@ -127,7 +127,7 @@ export const tl: Messages = {
   plateCaption: "Jose Rizal, dekada 1890",
 
   // Ang pambungad na pahina (plan 017). Burador: hinihintay ang pagsang-ayon ng may-ari.
-  landingTitle: "Kilalanin ang pambansang bayani na si José Rizal.",
+  landingTitle: "Kilalanin ang pambansang bayani ng Pilipinas na si José Rizal.",
   landingLead: "Basahin at pakinggan ang Noli Me Tángere sa maiikling kabanata, muling isinalaysay sa Tagalog ngayon, na may pagsusulit pagkatapos ng bawat isa.",
   seeAllChapters: "Tingnan ang lahat ng kabanata",
   aboutRizalAI: "Tungkol sa RizalAI",
