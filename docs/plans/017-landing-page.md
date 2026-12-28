@@ -80,6 +80,8 @@ This plan. Tech debt 57 to 60. Rollback: docs/rollback.md, "Plan 017".
 - [x] Service worker cache v10
 - [x] The browser test (e2e/landing.spec.ts); every other browser test starts as a returning learner
 - [x] The home layout baseline (01-tree), from the GitHub runner: the link at the foot of the contents moves it (two runs: the boxes, then the screenshot)
+- [x] Second round, after the owner tried the preview (behaviors 13 to 26): the front page is the home address and the contents move to /chapters; the visit mark and its script are removed; the menu, the logo link, the bands, the hero photograph, the scroll transitions, the cover as the play button, the sun and moon theme button. Tests first for each, except as said in Phase 3. Service worker cache v11.
+- [x] The contents layout baseline again, from the GitHub runner (the wordmark link, the hidden menu, the mark's link)
 - [ ] The owner approves the Tagalog, or the unapproved strings go back to English before the merge
 - [ ] The owner sees the preview on a phone
 
@@ -89,7 +91,7 @@ Red first. Before any code the four new test files were run: three could not be 
 
 Not red first, said plainly: the browser test was written after the page, and four older tests that render the home page were changed to start as a returning learner (they describe the contents page, which a first visit no longer shows).
 
-How it works:
+How it worked at first (the second and third points were reversed by the second round, below):
 
 - The server cannot know who has been here before, so it always sends the landing page at the home address. That is also the fastest first paint for the visitor the page is for.
 - A mark in localStorage (`rizalai.visited`) says a browser is past the landing page. It is set by the start link, by "See all the chapters", and by opening any lesson. A one-line script in the head puts the mark on `<html>` before the first paint, and one CSS rule keeps the landing page out of sight for a marked browser until the contents replace it.
@@ -102,6 +104,17 @@ What changed while building:
 - The Noli's image is the manuscript's cover, not a printed first edition's, and is captioned so.
 - The link back to the landing page sits under the feedback link, not beside it: an existing test holds the AI voices note directly above the feedback link.
 
+The second round (2026-12-27 and 28), after the owner tried the preview:
+
+- The owner said "the landing page should not be /about it should be the deault". The visit mark, its script and its CSS rule are deleted. The front page is at the home address for everyone, the contents are at /chapters, and /about redirects home. This reverses grilling answer "new visitors only", at the owner's word.
+- The page is five bands across the window, each with its own background, with the title as the h1 over Rizal's photograph (the public domain portrait the plate is made from, grey, 35 kB as JPEG after a PNG render came out at 250 kB or more).
+- Sections slide in on scroll in both directions (components/motion/Reveal.tsx, an IntersectionObserver). With reduced motion, or without the observer, nothing is ever hidden.
+- The list of first lines is gone. The Noli's cover is a button that plays the first line. The owner suggested sound on hover; it was not built, because browsers block sound before a click, phones have no hover, and unasked sound is a barrier for screen reader users.
+- The logo mark first shared the wordmark's link through an invisible strip. The layout gate paints every pseudo-element white, so its picture lost the mark. The mark is now its own link, hidden from screen readers and the tab order.
+- After the round: 425 unit tests pass, the type check and lint are clean, the production build succeeds, and all six checks pass on GitHub.
+
+Not red first in the second round, said plainly: two changes to Landing.tsx were made by script before their tests were updated, a formatter run then broke the scripts' later replacements (12 unit failures and a type error), and the file was rewritten whole.
+
 Skipped, and why:
 
 - Nothing else. The 01-tree layout baseline failed on the first two pushes, as expected, until the runner's own files were committed.
@@ -110,10 +123,24 @@ Skipped, and why:
 
 ## Phase 4: Review
 
-Open: the owner's look at the preview and the Tagalog list. Security: the page adds no input and no new request; the mark in localStorage holds the value "1". Performance: the landing page's own content is in the first response; the four images total 162 kB, and a phone loads one size of each (two files). Feature flag: none; the rollback is the revert.
+Open: the owner's look at the preview and the Tagalog list. Security: the page adds no input, no new request and no stored value (the visit mark is gone). Performance: the landing page's own content is in the first response; the five images total 295 kB, and a phone loads one size of each cover and the 35 kB photograph. The scroll transitions use transform and opacity only. Feature flag: none; the rollback is the revert.
 
 Knowledge share: the comment at the top of components/landing/Landing.tsx explains the frontend choices for a reader who knows Python better, and the pull request repeats them.
 
 ## Phase 5: Retrospective
 
-To be written after the owner has seen it and it has merged.
+Written 2026-12-28, before the merge, so the pull request is complete when the owner approves. One line is added after the merge if production shows anything new.
+
+What went well:
+
+- Tests for the book images, the strings and the reduced motion path caught real mistakes before a browser did (a 250 kB hero image, a cover that remounted when its button appeared).
+- The preview link let the owner react within hours, and each reaction became a numbered behavior with the owner's words beside it.
+
+What went wrong:
+
+- The first design answered the question "who sees the landing page" with a browser mark. The owner expected a front page at the home address, as on any site. The mark, its script, its CSS rule and their tests were deleted. A sketch of the addresses, shown before building, would have caught it.
+- The headline said "learn Tagalog" in spirit when the owner's product had already moved to "learn about Rizal". The spec still describes a Tagalog course; plan 018 carries that change.
+- The layout baseline needed three rounds on GitHub in the second round, one of them because of a real defect (the strip over the mark) that only the gate's picture showed.
+- Scripted edits to a file a formatter had just rewritten failed quietly. Rule kept since: format first, then edit, and run the tests between.
+
+Still owed after the merge: Safari on a real iPhone (issue #3), a layout baseline for the landing page once the owner is happy with it (tech debt 60), and the Fili cover's source and rights (tech debt 58).
