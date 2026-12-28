@@ -285,3 +285,74 @@ async def test_tree_reward_counts_only_exercises_that_can_be_played(client, db):
     await _seeded(db, audio=True)
     voiced = (await client.get("/tree", headers=headers)).json()["units"][0]["lessons"][0]
     assert voiced["xp_reward"] == 60
+
+
+# Plan 019: the quiz is optional. Reading the story alone marks the chapter
+# read, which is what opens the next one.
+
+
+async def _read(client, token, lesson=LESSON):
+    return await client.post(f"/lessons/{lesson}/read", headers={"Authorization": f"Bearer {token}"})
+
+
+async def _tree_status(client, token) -> str:
+    tree = await client.get("/tree", headers={"Authorization": f"Bearer {token}"})
+    return tree.json()["units"][0]["lessons"][0]["status"]
+
+
+async def test_read_requires_auth_and_a_published_lesson(client, db):
+    await _seeded(db)
+    assert (await client.post(f"/lessons/{LESSON}/read")).status_code == 401
+    _, token = mint_token()
+    assert (await _read(client, token, uuid.uuid4())).status_code == 404
+
+
+async def test_reading_the_story_marks_the_chapter_done_without_a_quiz(client, db):
+    await _seeded(db)
+    sub, token = mint_token()
+    assert await _tree_status(client, token) == "active"
+
+    resp = await _read(client, token)
+    assert resp.status_code == 200
+    assert resp.json() == {"lesson_id": str(LESSON), "streak_count": 1}
+    assert await _tree_status(client, token) == "done"
+
+    user = await db.scalar(select(User).where(User.id == sub))
+    assert user.total_xp == 0
+    progress = await db.get(UserProgress, (sub, LESSON))
+    assert progress.read_at is not None
+    assert progress.completed_at is None
+    assert progress.attempts == 0
+    assert await db.scalar(select(func.count()).select_from(ReviewQueue)) == 0
+
+
+async def test_reading_twice_keeps_the_first_time(client, db):
+    await _seeded(db)
+    sub, token = mint_token()
+    await _read(client, token)
+    first = (await db.get(UserProgress, (sub, LESSON))).read_at
+    db.expire_all()
+    assert (await _read(client, token)).status_code == 200
+    assert (await db.get(UserProgress, (sub, LESSON))).read_at == first
+
+
+async def test_the_quiz_after_reading_still_counts_in_full(client, db):
+    rows = await _seeded(db)
+    sub, token = mint_token()
+    await _read(client, token)
+    for row in rows:
+        await _post_attempt(client, token, row, correct=True)
+    done = await _complete(client, token)
+    assert done.status_code == 200
+    assert done.json()["xp_earned"] == sum(r.xp for r in rows)
+    db.expire_all()
+    progress = await db.get(UserProgress, (sub, LESSON))
+    assert progress.read_at is not None
+    assert progress.completed_at is not None
+    assert progress.attempts == 1
+
+
+async def test_reading_is_scoped_to_the_user(client, db):
+    await _seeded(db)
+    await _read(client, mint_token()[1])
+    assert await _tree_status(client, mint_token()[1]) == "active"

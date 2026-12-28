@@ -111,14 +111,16 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 - Given the seeded content, when the home screen loads, then the first chapter carries the bookmark and later chapters are locked.
 - Given a locked chapter, when tapped, then a short note explains it is locked and no lesson starts.
 - Given the bookmarked chapter, when tapped, then the lesson title, estimated minutes, and a Start button show.
-- Given a completed lesson, when the home screen loads, then its chapter shows as read and the bookmark moves to the next one.
-- Given every published lesson is completed, when the home screen loads, then the learner sees that more chapters are coming and is offered review.
+- Given a chapter whose story was read to its end, when the home screen loads, then it shows as read and the bookmark moves to the next one, whether or not its quiz was taken (D48).
+- Given every published chapter is read, when the home screen loads, then the learner sees that more chapters are coming and is offered review.
 - Given the home screen, when it loads, then a short note says that the voices are AI-generated, in the interface language (D44).
 
 ### 6.3 Lesson runner
 
 - Given a lesson is opened, when the runner mounts, then the whole lesson including audio URLs is fetched once and the reflection request is fired in parallel.
-- Given a vignette, when the learner taps continue, then the next line reveals and previous lines dim.
+- Given a vignette, when the learner taps continue, then the next line reveals and previous lines dim. No exercise interrupts the story (D48).
+- Given the last line of the story, when the learner taps continue, then a screen says the chapter is read and offers the quiz or the next chapter, the chapter is recorded as read, and the "In Rizal's voice" card shows. The quiz is optional.
+- Given that screen, when the learner chooses the quiz, then the exercises run in order.
 - Given a vignette line with audio, when the learner taps its play button, then the line plays. Automatic playback is a later improvement.
 - Given a line is playing, when the learner taps another line or moves on, then the first stops. Two lines never play at once.
 - Given a vignette line, when the learner taps a Tagalog word, then a bottom sheet shows its English gloss. Word audio is a later improvement.
@@ -126,7 +128,7 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 - Given an exercise, when the learner submits a wrong answer, then feedback shows the correct answer, nothing is taken away, and the exercise is scheduled for review.
 - Given a listen_tap exercise with no audio, when the runner reaches it, then it is skipped, nothing is graded, and the lesson can still be completed.
 - Given a wrong answer, when the attempt is posted, then the UI does not wait on the response.
-- Given the last exercise is completed, when the completion request succeeds, then the "In Rizal's voice" card shows with the cached reflection already present.
+- Given the last exercise is completed, when the completion request succeeds, then the "In Rizal's voice" card shows again with the cached reflection already present.
 
 ### 6.4 In Rizal's voice card
 
@@ -137,6 +139,7 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 
 ### 6.5 Completion, XP, streak
 
+- Given a story read to its end, when the read is posted, then the chapter is done for that learner, no XP is given, nothing is scheduled for review, and the day counts for the streak like a completion.
 - Given attempts for a lesson, when completion is posted, then the server re-grades them and total_xp increases by the sum of correct exercise XP.
 - Given last_activity_date is yesterday in the learner's timezone, when a lesson completes, then streak_count increments by one.
 - Given last_activity_date is today, when a second lesson completes, then streak_count is unchanged.

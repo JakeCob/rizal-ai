@@ -139,9 +139,11 @@ test("a lesson keeps its 720px reading column, centered, with the footer and she
   await page.keyboard.press("Escape");
   await expect(gloss).toBeHidden();
 
+  // The story's four lines, then the quiz from the screen that ends it (plan 019).
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
+
   // The feedback sheet stays inside the column.
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   const bank = page.getByRole("group", { name: "Word bank" });
   await expect(bank).toBeVisible();
 

@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 import { getApiClient } from "@/lib/api";
 import type { ApiClient } from "@/lib/api/client";
 import { correctAnswerText, grade, isEmptyResponse, type ExerciseResponse } from "@/lib/runner/grade";
-import { initialState, progressFraction, reduce } from "@/lib/runner/reducer";
+import { isPlayable } from "@/lib/runner/playable";
+import { hasQuiz, initialState, progressFraction, reduce } from "@/lib/runner/reducer";
 import type { CompleteOut, LessonOut, ReflectionOut } from "@/lib/types.generated";
 import { ExerciseView, scrollWindowToTop } from "./ExerciseView";
 import { useShortcuts } from "./useShortcuts";
@@ -25,18 +26,29 @@ import { VignettePlayer } from "./VignettePlayer";
 
 /**
  * The exercise runner. The whole lesson is in memory, so every transition is
- * local state (DECISIONS.md D14). Network happens at three edges only: the
- * reflection is prefetched on mount, each Check posts an attempt without
- * waiting, and the last exercise triggers one completion call (D15).
+ * local state (DECISIONS.md D14). Network happens at four edges only: the
+ * reflection is prefetched on mount, the end of the story records the chapter
+ * as read, each Check posts an attempt without waiting, and the last exercise
+ * triggers one completion call (D15).
+ *
+ * The quiz is optional (plan 019). The story plays straight through; its end
+ * is a screen with two ways on: the quiz, or the next chapter. Reading alone
+ * is what marks the chapter done and opens the next one.
  */
 export function Runner({
   lesson,
   api,
   onCompleted,
+  onRead,
+  nextHref = null,
 }: {
   lesson: LessonOut;
   api?: ApiClient;
   onCompleted?: (result: CompleteOut) => void;
+  /** Called once the server has recorded the chapter as read. */
+  onRead?: () => void;
+  /** The next chapter's address; null on the last chapter, or while it is not known. */
+  nextHref?: string | null;
 }) {
   const t = useT();
   const client = useMemo(() => api ?? getApiClient(), [api]);
@@ -46,6 +58,8 @@ export function Runner({
   const [completionFailed, setCompletionFailed] = useState(false);
   const exerciseStartedAt = useRef<number>(Date.now());
   const completedOnce = useRef(false);
+  const [read, setRead] = useState<"pending" | "saved" | "failed">("pending");
+  const readOnce = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +87,19 @@ export function Runner({
       })
       .catch(() => setCompletionFailed(true));
   }, [state.phase, client, lesson.id, onCompleted]);
+
+  // The story's end is what marks the chapter read, quiz or no quiz.
+  useEffect(() => {
+    if (state.phase !== "choice" || readOnce.current) return;
+    readOnce.current = true;
+    client
+      .markRead(lesson.id)
+      .then(() => {
+        setRead("saved");
+        onRead?.();
+      })
+      .catch(() => setRead("failed"));
+  }, [state.phase, client, lesson.id, onRead]);
 
   const onResponse = useCallback((response: ExerciseResponse) => {
     if ("tokens" in response) dispatch({ type: "SET_TOKENS", tokens: response.tokens });
@@ -106,6 +133,17 @@ export function Runner({
     },
   });
 
+  if (state.phase === "choice") {
+    return (
+      <StoryEnd
+        read={read}
+        questions={hasQuiz(state) ? lesson.exercises.filter(isPlayable).length : 0}
+        onQuiz={() => dispatch({ type: "START_QUIZ" })}
+        nextHref={nextHref}
+        reflection={reflection}
+      />
+    );
+  }
   if (state.phase === "complete") {
     return (
       <EndScreen
@@ -217,6 +255,63 @@ function BigButton({
     <PrintButton tone={tone} onClick={onClick} disabled={disabled} className="w-full md:w-auto md:min-w-56 md:px-10">
       {children}
     </PrintButton>
+  );
+}
+
+/** The end of the story: the chapter is read, and the quiz is a choice. */
+function StoryEnd({
+  read,
+  questions,
+  onQuiz,
+  nextHref,
+  reflection,
+}: {
+  /** Whether the server has recorded the chapter as read; the browser tests wait on it. */
+  read: "pending" | "saved" | "failed";
+  /** How many questions the quiz has; 0 when there is none to take. */
+  questions: number;
+  onQuiz: () => void;
+  nextHref: string | null;
+  reflection: ReflectionOut | null;
+}) {
+  const t = useT();
+  useEffect(() => {
+    scrollWindowToTop();
+  }, []);
+
+  return (
+    <div data-read={read} className="relative flex min-h-dvh flex-col gap-6 px-5 pb-10 pt-10 md:px-10 md:pt-14">
+      <LanguagePicker className="absolute top-1.5 right-3 z-10 md:top-3 md:right-6" />
+      <div className="flex flex-col items-center gap-3 text-center">
+        <BarongPair className="h-16 w-24 shrink-0 text-foreground/80" />
+        <h1 className="font-serif text-3xl font-bold lg:text-4xl">{t.chapterRead}</h1>
+        {read === "failed" && (
+          <p role="alert" className="text-sm text-danger-foreground">
+            {t.readNotSaved}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 md:mx-auto md:w-80">
+        {questions > 0 && (
+          <PrintButton onClick={onQuiz} className="w-full">
+            {t.takeQuiz(questions)}
+          </PrintButton>
+        )}
+        <Link href={nextHref ?? "/chapters"} className={printButton({ tone: questions > 0 ? "plain" : "primary", className: "w-full" })}>
+          {nextHref ? t.nextChapter : t.backToContents}
+        </Link>
+        {questions > 0 && <p className="text-center text-sm text-muted-foreground">{t.quizOptional}</p>}
+      </div>
+
+      {reflection && (
+        <>
+          <Divider />
+          <ReflectionCard data={reflection} />
+        </>
+      )}
+      <FeedbackLink />
+    </div>
   );
 }
 

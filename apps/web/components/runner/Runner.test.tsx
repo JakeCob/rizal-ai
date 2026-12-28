@@ -2,14 +2,16 @@
  * Behaviors for the runner shell:
  * - the first vignette line is shown, Continue reveals the next and dims the
  *   previous
+ * - the story plays to its end with no exercise in between; Take the quiz
+ *   then plays the exercises in order (plan 019)
  * - each exercise type renders from its payload with a Check button
  * - a correct check shows a green feedback sheet, a wrong one shows red with
  *   the correct answer
  * - the completion screen shows the xp total
  * - no network request happens between exercises
  * - a revealed beat is scrolled into view (block nearest, no smooth scroll
- *   under reduced motion), also when the vignette remounts after an exercise;
- *   an exercise mounting scrolls the window back to the top instantly
+ *   under reduced motion); the end of the story and an exercise mounting
+ *   each scroll the window back to the top instantly
  */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,6 +29,7 @@ const stalledApi: ApiClient = {
   getMe: pending,
   getReflection: pending,
   postAttempt: pending,
+  markRead: pending,
   completeLesson: pending,
   getReviewDue: pending,
   postReviewAnswer: pending,
@@ -75,6 +78,12 @@ async function tapTokens(user: ReturnType<typeof userEvent.setup>, tokens: strin
   }
 }
 
+/** Read the story to its end and take the quiz: the first exercise is up. */
+async function toQuiz(user: ReturnType<typeof userEvent.setup>) {
+  for (let i = 0; i < MOCK_LESSON.vignette.length; i++) await user.click(screen.getByRole("button", { name: /continue/i }));
+  await user.click(screen.getByRole("button", { name: /take the quiz/i }));
+}
+
 describe("Runner", () => {
   it("plays the vignette line by line", async () => {
     const user = userEvent.setup();
@@ -89,11 +98,10 @@ describe("Runner", () => {
     );
   });
 
-  it("runs the attached exercise and grades a correct answer green", async () => {
+  it("starts the quiz on the first exercise and grades a correct answer green", async () => {
     const user = userEvent.setup();
     render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await toQuiz(user);
     expect(screen.getByText("There are many guests tonight.")).toBeInTheDocument();
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await user.click(screen.getByRole("button", { name: /^check$/i }));
@@ -105,8 +113,7 @@ describe("Runner", () => {
   it("shows the correct answer on a wrong answer, and no hearts anywhere", async () => {
     const user = userEvent.setup();
     render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await toQuiz(user);
     await tapTokens(user, ["gabi"]);
     await user.click(screen.getByRole("button", { name: /^check$/i }));
     const sheet = await screen.findByRole("status");
@@ -121,13 +128,16 @@ describe("Runner", () => {
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     const check = () => user.click(screen.getByRole("button", { name: /^check$/i }));
 
-    await cont();
-    await cont(); // ex1 sentence_assembly
+    await cont(); // b1 -> b2
+    await cont(); // b2 -> b3, with no stop for the exercise attached to b2
+    await cont(); // b3 -> b4
+    await cont(); // b4 -> the choice
+    expect(screen.getByRole("heading", { level: 1, name: /you have read this chapter/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /take the quiz/i })); // ex1 sentence_assembly
+    expect(screen.getByText("There are many guests tonight.")).toBeInTheDocument();
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await check();
-    await cont(); // feedback -> b3
-    await cont(); // b3 -> b4
-    await cont(); // b4 -> ex2 translate_line
+    await cont(); // feedback -> ex2 translate_line
     expect(screen.getByText("Dumating ang isang binata.")).toBeInTheDocument();
     await tapTokens(user, ["A", "young", "man", "arrived"]);
     await check();
@@ -165,22 +175,25 @@ describe("Runner scrolling", () => {
     expect(scrollSpy).toHaveBeenLastCalledWith(expect.objectContaining({ block: "nearest", behavior: "smooth" }));
   });
 
-  it("scrolls the current beat into view when the vignette remounts after an exercise", async () => {
+  it("scrolls each beat into view through the story, and never the window back up", async () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     const user = userEvent.setup();
     render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i })); // ex1
-    await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
-    await user.click(screen.getByRole("button", { name: /^check$/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i })); // back to the vignette, b3
+    await user.click(screen.getByRole("button", { name: /continue/i })); // b3: the exercise attached to b2 does not come up
     const li = screen.getByText(line("Dumating ang isang binata.")).closest("li");
     expect(currentBeat()).toBe(li);
     expect(scrollSpy.mock.contexts.at(-1)).toBe(li);
-    // Nothing may scroll the window back up after the beat was brought into view.
-    const lastBeatScroll = scrollSpy.mock.invocationCallOrder.at(-1) ?? 0;
-    const lastWindowScroll = scrollTo.mock.invocationCallOrder.at(-1) ?? 0;
-    expect(lastWindowScroll).toBeLessThan(lastBeatScroll);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("scrolls the window to the top when the story ends", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
+    for (let i = 0; i < MOCK_LESSON.vignette.length; i++) await user.click(screen.getByRole("button", { name: /continue/i }));
+    expect(screen.getByRole("heading", { level: 1, name: /you have read this chapter/i })).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0, behavior: "auto" }));
   });
 
   it("does not smooth-scroll under prefers-reduced-motion", async () => {
@@ -195,9 +208,9 @@ describe("Runner scrolling", () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     const user = userEvent.setup();
     render(<Runner lesson={MOCK_LESSON} api={stalledApi} />);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
+    for (let i = 0; i < MOCK_LESSON.vignette.length; i++) await user.click(screen.getByRole("button", { name: /continue/i }));
     scrollTo.mockClear();
-    await user.click(screen.getByRole("button", { name: /continue/i })); // ex1 mounts
+    await user.click(screen.getByRole("button", { name: /take the quiz/i })); // ex1 mounts
     expect(screen.getByText("There are many guests tonight.")).toBeInTheDocument();
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0, behavior: "auto" }));
   });

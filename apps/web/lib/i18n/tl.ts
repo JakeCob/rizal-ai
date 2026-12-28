@@ -106,6 +106,12 @@ export const tl: Messages = {
   options: "Mga pagpipilian",
   keyboardHint: "1 hanggang 9 para pumili ng salita, Backspace para magbawas, Enter para suriin",
 
+  // The end of a story (plan 019): the quiz is optional
+  chapterRead: "Nabasa mo na ang kabanatang ito.",
+  takeQuiz: (n) => `Sagutan ang pagsusulit (${n} tanong)`,
+  nextChapter: "Susunod na kabanata",
+  quizOptional: "Hindi sapilitan ang pagsusulit. Maaari mo itong balikan kahit kailan.",
+  readNotSaved: "Hindi naitala na nabasa mo ang kabanatang ito. Tingnan ang iyong koneksyon; maaaring manatiling sarado ang susunod na kabanata.",
   // The end of a lesson
   lessonComplete: "Tapos na ang aralin",
   notSaved: "Hindi naitala ang iyong pag-usad. Tingnan ang iyong koneksyon at tapusin muli ang aralin.",

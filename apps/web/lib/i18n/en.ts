@@ -88,6 +88,12 @@ export const en = {
   options: "Options",
   keyboardHint: "1 to 9 picks a word, Backspace removes, Enter checks",
 
+  // The end of a story (plan 019): the quiz is optional
+  chapterRead: "You have read this chapter.",
+  takeQuiz: (n: number) => `Take the quiz (${n} ${n === 1 ? "question" : "questions"})`,
+  nextChapter: "Next chapter",
+  quizOptional: "The quiz is optional. You can come back to it any time.",
+  readNotSaved: "This chapter could not be saved as read. Check your connection; the next chapter may stay closed.",
   // The end of a lesson
   lessonComplete: "Lesson complete",
   notSaved: "Progress could not be saved. Check your connection and finish again.",

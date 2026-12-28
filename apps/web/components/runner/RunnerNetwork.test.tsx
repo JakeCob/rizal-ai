@@ -3,9 +3,11 @@
  * - the reflection is requested when the runner mounts, before any exercise
  * - every Check posts one attempt with the exercise id and the response,
  *   without blocking the feedback sheet
- * - finishing the lesson calls complete once and shows the server's XP
+ * - the quiz comes after the story and the choice (plan 019); finishing it
+ *   calls complete once and shows the server's XP
  * - the completion screen shows the card with the prefetched reflection
- * - keyboard (plan 010): Enter advances the story, digits pick bank tiles by
+ * - keyboard (plan 010): Enter advances the story to the choice, Enter on the
+ *   focused Take the quiz button starts it, digits pick bank tiles by
  *   position, Backspace removes the last, Enter checks and continues; Enter
  *   on a focused option or on the focused Check button posts exactly one
  *   attempt; digits choose an option; Enter with the gloss sheet open does
@@ -30,6 +32,7 @@ function fakeApi(): ApiClient {
     getMe: vi.fn(async () => MOCK_USER),
     getReflection: vi.fn(async () => MOCK_REFLECTION),
     postAttempt: vi.fn(async (body) => ({ correct: true, hearts: 5, ...(body.correct ? {} : { correct: false, hearts: 4 }) })),
+    markRead: vi.fn(async (id: string) => ({ lesson_id: id, streak_count: 1 })),
     completeLesson: vi.fn(async (id: string) =>
       mockComplete(
         id,
@@ -55,6 +58,19 @@ async function tapTokens(user: ReturnType<typeof userEvent.setup>, tokens: strin
   for (const t of tokens) await user.click(within(bank).getByRole("button", { name: t }));
 }
 
+/** Read the story to its end and take the quiz: the first exercise is up. */
+async function toQuiz(user: ReturnType<typeof userEvent.setup>) {
+  for (let i = 0; i < MOCK_LESSON.vignette.length; i++) await user.click(screen.getByRole("button", { name: /continue/i }));
+  await user.click(screen.getByRole("button", { name: /take the quiz/i }));
+}
+
+/** The same, from the keyboard: Enter through the story, then Enter on the focused button. */
+async function toQuizByKeyboard(user: ReturnType<typeof userEvent.setup>) {
+  for (let i = 0; i < MOCK_LESSON.vignette.length; i++) await user.keyboard("{Enter}");
+  screen.getByRole("button", { name: /take the quiz/i }).focus();
+  await user.keyboard("{Enter}");
+}
+
 describe("Runner network edges", () => {
   it("prefetches the reflection on mount", async () => {
     const api = fakeApi();
@@ -66,8 +82,7 @@ describe("Runner network edges", () => {
     const user = userEvent.setup();
     const api = fakeApi();
     renderRunner(api);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await toQuiz(user);
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await user.click(screen.getByRole("button", { name: /^check$/i }));
     expect(await screen.findByRole("status")).toHaveAttribute("data-result", "correct");
@@ -85,12 +100,9 @@ describe("Runner network edges", () => {
     renderRunner(api);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     const check = () => user.click(screen.getByRole("button", { name: /^check$/i }));
-    await cont();
-    await cont();
+    await toQuiz(user);
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await check();
-    await cont();
-    await cont();
     await cont();
     await tapTokens(user, ["A", "young", "man", "arrived"]);
     await check();
@@ -116,6 +128,7 @@ describe("Runner network edges", () => {
     expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
     expect(await screen.findByRole("region", { name: /in rizal's voice/i })).toBeInTheDocument();
     expect(api.postAttempt).toHaveBeenCalledTimes(6);
+    expect(api.markRead).toHaveBeenCalledTimes(1);
   });
 
   it("plays the first exercise from the keyboard", async () => {
@@ -126,6 +139,11 @@ describe("Runner network edges", () => {
     expect(beats()).toHaveLength(1);
     await user.keyboard("{Enter}");
     expect(beats()).toHaveLength(2);
+    await user.keyboard("{Enter}{Enter}");
+    expect(beats()).toHaveLength(4);
+    await user.keyboard("{Enter}");
+    const quiz = screen.getByRole("button", { name: /take the quiz/i });
+    quiz.focus();
     await user.keyboard("{Enter}");
     const answer = await screen.findByRole("group", { name: /your answer/i });
     await user.keyboard("12345");
@@ -138,14 +156,16 @@ describe("Runner network edges", () => {
     expect(api.postAttempt).toHaveBeenCalledTimes(1);
     await user.keyboard("{Enter}");
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("list", { name: "Story" })).toBeInTheDocument();
+    // Enter on the feedback sheet continues to the second exercise.
+    expect(screen.getByText("Dumating ang isang binata.")).toBeInTheDocument();
+    expect(api.postAttempt).toHaveBeenCalledTimes(1);
   });
 
   it("does not check from the keyboard with no answer", async () => {
     const user = userEvent.setup();
     const api = fakeApi();
     renderRunner(api);
-    await user.keyboard("{Enter}{Enter}");
+    await toQuizByKeyboard(user);
     await screen.findByRole("group", { name: /word bank/i });
     await user.keyboard("{Enter}");
     expect(screen.queryByRole("status")).toBeNull();
@@ -156,8 +176,7 @@ describe("Runner network edges", () => {
     const user = userEvent.setup();
     const api = fakeApi();
     renderRunner(api);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await toQuiz(user);
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     screen.getByRole("button", { name: /^check$/i }).focus();
     await user.keyboard("{Enter}");
@@ -171,12 +190,9 @@ describe("Runner network edges", () => {
     renderRunner(api);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     const check = () => user.click(screen.getByRole("button", { name: /^check$/i }));
-    await cont();
-    await cont();
+    await toQuiz(user);
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await check();
-    await cont();
-    await cont();
     await cont();
     await tapTokens(user, ["A", "young", "man", "arrived"]);
     await check();
@@ -211,12 +227,9 @@ describe("Runner network edges", () => {
     renderRunner(api);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
     const check = () => user.click(screen.getByRole("button", { name: /^check$/i }));
-    await cont();
-    await cont();
+    await toQuiz(user);
     await tapTokens(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
     await check();
-    await cont();
-    await cont();
     await cont();
     await tapTokens(user, ["A", "young", "man", "arrived"]);
     await check();

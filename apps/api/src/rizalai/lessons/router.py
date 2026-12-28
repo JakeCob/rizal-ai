@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import any_, select
+from sqlalchemy import any_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rizalai.auth.deps import CurrentUser
@@ -51,7 +51,9 @@ async def get_tree(user: CurrentUser, session: Session) -> Tree:
     done_ids = set(
         await session.scalars(
             select(UserProgress.lesson_id).where(
-                UserProgress.user_id == user.id, UserProgress.completed_at.is_not(None)
+                UserProgress.user_id == user.id,
+                # Read or quizzed: either marks the chapter done (plan 019).
+                or_(UserProgress.completed_at.is_not(None), UserProgress.read_at.is_not(None)),
             )
         )
     )

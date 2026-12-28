@@ -30,7 +30,9 @@ for (const scheme of SCHEMES) {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.screenshot({ path: `${OUT}/02-vignette.png`, animations: "disabled", mask: badge(page) });
 
-    await page.getByRole("button", { name: "Continue" }).click();
+    // The story plays straight through (plan 019): two more lines, its end, then the quiz by choice.
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: /Take the quiz/ }).click();
     await tap(page, ["Marami", "ang"]);
     await page.screenshot({ path: `${OUT}/03-exercise.png`, animations: "disabled", mask: badge(page) });
 
@@ -39,8 +41,6 @@ for (const scheme of SCHEMES) {
     await page.getByRole("status").waitFor();
     await page.screenshot({ path: `${OUT}/04-feedback.png`, animations: "disabled", mask: badge(page) });
 
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await tap(page, ["A", "young", "man", "arrived"]);
     await page.getByRole("button", { name: "Check" }).click();

@@ -529,6 +529,25 @@
       "title": "QuotedSpan",
       "type": "object"
     },
+    "ReadOut": {
+      "properties": {
+        "lesson_id": {
+          "format": "uuid",
+          "title": "Lesson Id",
+          "type": "string"
+        },
+        "streak_count": {
+          "title": "Streak Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "lesson_id",
+        "streak_count"
+      ],
+      "title": "ReadOut",
+      "type": "object"
+    },
     "ReflectionDraft": {
       "description": "What the model returns. Tagalog is written first (D02).",
       "properties": {

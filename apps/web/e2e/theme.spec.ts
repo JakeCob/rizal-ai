@@ -61,7 +61,7 @@ test("with the system dark and nothing stored, dark applies and the button offer
   expect(await bodyColor(page)).not.toBe(lightBody);
 });
 
-/** Play the mock lesson to the end. */
+/** Play the mock lesson to the end: the story, the quiz by choice (plan 019), every exercise. */
 async function play(page: import("@playwright/test").Page) {
   const bank = page.getByRole("group", { name: "Word bank" });
   const tap = async (ts: string[]) => {
@@ -69,12 +69,10 @@ async function play(page: import("@playwright/test").Page) {
   };
   const c = () => page.getByRole("button", { name: "Continue" }).click();
   const k = () => page.getByRole("button", { name: "Check" }).click();
-  await c();
-  await c();
+  for (let i = 0; i < 4; i++) await c();
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
   await tap(["Marami", "ang", "bisita", "ngayong", "gabi"]);
   await k();
-  await c();
-  await c();
   await c();
   await tap(["A", "young", "man", "arrived"]);
   await k();

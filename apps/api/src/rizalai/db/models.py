@@ -165,6 +165,9 @@ class UserProgress(Base):
     )
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the story was first read to its end (plan 019). Reading alone marks
+    # the chapter done; completed_at is the quiz, which is optional.
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     best_score: Mapped[float] = mapped_column(Numeric(5, 2), default=0, nullable=False)
     xp_earned: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     lesson_version: Mapped[str] = mapped_column(String(64), nullable=False)

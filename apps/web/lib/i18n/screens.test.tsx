@@ -1,7 +1,8 @@
 /**
  * Behaviors (plan 014 F, SPEC.md 6.1.1): every screen in Tagalog.
- * - no English interface text is left on home, in a lesson, on its end, or in
- *   practice, neither shown nor in a name a screen reader reads
+ * - no English interface text is left on home, in a lesson, at the end of
+ *   its story (plan 019), on its end, or in practice, neither shown nor in a
+ *   name a screen reader reads
  * - every one of those screens has the picker
  * - a story line's English is hidden, and its word glosses still open
  * - an exercise's English sentence stays, since it is what is practiced
@@ -105,8 +106,11 @@ it("a lesson, from the story to the end", async () => {
   await user.keyboard("{Escape}");
   expectTagalogScreen();
 
-  await go("Magpatuloy");
-  await go("Magpatuloy");
+  for (let i = 0; i < SHORT.vignette.length; i++) await go("Magpatuloy");
+  expect(screen.getByRole("heading", { level: 1, name: "Nabasa mo na ang kabanatang ito." })).toBeInTheDocument();
+  expect(await screen.findByText("Espanyol (orihinal ni Rizal, 1887)")).toBeInTheDocument();
+  expectTagalogScreen();
+  await go("Sagutan ang pagsusulit (1 tanong)");
   expect(screen.getByText("There are many guests tonight.")).toHaveAttribute("lang", "en");
   expectTagalogScreen();
   await user.click(within(screen.getByRole("group", { name: "Mga salita" })).getByRole("button", { name: "gabi" }));
@@ -117,7 +121,8 @@ it("a lesson, from the story to the end", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("Not quite");
   act(() => setLang("tl"));
 
-  for (let i = 0; i < 10 && !screen.queryByRole("heading", { name: "Tapos na ang aralin" }); i++) await go("Magpatuloy");
+  await go("Magpatuloy");
+  expect(screen.getByRole("heading", { name: "Tapos na ang aralin" })).toBeInTheDocument();
   expect(await screen.findByText("Espanyol (orihinal ni Rizal, 1887)")).toBeInTheDocument();
   expectTagalogScreen();
 });

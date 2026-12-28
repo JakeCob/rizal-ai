@@ -161,7 +161,8 @@ exercise_attempts
 user_progress
   user_id fk, lesson_id fk           pk
   attempts           int
-  completed_at       timestamptz null
+  completed_at       timestamptz null   the quiz was finished
+  read_at            timestamptz null   the story was read to its end (D48); either marks the chapter done
   best_score         numeric
   xp_earned          int
   lesson_version     text            version completed against
@@ -197,6 +198,8 @@ Session: the browser calls POST /session/anonymous on first visit, keeps the tok
 Lesson start: GET /lessons/{id} returns the whole lesson, exercises with answers, audio URLs, and the pinned passages. The client fires GET /lessons/{id}/reflection in parallel so the card is ready before the last exercise. Every exercise transition is local state.
 
 Per answer: POST /attempts, fire and forget, optimistic UI. Grading is local against the shipped answer key.
+
+Reading: POST /lessons/{id}/read is sent when the story ends. It sets user_progress.read_at (the first time is kept), counts the day for the streak, and gives no XP. That alone marks the chapter done and opens the next one; the quiz is optional (D48).
 
 Completion: POST /lessons/{id}/complete runs one transaction: re-grade attempts, award XP, update streak in the learner's timezone, upsert user_progress, seed review_queue via FSRS. Server is the source of truth for every number the learner sees persist.
 

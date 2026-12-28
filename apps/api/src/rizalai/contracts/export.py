@@ -17,7 +17,7 @@ from rizalai.contracts.reflection import ReflectionOut
 from rizalai.contracts.tree import Tree
 from rizalai.contracts.user import UserOut
 from rizalai.progress.review import ReviewAnswerIn, ReviewAnswerOut, ReviewDueOut
-from rizalai.progress.router import AttemptIn, AttemptOut, CompleteOut
+from rizalai.progress.router import AttemptIn, AttemptOut, CompleteOut, ReadOut
 
 TOP_LEVEL: list[type[BaseModel]] = [
     LessonOut,
@@ -31,6 +31,7 @@ TOP_LEVEL: list[type[BaseModel]] = [
     AttemptIn,
     AttemptOut,
     CompleteOut,
+    ReadOut,
     ReviewDueOut,
     ReviewAnswerIn,
     ReviewAnswerOut,

@@ -1,4 +1,5 @@
-"""POST /attempts and POST /lessons/{id}/complete (DECISIONS.md D15).
+"""POST /attempts, POST /lessons/{id}/read and POST /lessons/{id}/complete
+(DECISIONS.md D15; plan 019 for read).
 
 Attempts are fire-and-forget from the client and graded here from the
 stored answer key. Completion re-grades the latest attempt per exercise made
@@ -14,7 +15,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,6 +93,34 @@ async def _latest_attempts_since(
     return latest
 
 
+class ReadOut(BaseModel):
+    lesson_id: uuid.UUID
+    streak_count: int
+
+
+@router.post("/lessons/{lesson_id}/read", response_model=ReadOut)
+async def read_lesson(lesson_id: uuid.UUID, user: CurrentUser, session: Session) -> ReadOut:
+    """The story was read to its end (plan 019). That alone marks the chapter
+    done and opens the next one; the quiz is optional. No XP and no review
+    entries: those come from answers. A day with reading counts for the streak.
+    The first read time is kept, so calling this again changes nothing."""
+    lesson = await get_published_lesson(session, lesson_id)
+    now = datetime.now(UTC)
+    stmt = insert(UserProgress).values(
+        user_id=user.id, lesson_id=lesson_id, attempts=0, read_at=now, lesson_version=lesson.version
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "lesson_id"],
+        set_={"read_at": func.coalesce(UserProgress.read_at, now)},
+    )
+    await session.execute(stmt)
+    today = local_today(user.timezone, now)
+    user.streak_count = next_streak(user.streak_count, user.last_activity_date, today)
+    user.last_activity_date = today
+    await session.commit()
+    return ReadOut(lesson_id=lesson_id, streak_count=user.streak_count)
+
+
 @router.post("/lessons/{lesson_id}/complete", response_model=CompleteOut)
 async def complete_lesson(lesson_id: uuid.UUID, user: CurrentUser, session: Session) -> CompleteOut:
     lesson = await get_published_lesson(session, lesson_id)
@@ -156,6 +185,4 @@ async def complete_lesson(lesson_id: uuid.UUID, user: CurrentUser, session: Sess
 
 
 def _greatest(column: Any, value: float) -> Any:
-    from sqlalchemy import func
-
     return func.greatest(column, value)

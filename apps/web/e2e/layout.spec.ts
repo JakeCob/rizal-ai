@@ -160,7 +160,9 @@ test("the layout of the six screens states is unchanged, in light and dark", asy
   await page.getByRole("button", { name: "Continue" }).click();
   await gate(page, testInfo, "02-vignette");
 
-  await page.getByRole("button", { name: "Continue" }).click();
+  // The story plays straight through (plan 019): two more lines, its end, then the quiz by choice.
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
   await tap(page, ["Marami", "ang"]);
   await gate(page, testInfo, "03-exercise");
 
@@ -169,8 +171,6 @@ test("the layout of the six screens states is unchanged, in light and dark", asy
   await page.getByRole("status").waitFor();
   await gate(page, testInfo, "04-feedback");
 
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await tap(page, ["A", "young", "man", "arrived"]);
   await page.getByRole("button", { name: "Check" }).click();

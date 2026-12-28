@@ -1,15 +1,15 @@
 /**
  * Behaviors of the runner state machine, independent of React:
  * - starts on the first vignette beat
- * - a beat with exercise_after runs that exercise before the next beat
- * - after the last beat, remaining exercises run in order, skipping any
- *   already run
+ * - the beats play in order; a beat's exercise_after does not interrupt them
+ * - after the last beat comes the choice, and START_QUIZ runs every exercise
+ *   in order (plan 019)
  * - checking a correct answer awards xp and enters feedback
  * - checking a wrong answer enters feedback and takes nothing away
  * - any number of wrong answers still reaches the end (D42)
  * - after the last exercise, continue enters "complete" with the xp total
- * - a listen_tap with no audio never runs, attached to a beat or in the tail,
- *   and the progress bar still reaches the end (plan 014 C)
+ * - a listen_tap with no audio never runs, attached to a beat or not, and the
+ *   progress bar still reaches the end (plan 014 C)
  */
 import { describe, expect, it } from "vitest";
 import { initialState, progressFraction, reduce, type RunnerState } from "./reducer";
@@ -18,6 +18,11 @@ import type { LessonOut } from "@/lib/types.generated";
 
 function run(state: RunnerState, ...actions: Parameters<typeof reduce>[1][]): RunnerState {
   return actions.reduce((s, a) => reduce(s, a), state);
+}
+
+/** Read the story to its end and take the quiz: the first exercise is up. */
+function toQuiz(lesson: LessonOut = MOCK_LESSON): RunnerState {
+  return run(initialState(lesson), ...lesson.vignette.map(() => ({ type: "NEXT_BEAT" as const })), { type: "START_QUIZ" });
 }
 
 const correctFor = (state: RunnerState) => {
@@ -35,37 +40,28 @@ describe("runner reducer", () => {
     expect(s.xp).toBe(0);
   });
 
-  it("runs the exercise attached to a beat before the next beat", () => {
+  it("does not run the exercise attached to a beat before the next beat", () => {
     let s = initialState(MOCK_LESSON);
     s = run(s, { type: "NEXT_BEAT" }); // now on b2, which has exercise_after ex1
     expect(s.beatIndex).toBe(1);
+    expect(MOCK_LESSON.vignette[1].exercise_after).toBe("ex1");
     s = run(s, { type: "NEXT_BEAT" });
-    expect(s.phase).toBe("exercise");
-    expect(MOCK_LESSON.exercises[s.exerciseIndex!].exercise.key).toBe("ex1");
-    s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
     expect(s.phase).toBe("vignette");
     expect(s.beatIndex).toBe(2);
+    expect(s.exerciseIndex).toBeNull();
   });
 
-  it("after the last beat, runs remaining exercises in order and skips ex1", () => {
+  it("after the last beat and the choice, the quiz starts on ex1", () => {
     let s = initialState(MOCK_LESSON);
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }); // ex1
-    s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }); // past b4
+    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" }); // past b4
+    expect(s.phase).toBe("choice");
+    s = run(s, { type: "START_QUIZ" });
     expect(s.phase).toBe("exercise");
-    const keys: string[] = [];
-    while (s.phase === "exercise") {
-      keys.push(MOCK_LESSON.exercises[s.exerciseIndex!].exercise.key);
-      s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
-    }
-    expect(keys).toEqual(["ex2", "ex3", "ex4", "ex5", "ex6"]);
-    expect(s.phase).toBe("complete");
-    expect(s.xp).toBe(60);
+    expect(MOCK_LESSON.exercises[s.exerciseIndex!].exercise.key).toBe("ex1");
   });
 
   it("a correct check awards xp and enters feedback", () => {
-    let s = initialState(MOCK_LESSON);
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
+    let s = toQuiz();
     s = run(s, correctFor(s), { type: "CHECK" });
     expect(s.phase).toBe("feedback");
     expect(s.lastResult).toEqual({ correct: true, exerciseId: MOCK_LESSON.exercises[0].id });
@@ -73,8 +69,7 @@ describe("runner reducer", () => {
   });
 
   it("a wrong check awards nothing", () => {
-    let s = initialState(MOCK_LESSON);
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
+    let s = toQuiz();
     s = run(s, { type: "SET_TOKENS", tokens: ["gabi"] }, { type: "CHECK" });
     expect(s.phase).toBe("feedback");
     expect(s.lastResult?.correct).toBe(false);
@@ -85,6 +80,7 @@ describe("runner reducer", () => {
     let s = initialState(MOCK_LESSON);
     for (let i = 0; i < 40 && s.phase !== "complete"; i++) {
       if (s.phase === "vignette") s = run(s, { type: "NEXT_BEAT" });
+      else if (s.phase === "choice") s = run(s, { type: "START_QUIZ" });
       else {
         const ex = MOCK_LESSON.exercises[s.exerciseIndex!].exercise;
         const wrong =
@@ -100,18 +96,16 @@ describe("runner reducer", () => {
   });
 
   it("CHECK without a response is a no-op", () => {
-    let s = initialState(MOCK_LESSON);
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
+    let s = toQuiz();
+    expect(s.phase).toBe("exercise");
     const before = s;
     s = run(s, { type: "CHECK" });
     expect(s).toBe(before);
   });
 
   it("records every result for the completion summary", () => {
-    let s = initialState(MOCK_LESSON);
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
+    let s = toQuiz();
     s = run(s, { type: "SET_TOKENS", tokens: ["gabi"] }, { type: "CHECK" }, { type: "CONTINUE" });
-    s = run(s, { type: "NEXT_BEAT" }, { type: "NEXT_BEAT" });
     while (s.phase === "exercise") {
       s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
     }
@@ -137,6 +131,7 @@ describe("a listen_tap with no audio (plan 014 C)", () => {
     const keys: string[] = [];
     for (let i = 0; i < 40 && s.phase !== "complete"; i++) {
       if (s.phase === "vignette") s = run(s, { type: "NEXT_BEAT" });
+      else if (s.phase === "choice") s = run(s, { type: "START_QUIZ" });
       else {
         keys.push(lesson.exercises[s.exerciseIndex!].exercise.key);
         s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
@@ -155,5 +150,44 @@ describe("a listen_tap with no audio (plan 014 C)", () => {
 
   it("still runs when it has audio", () => {
     expect(playAll(MOCK_LESSON).keys).toContain("ex3");
+  });
+});
+
+describe("the quiz is optional (plan 019)", () => {
+  const readStory = (s: RunnerState) => run(s, ...MOCK_LESSON.vignette.map(() => ({ type: "NEXT_BEAT" as const })));
+
+  it("reads the whole story without stopping for an exercise, then offers the choice", () => {
+    let s = initialState(MOCK_LESSON);
+    for (let i = 1; i < MOCK_LESSON.vignette.length; i++) {
+      s = run(s, { type: "NEXT_BEAT" });
+      expect(s.phase).toBe("vignette");
+      expect(s.beatIndex).toBe(i);
+    }
+    s = run(s, { type: "NEXT_BEAT" });
+    expect(s.phase).toBe("choice");
+    expect(s.results).toHaveLength(0);
+  });
+
+  it("START_QUIZ runs every exercise in order to the end", () => {
+    let s = run(readStory(initialState(MOCK_LESSON)), { type: "START_QUIZ" });
+    const keys: string[] = [];
+    while (s.phase === "exercise") {
+      keys.push(MOCK_LESSON.exercises[s.exerciseIndex!].exercise.key);
+      s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
+    }
+    expect(keys).toEqual(["ex1", "ex2", "ex3", "ex4", "ex5", "ex6"]);
+    expect(s.phase).toBe("complete");
+    expect(s.xp).toBe(60);
+  });
+
+  it("START_QUIZ does nothing outside the choice", () => {
+    const s = initialState(MOCK_LESSON);
+    expect(run(s, { type: "START_QUIZ" })).toBe(s);
+  });
+
+  it("a lesson with no exercise that can be played still ends on the choice, with no quiz to take", () => {
+    const s = readStory(initialState({ ...MOCK_LESSON, exercises: [] }));
+    expect(s.phase).toBe("choice");
+    expect(run(s, { type: "START_QUIZ" })).toBe(s);
   });
 });

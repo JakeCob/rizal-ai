@@ -9,6 +9,7 @@ import type {
   AttemptOut,
   CompleteOut,
   LessonOut,
+  ReadOut,
   ReflectionOut,
   ReviewAnswerIn,
   ReviewAnswerOut,
@@ -27,6 +28,8 @@ export interface ApiClient {
   getMe(): Promise<UserOut>;
   getReflection(lessonId: string): Promise<ReflectionOut>;
   postAttempt(body: AttemptIn): Promise<AttemptOut>;
+  /** The story was read to its end: the chapter is done, quiz or no quiz (plan 019). */
+  markRead(lessonId: string): Promise<ReadOut>;
   completeLesson(lessonId: string): Promise<CompleteOut>;
   getReviewDue(): Promise<ReviewDueOut>;
   postReviewAnswer(body: ReviewAnswerIn): Promise<ReviewAnswerOut>;
@@ -72,6 +75,7 @@ export function createHttpClient(baseUrl: string, getToken: TokenSource): ApiCli
     getMe: () => request<UserOut>("/me"),
     getReflection: (id) => request<ReflectionOut>(`/lessons/${id}/reflection`),
     postAttempt: (body) => request<AttemptOut>("/attempts", { method: "POST", body }),
+    markRead: (id) => request<ReadOut>(`/lessons/${id}/read`, { method: "POST", body: {} }),
     completeLesson: (id) => request<CompleteOut>(`/lessons/${id}/complete`, { method: "POST", body: {} }),
     getReviewDue: () => request<ReviewDueOut>("/review/due"),
     postReviewAnswer: (body) => request<ReviewAnswerOut>("/review/answer", { method: "POST", body }),
@@ -106,6 +110,12 @@ export function createMockClient(delayMs = 0): ApiClient {
       const correct = grade(item.exercise, body.response as Parameters<typeof grade>[1]);
       state.latest.set(body.exercise_id, correct);
       return later({ correct, hearts: state.user.hearts });
+    },
+    markRead: (id) => {
+      if (id !== MOCK_LESSON.id) return Promise.reject(new ApiError(404, "lesson not found"));
+      state.done = true;
+      state.user.streak_count = Math.max(1, state.user.streak_count);
+      return later({ lesson_id: id, streak_count: state.user.streak_count });
     },
     completeLesson: (id) => {
       if (id !== MOCK_LESSON.id) return Promise.reject(new ApiError(404, "lesson not found"));

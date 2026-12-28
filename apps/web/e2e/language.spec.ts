@@ -42,15 +42,16 @@ test("a lesson plays through in Tagalog", async ({ page }) => {
   await toTagalog(page);
   await expect(page.getByText("There is a dinner at Capitan Tiago's house.")).toHaveCount(0);
   await page.screenshot({ path: `${OUT}/02-story.png`, animations: "disabled" });
-  await go("Magpatuloy");
-  await go("Magpatuloy");
+  // The story's four lines, then the quiz from the screen that ends it (plan 019).
+  for (let i = 0; i < 4; i++) await go("Magpatuloy");
+  await expect(page.getByRole("heading", { level: 1, name: "Nabasa mo na ang kabanatang ito." })).toBeVisible();
+  await expectNoOverflow(page, "story end");
+  await go("Sagutan ang pagsusulit (6 tanong)");
   await tap(["gabi"]);
   await go("Suriin");
   await expect(page.getByRole("status")).toContainText("Hindi pa tama");
   await expectNoOverflow(page, "feedback");
   await page.screenshot({ path: `${OUT}/04-wrong.png`, animations: "disabled" });
-  await go("Magpatuloy");
-  await go("Magpatuloy");
   await go("Magpatuloy");
   await tap(["A", "young", "man", "arrived"]);
   await go("Suriin");
