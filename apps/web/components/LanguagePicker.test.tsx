@@ -5,6 +5,8 @@
  *   current one pressed; picking one switches, closes, and returns focus
  * - Escape and a tap outside close it with nothing changed
  * - every control is at least 44px tall
+ * - plan 023, behavior 17: the Escape that closes the list is marked as used, so the chat window
+ *   behind it stays open; an Escape with the list closed is left alone
  */
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -56,5 +58,29 @@ describe("LanguagePicker", () => {
     await user.click(screen.getByText("outside"));
     expect(screen.queryByRole("button", { name: "Tagalog" })).toBeNull();
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("marks the Escape that closes its list as used, and leaves any other Escape alone", async () => {
+    const user = userEvent.setup();
+    // What a control further out sees, as the chat window does: whether the key was already used.
+    const used: boolean[] = [];
+    const listen = (event: KeyboardEvent) => {
+      if (event.key === "Escape") used.push(event.defaultPrevented);
+    };
+    document.addEventListener("keydown", listen);
+    try {
+      render(<LanguagePicker />);
+      const button = screen.getByRole("button", { name: "Language: English" });
+      await user.click(button);
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("button", { name: "Tagalog" })).toBeNull();
+      expect(used).toEqual([true]);
+      // The list is closed now and the focus is still on the picker's button: this Escape is not the picker's.
+      expect(button).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(used).toEqual([true, false]);
+    } finally {
+      document.removeEventListener("keydown", listen);
+    }
   });
 });
