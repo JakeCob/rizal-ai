@@ -1,6 +1,6 @@
 # Plan 019: the quiz is optional
 
-Status: in progress, 2026-12-28. Branch feat/optional-quiz, stacked on feat/landing-page (PR #30).
+Status: built, 2026-12-28; the owner said to merge on 2026-12-29. PR #32, after PR #30.
 
 The owner, 2026-12-28: "for the quiz part it shoud be not mandatory for all users".
 
@@ -54,7 +54,7 @@ D48 in DECISIONS.md. SPEC.md sections 6.2, 6.3 and 6.5. Tech debt 61 and 62. Rol
 - [x] The state machine, the end screen, the client and its mock, the lesson page, the strings in en.ts and tl.ts (Tagalog is a draft)
 - [x] The older unit and browser tests moved to the new flow (9 unit test files, 12 browser specs)
 - [ ] Layout baselines from the GitHub runner, if the gate's screens moved (locally all six match)
-- [ ] The owner approves the Tagalog
+- [x] The owner approves the Tagalog (by the owner's word to merge, 2026-12-29, after being told that merging counts as approval)
 - [ ] The owner tries the preview
 
 ## Phase 3: Implement
