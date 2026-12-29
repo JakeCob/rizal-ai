@@ -18,7 +18,7 @@ export function Contents({ tree }: { tree: Tree }) {
   const book = tree.units.map((u) => bookAndPart(u.title).book).find(Boolean);
 
   return (
-    <div className="flex flex-col gap-6 pb-8 xl:mx-auto xl:w-full xl:max-w-2xl">
+    <div className="flex flex-col gap-6 pb-8">
       <div className="pt-2 text-center">
         {book && <h2 className="font-serif text-4xl leading-tight font-bold lg:text-5xl">{book}</h2>}
         {total > 0 && (
@@ -31,9 +31,11 @@ export function Contents({ tree }: { tree: Tree }) {
       {tree.units.map((unit, i) => {
         const written = unit.lessons.filter(isWritten);
         return (
-          <section key={unit.id} aria-labelledby={`unit-${unit.id}`}>
+          // From 1280px the top bar stays on screen (56px). The parts list scrolls the section to the top, and a
+          // #unit address goes to the heading: both rest 5rem down, clear of the bar, with the line above cut clean.
+          <section key={unit.id} aria-labelledby={`unit-${unit.id}`} className="xl:scroll-mt-20">
             <div className="flex items-baseline justify-between gap-4 font-serif text-lg text-muted-foreground italic">
-              <h3 id={`unit-${unit.id}`} className="font-serif italic">
+              <h3 id={`unit-${unit.id}`} className="font-serif italic xl:scroll-mt-20">
                 {t.part(unit.order_index)}: {bookAndPart(titleIn(lang, unit)).part}
               </h3>
               {i === 0 && total > 0 && (

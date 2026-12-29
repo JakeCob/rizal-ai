@@ -41,7 +41,8 @@ describe("the tree", () => {
     const header = container.querySelector("header")!;
     const all = dividers(container);
     expect(all).toHaveLength(1);
-    expect(header.nextElementSibling).toBe(all[0]);
+    // The first thing under the bar: the first child of the columns that follow it (plan 022).
+    expect(header.nextElementSibling?.firstElementChild).toBe(all[0]);
     expect(follows(all[0], banner)).toBe(true);
   });
 

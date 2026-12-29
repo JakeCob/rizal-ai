@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * The navy bar with the logo mark, the wordmark, the language picker and the
- * theme button (plan 016, D46). Home and the landing page share it (plan 017);
- * each passes the negative margins and padding that let the bar reach the
- * edges of its own column. Children go between the wordmark and the language
- * picker: the menu goes there.
+ * theme button (plan 016, D46). Each page that has the bar draws it through SiteHeader
+ * (components/SitePage.tsx, plan 022), which passes the padding that lines the
+ * logo and the buttons up with the page's column. Children go between the
+ * wordmark and the language picker: the menu goes there.
  *
  * The wordmark is a link to the front page (`home`: "/" from the
  * contents, "#top" on the front page itself). The logo mark before it is a

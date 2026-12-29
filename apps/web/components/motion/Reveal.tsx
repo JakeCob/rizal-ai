@@ -54,8 +54,10 @@ export function Reveal({
           }
         }
       },
-      // A sliver is enough on a short phone screen; the bottom margin starts it just before the block arrives.
-      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" },
+      // Any part of the block is enough, whatever its height: a share of a tall block's own height left an empty
+      // band on a phone, and a focused button in it on screen and not drawn. The bottom margin starts it just
+      // before the block arrives.
+      { threshold: 0, rootMargin: "0px 0px -6% 0px" },
     );
     observer.observe(el);
     return () => observer.disconnect();

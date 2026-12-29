@@ -1,19 +1,24 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
 import { Square, Volume2 } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { FeedbackLink } from "@/components/FeedbackLink";
+import { RizalName, RizalPlate } from "@/components/life/RizalIntro";
+import { printButton } from "@/components/ui/print-button";
 import { play, playing, stop, subscribe } from "@/lib/audio/player";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
- * The bands below the front page's title: the novels, Rizal's life, talking
- * to Rizal and contact. Each is also a page of its own (plan 021), so each
- * is a component here, used twice: by the front page (components/landing/
- * Landing.tsx) with its title as an h2, and by its page (app/works and so on)
- * with the same title as that page's h1.
+ * The bands below the front page's title: the novels, Rizal, talking to
+ * Rizal and contact. The novels, talk and contact are also pages of their
+ * own (plan 021), so each of those is a component used twice: by the front
+ * page (components/landing/Landing.tsx) with its title as an h2, and by its
+ * page (app/works and so on) with the same title as that page's h1. The
+ * Rizal band is the front page's only: it introduces him and sends the
+ * reader to his full story at /life (plan 022, components/life).
  */
 type SectionProps = {
   /** The title's element: h2 on the front page, whose h1 is its own title; h1 on the section's own page. */
@@ -67,45 +72,40 @@ export function NovelsSection({ heading: Heading, className, children }: Section
   );
 }
 
-/** His life, on the darker card paper with the calado pattern. */
-export function LifeSection({ heading: Heading, className, children }: SectionProps & { children?: React.ReactNode }) {
+/**
+ * Rizal on the front page (plan 022): his full name as the band's title, a
+ * short preview of who he was, when he was born and died, and a button to
+ * the life page, where the full story is (components/life/LifeStory.tsx).
+ * On the darker card paper with the calado pattern.
+ */
+export function LifeSection({ className }: { className?: string }) {
   const t = useT();
   return (
     <Band id="life" labelledBy="landing-life" className={cn("border-y border-border bg-card bg-calado", className)}>
-      <Reveal className="mx-auto w-full max-w-3xl">
-        <div className="flex items-start justify-between gap-4">
-          <Heading id="landing-life" className="rule-double pb-1 font-script text-4xl leading-tight lg:text-5xl">
-            {t.lifeTitle}
-          </Heading>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered plate with its own 1x and 2x files */}
-          <img
-            src="/rizal/plate-240.png"
-            srcSet="/rizal/plate-240.png 1x, /rizal/plate-480.png 2x"
-            width={96}
-            height={128}
-            alt={t.plateCaption}
-            loading="lazy"
-            decoding="async"
-            className="aspect-[3/4] w-18 shrink-0 rounded-sm border border-border lg:w-24"
-          />
+      <Reveal className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 text-center md:flex-row md:items-start md:gap-10 md:text-left">
+        <RizalPlate className="w-32 md:w-48" />
+        <div className="min-w-0">
+          <RizalName as="h2" id="landing-life" on="paper" />
+          <p className="mt-4 text-base leading-relaxed text-pretty lg:text-lg">{t.lifePreview}</p>
+          <dl className="mt-5 grid gap-x-8 gap-y-3 text-left sm:grid-cols-2">
+            {(
+              [
+                [t.lifeBorn, t.lifeBornTold],
+                [t.lifeDied, t.lifeDiedTold],
+              ] as const
+            ).map(([label, told]) => (
+              <div key={label} className="border-l-2 border-gold pl-3">
+                <dt className="text-xs font-bold tracking-widest text-muted-foreground uppercase">{label}</dt>
+                <dd className="font-serif text-lg leading-snug">{told}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-7 flex flex-col items-center md:items-start">
+            <Link href="/life" className={printButton({ className: "w-full sm:w-80" })}>
+              {t.lifeReadMore}
+            </Link>
+          </div>
         </div>
-        <dl className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-4">
-          {(
-            [
-              ["1861", t.life1861],
-              ["1887", t.life1887],
-              ["1891", t.life1891],
-              ["1892", t.life1892],
-              ["1896", t.life1896],
-            ] as const
-          ).map(([year, told]) => (
-            <div key={year} className="contents">
-              <dt className="font-serif text-xl font-bold tabular-nums text-primary-text">{year}</dt>
-              <dd className="font-serif text-lg leading-snug">{told}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-10 flex w-full flex-col items-center">{children}</div>
       </Reveal>
     </Band>
   );
