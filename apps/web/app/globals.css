@@ -383,6 +383,27 @@ html {
 [data-reveal="pending"][data-from="right"] {
   transform: translate3d(3rem, 0, 0);
 }
+/* On paper (print, and "Save as PDF") nothing waits to slide in: a block still
+   marked as waiting would print as an empty band. The transition goes too, so
+   the block is whole in the print layout at once. */
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  /* The frame is a column of flex boxes. Split across sheets of paper, the foot band printed over the page's last lines. */
+  [data-app-column],
+  [data-layout],
+  [data-layout] > main {
+    display: block !important;
+  }
+  /* The navy bands keep their navy on paper, so their light text stays readable. */
+  .brand-bar {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
 /* The title page's entrance: each line rises into place, one after the other.
    Plain CSS, so it needs no script; "backwards" holds the first frame only
    during the line's own delay. */

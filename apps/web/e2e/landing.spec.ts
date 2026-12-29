@@ -124,3 +124,17 @@ test("the menu at the foot reaches every page on a phone, with no sideways scrol
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a button that takes the keyboard's focus is drawn, even when it comes in at the edge of a small screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.addInitScript(() => localStorage.setItem("rizalai.lang", "tl"));
+  await page.goto("/");
+  const more = page.getByRole("link", { name: "Basahin ang buong kuwento niya" });
+  await more.waitFor();
+  // Come to it from below, as Shift+Tab does: the browser brings it in at the top edge of the screen, where
+  // only a sliver of its tall band is on screen. The band must still be drawn, or the focus is on nothing.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await more.focus();
+  await expect(more).toBeInViewport();
+  await expect(more.locator("xpath=ancestor::*[@data-from][1]")).toHaveCSS("opacity", "1");
+});
