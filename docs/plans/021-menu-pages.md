@@ -1,6 +1,6 @@
 # Plan 021: the menu opens pages
 
-Status: in progress, 2026-12-29. Branch feat/menu-pages, stacked on feat/synopsis-audio (PR #33).
+Status: merged 2026-12-29 on the owner's word ("merge both"), PR #34; live the same day.
 
 The owner, 2026-12-29: "I want actual pages that is mentioned at the top part of the site and not a redirection to the section of the landing page."
 
@@ -49,8 +49,8 @@ No new decision: the pages follow D43's picker and D48's optional quiz. Tech deb
 - [x] The menu and the footer menu; the service worker's page list
 - [x] The quiz's direct start in the state machine, the runner and the lesson page
 - [x] Browser tests: each menu entry opens its page; a phone reaches every page from the foot; a quiz taken from /quiz
-- [ ] The contents layout baseline from the GitHub runner, if the footer menu moves it
-- [ ] The owner approves the Tagalog
+- [x] The contents layout baseline from the GitHub runner (two rounds)
+- [x] The owner approves the Tagalog (by the owner's word to merge, 2026-12-29)
 - [ ] The owner tries the preview
 
 ## Phase 3: Implement
@@ -87,4 +87,9 @@ Security: no new input and no new request; the quiz page reads the same contents
 
 ## Phase 5: Retrospective
 
-To be written after the owner has seen it.
+Written 2026-12-29, after the merge.
+
+- Went well: moving the sections into shared components meant a page and its front page section could not drift. An independent review before the merge found five things worth fixing, the most important being that a shared quiz link skipped the story for a chapter never read.
+- Went badly: the contents page was left on its own older frame, and the owner saw the bar jump the same day (plan 022 fixes it). When a shared shell is introduced, move every page to it in the same change. The pages also repeated the front page with nothing new, which the owner noticed for Life at once.
+- Still open: no phone menu in the header (tech debt 64); the Works, Talk and Contact pages still repeat their sections.
+

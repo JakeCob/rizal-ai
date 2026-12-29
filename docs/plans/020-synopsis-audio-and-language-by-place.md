@@ -1,6 +1,6 @@
 # Plan 020: the covers play a synopsis, and the first visit takes its language from the place
 
-Status: in progress, 2026-12-29. Branch feat/synopsis-audio.
+Status: merged 2026-12-29 on the owner's word ("merge both"), PR #33; live the same day.
 
 Two requests from the owner on 2026-12-29, after the front page went live:
 
@@ -54,7 +54,7 @@ D49 in DECISIONS.md (amends D43 and D44). SPEC.md 6.1.1. Tech debt 63. Rollback:
 - [x] The inline script and the store's default by place
 - [x] The two clips rendered, checked and committed with checksums (24.7 and 22.6 seconds; a speech-to-text model heard every word, the years included)
 - [ ] The owner hears both clips
-- [ ] The owner approves the new Tagalog ("Pakinggan ang buod"; the two synopses were approved as drafts when chosen)
+- [x] The owner approves the new Tagalog (by the owner's word to merge, 2026-12-29)
 
 ## Phase 3: Implement
 
@@ -76,4 +76,9 @@ Security and privacy: the place is the browser's own timezone, read on the devic
 
 ## Phase 5: Retrospective
 
-To be written after the owner has heard the clips.
+Written 2026-12-29, after the merge.
+
+- Went well: the clips are files of the site's own, so the covers never wait on the API, and a speech-to-text pass caught nothing wrong in either clip, years included.
+- Went badly: the first push failed on GitHub because the two MP3 files were ignored by git. A new kind of file needs a look at .gitignore before the first push.
+- Still open: the owner has not said they heard the clips; the box above stays unticked. The language default was tested by setting the browser's timezone, never by a real visitor in the Philippines.
+

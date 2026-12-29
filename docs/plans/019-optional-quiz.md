@@ -53,7 +53,7 @@ D48 in DECISIONS.md. SPEC.md sections 6.2, 6.3 and 6.5. Tech debt 61 and 62. Rol
 - [x] Web tests first: the state machine (4) and the story's end screen (6), all failing before the code
 - [x] The state machine, the end screen, the client and its mock, the lesson page, the strings in en.ts and tl.ts (Tagalog is a draft)
 - [x] The older unit and browser tests moved to the new flow (9 unit test files, 12 browser specs)
-- [ ] Layout baselines from the GitHub runner, if the gate's screens moved (locally all six match)
+- [x] Layout baselines from the GitHub runner: none moved
 - [x] The owner approves the Tagalog (by the owner's word to merge, 2026-12-29, after being told that merging counts as approval)
 - [ ] The owner tries the preview
 
@@ -82,4 +82,9 @@ Security: the new address requires a session, filters on the current user's id, 
 
 ## Phase 5: Retrospective
 
-To be written after the owner has seen it.
+Written 2026-12-29, after the merge (PR #32, live the same day).
+
+- Went well: the change sat in one state machine, so the story no longer stopping for questions needed no new screen logic elsewhere. The API change was one nullable column and one endpoint, safe to deploy before the web.
+- Went badly: I described the old flow to the owner wrongly (questions were between story lines, not after), and only saw it when writing the tests. Read the runner before describing it.
+- Still open: no chapter has been recorded as read on the live site (0 rows with `read_at` on 2026-12-29). The owner's phone play-through (issue #3) is the first real check; count the rows again after it. Retaking a quiz adds XP each time, which the quiz page (plan 021) made one tap away; the owner has not decided.
+
