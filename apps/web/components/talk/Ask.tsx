@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { printButton } from "@/components/ui/print-button";
 import { useT } from "@/lib/i18n";
 import { MAX_QUESTION_CHARS, countChars, readThread, send, subscribeThread, useDraft } from "@/lib/talk/thread";
@@ -21,6 +21,11 @@ const FINE_POINTER = "(pointer: fine)";
 const FORM = "py-2 [@container_talk_(max-height:24rem)]:py-1";
 const BOX =
   "max-h-28 [@container_talk_(max-height:24rem)]:max-h-[4.5rem] [@container_talk_(max-height:24rem)]:placeholder:truncate";
+
+/** Whether the browser can size a text box by its content on its own. */
+function sizesByContent(): boolean {
+  return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
+}
 
 /** True while an answer is on its way. Read by itself, so that the text box is not drawn again for the answer's words. */
 function useWaiting(): boolean {
@@ -75,6 +80,15 @@ export function Ask({ box }: { box: React.RefObject<HTMLTextAreaElement | null> 
   const tooLong = refused && over;
   const counted = count >= COUNT_FROM;
   const nothingToSend = draft.trim() === "" || waiting;
+
+  // The box grows with the question by CSS (field-sizing). Safari before 26.2 and Firefox do not know that
+  // property: there the height is set from the text, before the screen is drawn, and the class max-h caps it.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || sizesByContent()) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [box, draft]);
 
   function attempt() {
     if (nothingToSend) return;

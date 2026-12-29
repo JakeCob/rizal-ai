@@ -69,13 +69,23 @@ export function checkQuotes(answer: TalkAnswer): CheckedQuote[] {
  * to trip on, and the screen would break on it later. The types cannot help
  * here: they describe what was promised, not what came over the wire.
  *
- * What is inside each passage is trusted, as the app trusts every answer of
- * its own API. Plan 018 writes the real contract and decides how far that
- * trust goes.
+ * Each passage is looked at too, for the three things the screen draws (its
+ * id, its words and its source, each as text): a passage without them would
+ * be stored as answered and then break the screen under "Where this comes
+ * from", taking the whole chat away until a reload. Anything further is
+ * trusted, as the app trusts every answer of its own API. Plan 018 writes the
+ * real contract and decides how far that trust goes.
  */
 export function checkAnswer(answer: TalkAnswer): CheckedAnswer {
   if (typeof answer?.text !== "string" || !Array.isArray(answer.quotes) || !Array.isArray(answer.passages)) {
     throw new TypeError("Not an answer: it needs its sentences, a list of quotes and a list of passages.");
   }
+  if (!answer.passages.every(isPassage)) throw new TypeError("Not an answer: one of its passages has no id, no words or no source.");
   return { text: answer.text, quotes: checkQuotes(answer), passages: answer.passages };
+}
+
+function isPassage(passage: unknown): boolean {
+  if (typeof passage !== "object" || passage === null) return false;
+  const { id, text, source } = passage as Record<string, unknown>;
+  return typeof id === "string" && typeof text === "string" && typeof source === "string";
 }

@@ -181,6 +181,11 @@ describe("what is not an answer", () => {
     ["quotes that are text, which a loop would take for a list of nothing", { text: "Words.", quotes: "", passages: [] }],
     ["passages that are not a list", { text: "Words.", quotes: [], passages: "none" }],
     ["no list of passages", { text: "Words.", quotes: [] }],
+    // A passage is drawn under "Where this comes from": one that is not a passage would break the screen there.
+    ["a passage that is nothing", { text: "Words.", quotes: [], passages: [null] }],
+    ["a passage whose words are not text", { text: "Words.", quotes: [], passages: [{ id: "p1", text: { a: 1 }, source: "Noli", language: "es" }] }],
+    ["a passage whose source is not text", { text: "Words.", quotes: [], passages: [{ id: "p1", text: "Words.", source: { a: 1 }, language: "es" }] }],
+    ["a passage with no id", { text: "Words.", quotes: [], passages: [{ text: "Words.", source: "Noli", language: "es" }] }],
   ])("is refused whole: %s", (_what, broken) => {
     expect(() => checkAnswer(broken as never)).toThrow(TypeError);
   });

@@ -284,3 +284,31 @@ describe("the count of characters", () => {
     expect(screen.getByText("501 of 500 characters")).toHaveClass("text-danger-foreground");
   });
 });
+
+describe("the box's height in a browser that cannot size a text box by its content", () => {
+  // Safari before 26.2 and Firefox do not know field-sizing; there one line stayed visible of a long question.
+  function lines(height: number) {
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(height);
+  }
+
+  it("is set from what is typed, and follows when the text grows or is sent", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    lines(24);
+    start();
+    lines(96);
+    act(() => setDraft("one\ntwo\nthree\nfour"));
+    // The text's own height (plus the box's borders, which this test's page does not lay out); the class max-h-28 caps it.
+    expect(box().style.height).toBe("96px");
+    lines(24);
+    act(() => setDraft(""));
+    expect(box().style.height).toBe("24px");
+  });
+
+  it("is left to the browser where the browser can do it", () => {
+    vi.stubGlobal("CSS", { supports: (property: string, value: string) => property === "field-sizing" && value === "content" });
+    lines(96);
+    start();
+    act(() => setDraft("one\ntwo\nthree\nfour"));
+    expect(box().style.height).toBe("");
+  });
+});
