@@ -72,6 +72,10 @@ The clips are files committed under content/audio and named by key; the lessons 
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.
 
+### Plan 021 (the menu opens pages)
+
+Web only. Revert the merge commit of the pull request, bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts), and let Vercel deploy. The menu scrolls to the front page's sections again; /works, /life, /talk, /quiz and /contact stop existing, so a link someone saved to one of them shows the not-found page.
+
 ### Plan 020 (synopsis audio, language by place)
 
 Web only. Revert the merge commit of the pull request and let Vercel deploy. The covers go back to playing lesson 1's first line, and every first visit opens in English again. A visitor's stored language choice is untouched either way.

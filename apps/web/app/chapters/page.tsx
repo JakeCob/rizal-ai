@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { BrandHeader } from "@/components/BrandHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { Contents } from "@/components/tree/Contents";
 import { ReadingBar } from "@/components/tree/ReadingBar";
@@ -69,13 +69,8 @@ export default function ChaptersPage() {
             wraps); the link's 44px tap area already leaves room above its words. */}
         <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
         <FeedbackLink />
-        {/* The way back to the landing page for someone who is past it (plan 017). Under the feedback link, so the note and that link stay together. */}
-        <Link
-          href="/"
-          className="mb-4 flex min-h-11 items-center justify-center self-center px-3 text-sm text-muted-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {t.aboutRizalAI}
-        </Link>
+        {/* The menu again, for the widths where the header has none; its Home is the way back to the front page (plan 021). */}
+        <SiteFooter className="mb-4" />
         <ReadingBar next={next} started={started} />
       </main>
 

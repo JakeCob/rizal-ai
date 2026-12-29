@@ -41,6 +41,7 @@ export function Runner({
   onCompleted,
   onRead,
   nextHref = null,
+  startAtQuiz = false,
 }: {
   lesson: LessonOut;
   api?: ApiClient;
@@ -49,10 +50,14 @@ export function Runner({
   onRead?: () => void;
   /** The next chapter's address; null on the last chapter, or while it is not known. */
   nextHref?: string | null;
+  /** Start on the first exercise, with no story and no choice: the link from the quiz page (plan 021), which is also where the X and the end screen then lead. Read once, on mount. */
+  startAtQuiz?: boolean;
 }) {
   const t = useT();
+  // A quiz opened from the quiz page closes and ends there; a chapter opened from the contents, at the contents.
+  const home = startAtQuiz ? "/quiz" : "/chapters";
   const client = useMemo(() => api ?? getApiClient(), [api]);
-  const [state, dispatch] = useReducer(reduce, lesson, initialState);
+  const [state, dispatch] = useReducer(reduce, lesson, (l: LessonOut) => initialState(l, { quiz: startAtQuiz }));
   const [reflection, setReflection] = useState<ReflectionOut | null>(null);
   const [completion, setCompletion] = useState<CompleteOut | null>(null);
   const [completionFailed, setCompletionFailed] = useState(false);
@@ -154,13 +159,14 @@ export function Runner({
         total={state.results.length}
         note={completionFailed ? t.notSaved : null}
         reflection={reflection}
+        back={{ href: home, label: startAtQuiz ? t.backToQuizzes : t.backToContents }}
       />
     );
   }
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="brand-bar flex h-14 items-center gap-3 px-4 md:h-16 md:px-8">
-        <Link href="/chapters" aria-label={t.closeLesson} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
+        <Link href={home} aria-label={t.closeLesson} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
         <Progress value={progressFraction(state) * 100} aria-label={t.lessonProgress} className="h-4 flex-1" />
@@ -323,6 +329,7 @@ function EndScreen({
   total,
   note,
   reflection,
+  back,
 }: {
   title: string;
   xp: number;
@@ -332,6 +339,8 @@ function EndScreen({
   total: number;
   note: string | null;
   reflection: ReflectionOut | null;
+  /** Where the screen's one link leads, and what it says. */
+  back: { href: string; label: string };
 }) {
   const t = useT();
   // The end screen opens at the top.
@@ -376,10 +385,10 @@ function EndScreen({
       )}
 
       <Link
-        href="/chapters"
+        href={back.href}
         className={printButton({ className: "w-full md:mx-auto md:w-80" })}
       >
-        {t.backToContents}
+        {back.label}
       </Link>
       <FeedbackLink className="-mt-3" />
     </div>

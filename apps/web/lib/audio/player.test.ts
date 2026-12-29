@@ -12,6 +12,8 @@
  *   never throw, and the next tap works
  * - stop pauses and keeps the clip for the next tap, and is safe before
  *   anything was played
+ * - the player says which clip is playing, and tells whoever subscribed when
+ *   that changes: a tap, a stop, the clip's own end, or a clip that fails
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +45,7 @@ class FakeAudio {
   broken = false;
   private url = "";
   private pending: Pending[] = [];
+  private listeners = new Map<string, (() => void)[]>();
 
   constructor() {
     made.push(this);
@@ -74,6 +77,15 @@ class FakeAudio {
     this.check();
     this.calls.push("pause");
     this.interrupt();
+  }
+
+  addEventListener(type: string, listener: () => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  /** Test control: the element fires an event, as a browser does when a clip ends ("ended") or cannot be loaded ("error"). */
+  emit(type: "ended" | "error"): void {
+    for (const listener of this.listeners.get(type) ?? []) listener();
   }
 
   /** Test control: the clip has loaded and starts to play. */
@@ -285,5 +297,80 @@ describe("the shared audio player", () => {
     play(A);
     expect(audio().loads).toEqual([A]);
     expect(audio().currentTime).toBe(0);
+  });
+
+  it("says which clip is playing, and nothing before the first tap or after a stop", async () => {
+    const { play, stop, playing } = await load();
+    expect(playing()).toBeNull();
+    play(A);
+    expect(playing()).toBe(A);
+    play(B);
+    expect(playing()).toBe(B);
+    stop();
+    expect(playing()).toBeNull();
+  });
+
+  it("tells a subscriber each time the playing clip changes, until it unsubscribes", async () => {
+    const { play, stop, playing, subscribe } = await load();
+    const seen: (string | null)[] = [];
+    const unsubscribe = subscribe(() => seen.push(playing()));
+    play(A);
+    play(B);
+    stop();
+    stop(); // Nothing was playing: nothing changed, so nothing is told.
+    expect(seen).toEqual([A, B, null]);
+    unsubscribe();
+    play(A);
+    expect(seen).toEqual([A, B, null]);
+  });
+
+  it("is playing nothing once the clip ends by itself", async () => {
+    const { play, playing, subscribe } = await load();
+    const told = vi.fn();
+    subscribe(told);
+    play(A);
+    audio().starts();
+    await turn();
+    told.mockClear();
+    audio().emit("ended");
+    expect(playing()).toBeNull();
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it("is playing nothing once the clip fails to load", async () => {
+    const { play, playing } = await load();
+    play(A);
+    audio().error = { code: 4 };
+    audio().emit("error");
+    audio().rejects("NotSupportedError");
+    await turn();
+    expect(playing()).toBeNull();
+  });
+
+  it("is playing nothing once the browser refuses to play", async () => {
+    const { play, playing } = await load();
+    play(A);
+    audio().rejects("NotAllowedError");
+    await turn();
+    expect(playing()).toBeNull();
+  });
+
+  it("keeps the second clip as the playing one when its tap interrupted the first", async () => {
+    const { play, playing } = await load();
+    play(A);
+    await turn();
+    play(B); // A's play() is rejected with AbortError: an interruption, not a failure.
+    await turn();
+    expect(playing()).toBe(B);
+    play(B); // The same clip, tapped again before it started: still the playing one.
+    await turn();
+    expect(playing()).toBe(B);
+  });
+
+  it("is playing nothing where there is no Audio", async () => {
+    Reflect.deleteProperty(globalThis, "Audio");
+    const { play, playing } = await load();
+    play(A);
+    expect(playing()).toBeNull();
   });
 });

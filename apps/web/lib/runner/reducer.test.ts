@@ -190,4 +190,37 @@ describe("the quiz is optional (plan 019)", () => {
     expect(s.phase).toBe("choice");
     expect(run(s, { type: "START_QUIZ" })).toBe(s);
   });
+
+  it("with the quiz option starts on the first exercise, with no story and no choice (plan 021)", () => {
+    const s = initialState(MOCK_LESSON, { quiz: true });
+    expect(s.phase).toBe("exercise");
+    expect(MOCK_LESSON.exercises[s.exerciseIndex!].exercise.key).toBe("ex1");
+    expect(s.response).toBeNull();
+    expect(s.xp).toBe(0);
+    expect(progressFraction(s)).toBe(0);
+  });
+
+  it("with the quiz option skips an exercise that cannot be played", () => {
+    const unplayable = MOCK_LESSON.exercises.map((e) => e.exercise.key).filter((k) => initialState(MOCK_LESSON).ranKeys.includes(k));
+    const s = initialState(MOCK_LESSON, { quiz: true });
+    expect(unplayable).not.toContain(MOCK_LESSON.exercises[s.exerciseIndex!].exercise.key);
+  });
+
+  it("with the quiz option the quiz still runs to the end", () => {
+    let s = initialState(MOCK_LESSON, { quiz: true });
+    while (s.phase !== "complete") s = run(s, correctFor(s), { type: "CHECK" }, { type: "CONTINUE" });
+    expect(s.xp).toBe(60);
+    expect(progressFraction(s)).toBe(1);
+  });
+
+  it("with the quiz option and nothing to play, starts on the story as usual", () => {
+    const none: LessonOut = { ...MOCK_LESSON, exercises: [] };
+    expect(initialState(none, { quiz: true })).toEqual(initialState(none));
+    expect(initialState(none, { quiz: true }).phase).toBe("vignette");
+  });
+
+  it("without the option, or with it false, starts on the story", () => {
+    expect(initialState(MOCK_LESSON, { quiz: false })).toEqual(initialState(MOCK_LESSON));
+    expect(initialState(MOCK_LESSON, {}).phase).toBe("vignette");
+  });
 });

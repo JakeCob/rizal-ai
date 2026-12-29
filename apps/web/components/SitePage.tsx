@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect } from "react";
+import { BrandHeader } from "@/components/BrandHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteNav } from "@/components/SiteNav";
+import { stop } from "@/lib/audio/player";
+import { cn } from "@/lib/utils";
+
+/**
+ * The frame every page of the menu shares with the front page (plan 021): the
+ * navy header with the menu, the page's own bands in <main>, and the menu
+ * again at the foot.
+ *
+ * Frontend notes for a reader who knows Python better:
+ * - data-layout="wide" asks the layout frame (app/layout.tsx) for the wider
+ *   width, as the contents page does: a wider card from 768px and the whole
+ *   window from 1280px. There the body still has 1.5rem gutters; xl:-mx-6
+ *   crosses them, so the header and every band run from edge to edge.
+ * - The wordmark is a paragraph here: each page's h1 is its own title. From
+ *   1280px the bar stays at the top of the window while the page scrolls, and
+ *   its padding is the gap beside the 72rem column, so the logo and the
+ *   buttons line up with every band's column.
+ * - Anything else passed in (an id, a data attribute) lands on the root, which
+ *   is how the front page keeps its id="top".
+ */
+export function SitePage({
+  home = "/",
+  className,
+  children,
+  ...root
+}: {
+  /** Where the logo goes: "/" from a page, "#top" on the front page itself. */
+  home?: string;
+} & React.ComponentProps<"div">) {
+  // A clip still talking would follow the visitor to the next page.
+  useEffect(() => stop, []);
+
+  return (
+    <div data-layout="wide" className={cn("flex flex-1 flex-col xl:-mx-6", className)} {...root}>
+      <BrandHeader
+        wordmark="p"
+        home={home}
+        className="px-4 md:rounded-t-3xl md:px-10 xl:sticky xl:top-0 xl:z-30 xl:rounded-none xl:px-[max(2.5rem,calc((100%-72rem)/2))]"
+      >
+        <SiteNav />
+      </BrandHeader>
+      {/* overflow-x-clip: a block waiting to slide in from the side must not add a sideways scroll. */}
+      <main className="flex flex-1 flex-col overflow-x-clip">{children}</main>
+      {/* On the desk color, closing the card's rounded foot from 768px. */}
+      <SiteFooter className="border-t border-border bg-desk px-4 py-3 md:rounded-b-3xl md:px-10 xl:rounded-none" />
+    </div>
+  );
+}
