@@ -61,7 +61,7 @@ test("after a jump to a part, Back from another page brings the story back, at t
   const jump = page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Writings", exact: true });
   await jump.click();
   await expect(page).toHaveURL(/\/life#writings$/);
-  // The same link once more: the browser replaces the entry it made, and the new one must be kept as well.
+  // The same link once more changes nothing: still one entry for the part, still with what the router needs.
   await jump.click();
   await page.getByRole("link", { name: "See the two novels" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "The novels" })).toBeVisible();
@@ -77,6 +77,21 @@ test("after a jump to a part, Back from another page brings the story back, at t
   await page.goBack();
   await expect(page).toHaveURL(/\/life$/);
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeInViewport();
+});
+
+test("a part's address put in the address bar, with no link clicked, also comes back after another page", async ({ page }) => {
+  await page.goto("/life");
+  await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  // The same thing the address bar does when "#writings" is typed after the open page's address: a jump with no click.
+  await page.goto("/life#writings");
+  await expect(page.getByRole("heading", { level: 2, name: "Writings", exact: true })).toBeInViewport();
+  await page.getByRole("link", { name: "See the two novels" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "The novels" })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/life#writings$/);
+  await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1, name: "The novels" })).toHaveCount(0);
 });
 
 test("a jump made from the keyboard takes the keyboard into the part", async ({ page }) => {

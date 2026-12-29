@@ -186,6 +186,44 @@ describe("the life page", () => {
     }
   });
 
+  it("gives the entry its state when the browser makes the jump after the page's timers (Firefox up to 159), and writes nothing before the jump", async () => {
+    const user = userEvent.setup();
+    const router = { __NA: true, tree: "the life page" };
+    window.history.replaceState(router, "", "/life");
+    // Hold the jump back, as those browsers do: the click's own timers run first, on the entry being left.
+    const hold = (event: Event) => event.preventDefault();
+    try {
+      open("/life");
+      const link = within(screen.getByRole("navigation", { name: "On this page" })).getByRole("link", { name: "Writings" });
+      link.addEventListener("click", hold);
+      const written = vi.spyOn(window.history, "replaceState");
+      await user.click(link);
+      await new Promise((done) => setTimeout(done, 30));
+      // A write here would land on the entry being left: with an empty state the router takes it for a move of its own.
+      expect(written).not.toHaveBeenCalled();
+      written.mockRestore();
+      // Now the browser's jump: a new entry with nothing on it, then hashchange.
+      window.location.hash = "#writings";
+      await waitFor(() => expect(window.history.state).toEqual(router));
+      expect(window.location.hash).toBe("#writings");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("gives its state to an entry made with no link clicked, such as a part's address typed into the address bar", async () => {
+    const router = { __NA: true, tree: "the life page" };
+    window.history.replaceState(router, "", "/life");
+    try {
+      open("/life");
+      window.location.hash = "#loves";
+      await waitFor(() => expect(window.history.state).toEqual(router));
+      expect(window.location.hash).toBe("#loves");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("tells his schooling and his travels in order of time", () => {
     open("/life");
     const school = screen.getByRole("region", { name: "Schooling" });

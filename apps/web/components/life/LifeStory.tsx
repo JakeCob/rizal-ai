@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { Reveal } from "@/components/motion/Reveal";
 import { Band } from "@/components/landing/sections";
 import { RizalName, RizalPlate } from "@/components/life/RizalIntro";
@@ -22,6 +23,12 @@ import { cn } from "@/lib/utils";
  */
 export function LifeStory({ children }: { children?: React.ReactNode }) {
   const t = useT();
+  // Why the page watches its own jumps is told at keepRouterState, at the foot of this file.
+  useEffect(() => {
+    keepRouterState();
+    window.addEventListener("hashchange", keepRouterState);
+    return () => window.removeEventListener("hashchange", keepRouterState);
+  }, []);
   const parts = [
     ["family", t.lifeFamilyTitle],
     ["schooling", t.lifeSchoolTitle],
@@ -77,7 +84,7 @@ export function LifeStory({ children }: { children?: React.ReactNode }) {
                   <li key={id}>
                     <a
                       href={`#${id}`}
-                      onClick={keepRouterState}
+                      onClick={onJump}
                       className="flex min-h-11 items-center px-3 text-sm font-bold text-gold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {title}
@@ -205,14 +212,33 @@ export function LifeStory({ children }: { children?: React.ReactNode }) {
  * A plain #part link makes a history entry that carries nothing, and the Next
  * router ignores such an entry: Back to it from another page changed the
  * address and left the other page on screen. The jump stays the browser's own
- * (its scroll, and the keyboard's place after it). Once it has happened, the
- * new entry is given what the router keeps on this page's entries, so Back
- * brings the story back, at that part.
+ * (its scroll, and the keyboard's place after it). The page remembers what the
+ * router keeps on its entries and gives it to any entry found without it.
+ *
+ * It never writes a state it has not read from the router: Next takes a write
+ * without its own mark for a move of its own, and reloads the page when Back
+ * lands on such an entry.
  */
+let routerState: unknown = null;
+
 function keepRouterState() {
-  const state: unknown = window.history.state;
+  const now: unknown = window.history.state;
+  if (now != null) routerState = now;
+  else if (routerState != null) window.history.replaceState(routerState, "", window.location.href);
+}
+
+/**
+ * Browsers do not agree on when the jump is made. Chromium, WebKit and Firefox
+ * from 160 make it before a timer set in the click runs. Firefox up to 159
+ * makes it after that timer, so the look is taken again one timer later. The
+ * second look is also the only one that helps there when the same link is
+ * clicked twice, which fires no hashchange (the page listens for that too).
+ */
+function onJump() {
+  keepRouterState();
   setTimeout(() => {
-    if (window.history.state == null) window.history.replaceState(state, "", window.location.href);
+    keepRouterState();
+    setTimeout(keepRouterState, 0);
   }, 0);
 }
 
