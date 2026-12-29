@@ -1,6 +1,6 @@
 # Plan 022: one bar on every page, and Rizal's full story
 
-Status: in progress, 2026-12-29. Branch feat/life-page, from main after PR #34.
+Status: reviewed 2026-12-29, to merge on the owner's word ("run the review first, if it approves merge it"), PR #35. Branch feat/life-page, from main after PR #34.
 
 The owner, 2026-12-29:
 
@@ -20,6 +20,7 @@ The pages of the menu share one frame (components/SitePage.tsx). The contents pa
 - The full story lives at /life, the Life entry of the menu, not at a new address.
 - The front page's Rizal band no longer has a second "Start reading" button. Its button is "Read his full story". The start button stays at the top of the page and at the end of the life page.
 - The full name is spelled "José Protacio Rizal Mercado y Alonso Realonda". "Protasio" is also seen in good sources.
+- On a very wide screen the chapter list of the contents page is 576px wide, where it was 672px. Its three columns now sit in the same 72rem column as the bar, so the logo lines up with the parts list.
 
 ### Behaviors
 
@@ -64,6 +65,8 @@ No new decision. Tech debt 64 is reworded (the life page now has its own content
 - [x] The contents page takes the shared bar
 - [x] Second round: the contents page takes the shared foot band; a phone test for the life page
 - [x] The contents layout baselines from the GitHub runner (three rounds: the wrapper box, then the foot band's boxes, then its picture)
+- [x] An independent review by nine readers, and fixes for its two blockers and five more findings (third round below)
+- [ ] A second review of those fixes
 - [ ] The owner approves the Tagalog
 - [ ] The owner tries the preview
 
@@ -105,14 +108,49 @@ The Tagalog had no second reader, so I read all 55 drafts again as an editor and
 
 Found on the way: the project's dev script (next dev --turbopack) fails on this machine when Google serves font files from an address with several query parts, and the browser tests then report only that their server timed out. The suite was run against a server started without Turbopack. Tech debt 66.
 
+### Third round, the same day: after the independent review
+
+The review (Phase 4) found two faults that had to be fixed before a merge and five more worth fixing. Each fix is the one a second reviewer had tried in the running page, in Chromium and WebKit.
+
+Red first, the tests before the fixes. Unit, 3 failed: the history entry of a jump to a part carried nothing ("expected undefined to deeply equal { __NA: true, ... }"); the fade-in still asked for 8 percent of a block's own height; the print rules did not cover the page's frame. Browser, 4 failed: a part of the contents page chosen from the parts list came to rest under the bar; after a jump to a part of the life page and a link to another page, Back showed the other page under the life page's address; a chapter row that took the keyboard's focus was under the bar; on a phone in Tagalog the front page's button to /life took the focus while its band was not drawn (opacity 0). A fifth browser test, for a link focused behind the phone's start bar, passed without any fix, because it measured against the button and not against the bar around it. Corrected, it failed by 12px without the fix and passes with it.
+
+Green: 545 unit tests pass; typecheck and lint are clean. In the browser 63 pass and 41 are skipped (each spec skips the widths it is not for); none fails.
+
+What changed:
+
+- The life page's jump links. A plain link to a part makes a history entry that carries nothing, and the Next router ignores such an entry: Back to it from another page changed the address and left the other page on screen. The jump is still the browser's own; once it has happened, the new entry is given what the router keeps on the page's entries (components/life/LifeStory.tsx, keepRouterState).
+- The contents page under its bars. From 1280px the bar stays on screen, new with this plan, so a part chosen from the parts list and a chapter row reached by keyboard now rest 80px down, clear of it. Below 1024px a row or the feedback link reached by keyboard now ends above the start button's bar; that fault was already on main.
+- The fade-in (components/motion/Reveal.tsx) starts as soon as any part of a block is on screen. It asked for 8 percent of the block's own height, and a part of the life page is over 1400px tall on a small phone in Tagalog: up to 229px of empty band at the foot of the screen, and lines that vanished while still on screen.
+- Printing. A block waiting to slide in printed as an empty band (175 of the life page's 785 words printed from the top of the page). Now every block prints, and the frame's flex columns print as plain blocks, which stops the foot band printing over the page's last lines.
+- One Tagalog string, lifeWorks2: "na nilagyan niya ng mga tala" read as if Morga had annotated his own book; it now says "na nilagyan ni Rizal ng mga tala". This fault came from my own second read.
+- Tests that could not fail were made to bite: the life page's jumps now check that the part is drawn, not only on screen; "nothing wider than the screen" also measures inside the page's main, which clips; the eleven siblings are checked in order, in both languages; a Tagalog reader's page is checked for left-over English.
+- Left-overs: classes on the contents list that no longer did anything, and a comment that named the wrong file.
+
+Checked outside the suite, on the fixed code: six walks (one jump; the same link twice; two parts with Back and Forward inside the page; a fresh load at a part's address; Enter from the keyboard, then Tab; a click with Ctrl held), each ending in a link to another page and Back, in Chromium and WebKit at 375px in Tagalog and 1440px in English: 24 of 24 as they should be. Printed to PDF from Chromium: the life page puts 814 words on paper in English (785 in its main) and 934 in Tagalog, on 5 sheets, with the corrections link and the start button clear of the foot band on the last; the contents page, the novels page and the front page still print.
+
 ## Phase 4: Review
 
 Self review: every new word is in en.ts and tl.ts; the life page waits on no request; one h1 per page; the measurements and the automated accessibility scan above. Not checked: a real iPhone, and a person using a screen reader on the life page (the scan checks rules, not how the page reads aloud). The preview site is behind the owner's Vercel login, so only the owner can open it; the checks here ran on the same code in mock mode on the dev machine and on the GitHub runner.
 
-Said plainly: a wider independent review was prepared (two more fact checks from other sources, a Tagalog editor, a code reviewer and a browser reviewer, each finding checked by a second reader) and was not run. The session's permission check blocked it, and it was not worked around. So the facts rest on the one second reader named in Phase 0, and the Tagalog has had no second reader at all.
+The independent review, 2026-12-29, on the owner's word ("run the review first, if it approves merge it"). Nine readers, none of whom had seen the others' work: two fact checkers with different sources, a Tagalog editor, a code reviewer and a browser reviewer, and for each of the four a second reader who tried to disprove every finding and looked for what was missed. All nine are AI readers. None is a person, and none is a native reader of Tagalog. Its verdict on the code as it then stood: do not merge, two blockers.
+
+- Facts: nothing on the page was contradicted. One checker weighed 48 claims against books and primary records (47 supported; the portrait's old caption could not be), the other 74 claims against institutions (72 supported, 2 contested). The second reader opened the sources again: the trial record, Rizal's memoir, Retana (1907), Craig (1913), the National Historical Institute's Filipinos in History and seven of the Commission's marker pages. The two contested claims are settled as wording: "about ten years" for Leonor Rivera sits inside what the sources say (eight to eleven), and "Philosophy and letters" is the textbooks' name for a year the university's archives file as the preparatory course in Theology and Law. Sites that refused automated reading: Britannica, the Official Gazette, the Commission's main site, the Inquirer, the University of Santo Tomas and the Ateneo's journal archive.
+- Tagalog: 66 of the 68 strings were passed by both editors. One was a fault and is fixed (lifeWorks2, above). One is a small ambiguity left for the owner (lifeLove1Told, tech debt 65).
+- Code: 12 findings, 11 confirmed. One was raised to a blocker by its second reader (a part's heading under the bar on the contents page, on a laptop screen).
+- Browser: 9 findings, 7 confirmed, and 4 more found by the second reader. One was a blocker (Back after a jump on the life page).
+
+Fixed before the merge: both blockers and the five findings in the third round above. Left as they are, each recorded: every page's tab title is "RizalAI" (tech debt 67, already so on main); three bands lose their card color to a class merge, which is how the front page has looked since 2026-12-27 (68, the owner's eye decides); keyboard focus under the top bar on the other pages at 1280px and wider (69, already so on main); small wraps and long lines (70); a reload in Tagalog can lose the reader's place (63).
+
+A second, smaller review reads the fixes before the merge; its result is recorded below.
+
+Not checked by anyone: a real iPhone, Safari before version 27, Firefox, a production build, print from Safari or Firefox, a person using a screen reader, and a person reading the page against a printed biography.
 
 Knowledge share: a fact about Rizal is corrected in lib/i18n/en.ts and tl.ts only (keys starting with `life`); components/life/LifeStory.tsx just arranges them.
 
 ## Phase 5: Retrospective
 
-To be written after the owner has seen the preview.
+Written 2026-12-29, before the merge.
+
+- Went well: the independent review earned its cost. It found a fault no test of mine could see, because every test ended on the life page: Back from the next page. Having a second reader try each fix in two browsers meant the fixes that went in were already measured, and two of the first reviewers' fixes were corrected before they reached the branch (the scroll margin, and a print rule that would have replayed the title's entrance).
+- Went badly: three of my tests could not fail (a part "on screen" while not drawn, a width measured outside the box that clips, and a focus test measured against the wrong box). A test is not done until it has been seen to fail. My own second read of the Tagalog put in one of the two faults the editors found: an edit to a translation needs its own second reader, however small. And the bar was made sticky on the contents page without asking what now lands under it.
+- Still open: the owner has not said they tried the preview; the box stays unticked. No person has read the facts against a printed biography or the Tagalog as a native reader (tech debt 65). Tab titles (67) are worth a small change before the launch post.

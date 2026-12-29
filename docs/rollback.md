@@ -74,7 +74,7 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 ### Plan 022 (one bar on every page, Rizal's full story)
 
-Web only. Revert the merge commit of the pull request and let Vercel deploy. The life page goes back to five dates, the front page's Rizal band to its old form (with its second start button), and the contents page to its own bar and its own row of menu links at the foot; the contents layout baselines revert with the commit. No cache name needs a bump: the service worker asks the network first for every page.
+Web only. Revert the merge commit of the pull request and let Vercel deploy. The life page goes back to five dates, the front page's Rizal band to its old form (with its second start button), and the contents page to its own bar and its own row of menu links at the foot; the contents layout baselines revert with the commit. A revert also takes back three things that reach past those pages: blocks that slide in start as soon as any part of them is on screen (before, at 8 percent of their own height); a printed page shows every block, and its foot band no longer prints over the last lines; and on a phone a row or the feedback link of the contents page, reached by keyboard, ends above the start button's bar. None of them holds data. No cache name needs a bump: the service worker asks the network first for every page.
 
 ### Plan 021 (the menu opens pages)
 
