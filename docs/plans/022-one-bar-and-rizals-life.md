@@ -63,7 +63,7 @@ No new decision. Tech debt 64 is reworded (the life page now has its own content
 - [x] The life page and the front page's band
 - [x] The contents page takes the shared bar
 - [x] Second round: the contents page takes the shared foot band; a phone test for the life page
-- [ ] The contents layout baselines from the GitHub runner (round 1, the wrapper box, is in; the foot band needs another)
+- [x] The contents layout baselines from the GitHub runner (three rounds: the wrapper box, then the foot band's boxes, then its picture)
 - [ ] The owner approves the Tagalog
 - [ ] The owner tries the preview
 
@@ -94,6 +94,7 @@ Measured in a browser on the final code, not only tested:
 - The foot band on /chapters and /quiz at 375, 768 and 1440px: the same box, color and top line.
 - The front page's Rizal band and the whole of /life at 320, 375, 768, 1024, 1280 and 1920px, light and dark, English and Tagalog (48 combinations): no sideways scroll, no link under 44px, one h1 and no skipped heading level, the lowest text contrast 5.12 to 1, every jump link brings its part's title onto the screen below the bar, and no part stays hidden after scrolling, jumping or scrolling back. With reduced motion nothing is hidden.
 - From 1280px the two side columns of /chapters stop 32px below the bar when the page scrolls.
+- An automated accessibility scan (axe 4.10: WCAG 2.1 A and AA, and best practices), run from outside the repo so no dependency was added: 40 scans of /, /life, /chapters, /works and /quiz in both themes, at 375 and 1440px, in both languages, found no violations. Two planted faults were reported, so the scan does bite. With motion on, the scanner flags only text below the screen that is waiting to slide in; none once it is shown.
 
 Two sentences were reworded on my own reading, not from a newly opened source, so they are for the owner's reader to confirm (tech debt 65):
 
@@ -106,7 +107,7 @@ Found on the way: the project's dev script (next dev --turbopack) fails on this 
 
 ## Phase 4: Review
 
-Self review: every new word is in en.ts and tl.ts; the life page waits on no request; one h1 per page; the measurements above. Not checked: a real iPhone, and a screen reader's reading of the life page.
+Self review: every new word is in en.ts and tl.ts; the life page waits on no request; one h1 per page; the measurements and the automated accessibility scan above. Not checked: a real iPhone, and a person using a screen reader on the life page (the scan checks rules, not how the page reads aloud). The preview site is behind the owner's Vercel login, so only the owner can open it; the checks here ran on the same code in mock mode on the dev machine and on the GitHub runner.
 
 Said plainly: a wider independent review was prepared (two more fact checks from other sources, a Tagalog editor, a code reviewer and a browser reviewer, each finding checked by a second reader) and was not run. The session's permission check blocked it, and it was not worked around. So the facts rest on the one second reader named in Phase 0, and the Tagalog has had no second reader at all.
 
