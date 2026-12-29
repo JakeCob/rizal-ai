@@ -229,7 +229,7 @@ export const tl: Messages = {
   lifeLovesOthers: "May iba pang pangalang nababanggit sa kanyang mga sulat at sa mga talambuhay niya, kabilang sina Leonor Valenzuela, Consuelo Ortiga, Gertrude Beckett at Nellie Boustead.",
   lifeWorksTitle: "Mga akda",
   lifeWorks1: "Dalawang nobela: Noli Me Tángere (Berlin, 1887) at El Filibusterismo (Ghent, 1891).",
-  lifeWorks2: "Isang edisyon ng Sucesos de las Islas Filipinas ni Antonio de Morga na nilagyan niya ng mga tala (Paris, 1890).",
+  lifeWorks2: "Isang edisyon ng Sucesos de las Islas Filipinas ni Antonio de Morga na nilagyan ni Rizal ng mga tala (Paris, 1890).",
   lifeWorks3: "Mga sanaysay sa La Solidaridad, kabilang ang \"Ang Pilipinas sa Loob ng Sandaang Taon\" at \"Ang Katamaran ng mga Pilipino\".",
   lifeWorks4: "Isang huling tula, walang pamagat at kilala bilang \"Mi último adiós\", na isinulat bago siya barilin.",
   lifeSeeWorks: "Tingnan ang dalawang nobela",
