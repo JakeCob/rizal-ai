@@ -30,7 +30,7 @@ Seven readers mapped the web app first (read only), and three critics then built
 - A tester opens the link in Safari or Chrome itself (from a chat app: "Open in Safari"). The app installed to an iPhone's home screen keeps its own storage and has no address bar, so the link cannot reach it; it is first seen with the chat when the chat opens to everyone (tech debt).
 - The button is in the page's flow, not fixed to the window. While the page's end is below the screen it sticks to the foot of the screen, at the right. At the page's end it rests in an 88px strip above the foot menu, in the foot menu's color, where it covers nothing. That strip exists only when the chat is on, and with it a page that was exactly one screen tall can start to scroll a little (/works on a tablet and a laptop, /quiz and /contact on a 320px phone).
 - On the contents page under 1024px the button sits above the start bar and moves with it. When the contents are shorter than the screen (a tablet held upright), the start bar rests in mid-page today and the button rests on it there.
-- On the front page the button stays away until the first screen's start button has scrolled off the screen. On a short phone, and in a chat app's own browser, it would otherwise lie on the right end of that button at first sight.
+- On the front page the button stays away until the first screen's start button has scrolled off the screen. On a short phone, and in a chat app's own browser, it would otherwise lie on the right end of that button at first sight. One exception: while the chat window is open (a reader on a wider screen arrives at the front page with it open), the button stays, because it is how the window is closed and where the keyboard's focus returns.
 - While the page scrolls under it, the button passes over the right end of whatever is there, as any button that stays on screen does. It never covers the start bar or the foot menu, and at rest at the page's end it covers no link and no button. Only the button takes presses: a link beside it can be pressed.
 - On a phone the sheet covers the page: the page behind does not scroll or take presses until the sheet is closed. A drag down closes it, as does its close button, a press outside, or Escape. If the page changes (the browser's Back), the sheet closes. A phone turned on its side still gets the sheet: the corner window needs a screen at least 768px wide and 480px tall.
 - The corner window leaves the page usable and stays open from page to page with the same conversation. It closes when the reader enters a lesson, and on the Talk page, where the chat is already in the page. Escape closes it from anywhere in the page, except an Escape that just closed the language menu.
@@ -41,7 +41,7 @@ Seven readers mapped the web app first (read only), and three critics then built
 - On a keyboard with keys (a PC), Enter sends and Shift with Enter makes a new line. On a touch keyboard Enter makes a new line and the Send button sends, as chat apps on phones do.
 - For a reader who cannot see: every line of the conversation starts with who speaks ("You"; "Rizal, AI character"), and words that only a screen reader speaks mark where a quote of his begins and ends. The quote's source is visible to everyone.
 - No API change. The stand-in lives in the web app behind a small protocol of its own (as AGENTS.md asks of outside clients) and calls nothing. Its types are the web's own until plan 018 writes the chat's contract in the API first; the window's props will follow that contract (tech debt).
-- The stand-in gives one sample answer, with one quote. So a tester can see every state, three words steer it: a message with "spoiler" gets the warning first, a message with "error" fails once and works on "Try again", and the eleventh message of a visit gets "resting". A note in the chat says the answers are samples; it shows only while the stand-in is in use.
+- The stand-in gives one sample answer, with one quote. The sample does not speak in the first person: it says it is a sample and what the first chapter of the Noli says of Capitan Tiago's house, then quotes it. Words written here are not put in his mouth before the real chatbot and its rules exist. So a tester can see every state, three words steer it: a message with "spoiler" gets the warning first, a message with "error" fails once and works on "Try again", and the eleventh message of a visit gets "resting". A note in the chat says the answers are samples; it shows only while the stand-in is in use.
 - The conversation is kept in memory only: it survives a move to another page and is gone on reload. Nothing is written to the browser's storage (plan 018, behavior 10).
 - The accessibility scan stays outside the repo, as in plan 022, so no dependency is added.
 
@@ -134,15 +134,79 @@ DECISIONS.md D50. SPEC.md 4.2 rewritten. Plan 018: the first box of phase E tick
 ## Phase 2: Plan
 
 - [x] The owner approves D50 and SPEC.md 4.2 (2026-12-29)
-- [ ] Tests first, phase by phase: the switch; the button's place; the window in both forms; the conversation's states; the Talk page
-- [ ] The switch, the on-demand loading and the error boundary, with a production build to prove the pages are still static and inside the budget
-- [ ] The button's place on the seven pages
-- [ ] The window: sheet and corner, with a bare text box
-- [ ] The owner walks the five-minute list on the phone
-- [ ] The conversation on the stand-in
-- [ ] The Talk page at full size
-- [ ] Browser tests: a phone spec and a wide spec; the layout gate unchanged with the chat off
-- [ ] Measured in a browser: the button against the bars at every scroll stop, both languages, 320 to 1920px; the window against the button; an accessibility scan with the chat open
-- [ ] An independent review, and its fixes
+- [x] Tests first, phase by phase: the switch; the button's place; the window in both forms; the conversation's states; the Talk page (the exceptions are named in Phase 3)
+- [x] The switch, the on-demand loading and the error boundary, with a production build to prove the pages are still static (they are) and inside the budget (one page is 106 B over, see Phase 3)
+- [x] The button's place on the seven pages
+- [x] The window: sheet and corner, with a bare text box
+- [ ] The owner walks the five-minute list on the phone (not done; the conversation was built without waiting for it, since the branch is local and nothing ships)
+- [x] The conversation on the stand-in
+- [x] The Talk page at full size
+- [x] Browser tests: a phone spec and a wide spec; the layout gate unchanged with the chat off
+- [x] Measured in a browser: the button against the bars at every scroll stop, both languages, 320 to 1920px; the window against the button; an accessibility scan with the chat open
+- [x] An independent review, and its fixes (one AI reader; no blocker; two findings fixed, the rest recorded: Phase 4)
 - [ ] The owner approves the Tagalog
 - [ ] The owner's second look on the phone, with VoiceOver
+
+## Phase 3: Implement
+
+Built on 2026-12-29 by three AI builders, on the local branch feat/chat-bubble (nothing pushed): one for the switch, the button and the window; one for the stand-in, the conversation store and the quote check; then one for the conversation's screen and the Talk page, who had the other two's reports. I read their reports, ran the suites again myself and looked at the result in a browser. What follows says whose number each number is.
+
+### Red first
+
+From the builders' reports; their logs are in the session's scratch folder and will not outlive it.
+
+- The stand-in, the quote check, the quote part and the store: each test file was run with no module (the import failed), then against an empty stub, so that the failures were assertions: 17 of 20, 23 of 25, 21 of 25 and 53 of 56 failed.
+- The switch: 10 of 12 failed ("expected false to be true"). The button, the window and the bare chat: every new test failed but one. The seven pages' places for the button: 14 of 28 failed.
+- The conversation's screen, the text box and the Talk page: 48 of 49 new tests failed before any code.
+- Not red first, as their builder said plainly: three unit tests (the passages scrolled into view) and the conversation builder's ten browser tests were written after the code. They were proven by breaking the code: each of 55 one-line breaks for the unit tests and 26 for the browser tests ended caught by an assertion, after three browser tests that missed a break were tightened. The first builder broke its own code 36 ways: 35 caught; the one miss (the button's place registered a frame late) ends in the same state.
+- Faults the first runs in a browser found and fixed: a page change was lost when a chat file failed to load (6 of 10 presses), which is why the loader is hand-written (below); the small window covered the top bar by up to 41px on a short screen; in a window 320 by 256 an answer arrived below the edge and the conversation did not follow.
+
+### Green
+
+My own runs on the rebased branch (on main with PR #35): 75 files, 872 unit tests pass (coverage 96.92, 93.12, 96.49, 97.95); typecheck and lint are clean; the whole browser suite against the dev server gives 114 passed and 75 skipped (each spec skips the widths it is not for), none failed, with the layout baselines untouched. After the review's two fixes (Phase 4): 878 unit tests (coverage 96.94, 93.23, 96.51, 97.97) and the same 114 and 75 in the browser. I opened the chat on /works at 390 by 844 with touch and at 1280 by 800, in both languages, asked a question, opened the sources and (in English) got the warning: no error in the console, and the pictures look right.
+
+The builders' own measurements, not repeated by me: the button against the bars at every 24px of scroll, 12,059 stops in Chromium at 13 sizes from 320 by 460 to 1920 by 1080 and 3,729 in WebKit at 4 sizes, in both languages, none touching, and 1,735 more with an emulated 34px safe area; an automated accessibility scan (axe 4.10.2) of the window and the Talk page, 20 scans in three sizes, both themes and both languages, empty and with a conversation, no violations; the lowest text contrast 4.96 to 1.
+
+### As built, where it differs from "How it is built" above
+
+- The chat's files are fetched by a small hand-written loader (components/talk/part.ts), not React.lazy. React.lazy reports a failed file by throwing while React draws, and in the browser that dropped a page change already on its way. With the loader a failed file gives nothing and throws nothing.
+- The switch is read once at the root (components/talk/TalkHost.tsx, wrapped around the page in app/providers.tsx), which fetches the button and the window. A page only marks the button's place (TalkSpot asks a React context). This keeps the code that every page loads small.
+- The window does not read the page's address. It closes when the page it arrives on has no place for the button. Today that is a lesson, practice and the Talk page, as planned, and also /about and the not-found page.
+- lib/talk/switch.ts holds the switch only. The "ready" and "open" marks are in components/talk/marks.ts, which comes only with the chat, together with a mark that tells the Talk page the window has gone, so the page never shows two chats.
+- The error boundaries are inside the button's and the window's own files.
+- A tab that is already open does not follow ?talk=on or ?talk=off used in another tab until it is loaded again.
+- The small window's top limit is read from the page's header, so it is shorter on a short screen where it would have covered the bar.
+- The stand-in's protocol has a field the plan did not: the client says that it gives samples, and the note "every answer here is a sample" shows only then. A reply says which of three kinds it is in a field named status. The word "error" fails every other asking of the same question. Once the ten questions are used, the stand-in rests whatever the question says.
+- The quote check is a little stricter than planned, always toward showing less as Rizal's: a quote of only white space is dropped, the same words are kept once, and a thing that is not an answer is refused and becomes a failed turn.
+- The conversation: the reader's own question is always scrolled into view; opening "Where this comes from" scrolls its passages into view; while an answer is on its way Send does nothing and says so to a screen reader; the mark on a question that is too long shows when it is refused, not while typing; each button inside an entry names its question or answer.
+- components/talk has more files than planned: Conversation.tsx, Ask.tsx (the text box), TalkPageChat.tsx (the Talk page's chat), TalkBoundary.tsx, useMedia.ts, ids.ts, handle.ts. Chat.tsx is the frame around them.
+
+### Behavior 34, the cost with the chat off
+
+Measured by the builders on Turbopack production builds, gzipped, against the branch's base (not repeated after the rebase, which changed no chat file): every page is still static except the lesson. First-load JavaScript grows by 1,287 to 1,899 B on the pages, 593 B on /about, 2,822 B on the lesson (allowed: 5,000), and 2,106 B on /life (allowed: 2,000, so 106 B over). The stylesheet grows 1,228 B on every page; the behavior names JavaScript only. No test holds these numbers. With the chat on, four more files are fetched, 50.8 kB gzipped, on a lesson too, although it has no button.
+
+The 106 B is left for the owner: part of it is the stand-in, which leaves when plan 018's client replaces it.
+
+### Scope check
+
+Nothing outside the plan: no dependency added, no API or contract change, no interface string added beyond the 26 committed before the build. The builders rewrote three of each other's placeholder tests when the real behavior replaced the placeholder, and one wait was added to a test that had failed once in three runs.
+
+## Phase 4: Review
+
+Self review: every word on screen comes from en.ts and tl.ts; an answer is drawn as text, never as markup; a quote is marked as Rizal's only after lib/talk/quotes.ts has found it letter for letter in a passage the answer came with, and a unit test checks the stand-in's passage and quote against the corpus file.
+
+The independent review, 2026-12-29: one AI reader who had not seen the builders' work, given the branch and asked first whether anything changes for a visitor with the chat off. It built main and the branch for production and compared them. Its verdict: no blocker.
+
+- Chat off: on nine pages at 375, 320, 768 and 1440px in Chromium and at 375px in WebKit, every element, attribute, text and box was the same as on main but for one attribute with no effect, `data-talk-waits` on the front page's start link (so behavior 1's "no element" holds, and one attribute is added). No chat file is asked for. The voice card in a lesson is the same, markup and boxes. Eight strange values in storage leave the chat off, and a browser whose storage throws shows whole pages.
+- Chat on, in Chromium and WebKit against the dev server: opening and closing every way, focus, page changes, the language and the theme, nine window sizes, and every state of the conversation worked as planned.
+- The rules: the stand-in's passage is a paragraph of the corpus file and the quote is in it; markup in an answer is drawn as text; no word is written in a component; no em dash.
+- It broke the code 23 ways in a scratch copy: the unit tests noticed 22 (the one left behaves the same).
+
+Fixed, tests first:
+- A passage that is not a passage (nothing, or with words or a source that are not text) was stored as an answer and then broke the screen, and the chat stayed away until a reload. The answer check now refuses it, and the turn fails with Try again. Unit, 4 failed before ("expected function to throw an error, but it didn't").
+- In a browser that cannot size a text box by its content (Safari before 26.2, Firefox), one line of a long question stayed in view. The height is now set from the text there. Unit, 1 failed before ("expected '' to be '98px'", with the number as I first wrote it). Measured in Chromium and WebKit with the browser's own sizing switched off: 44px empty, 112px with four lines and with nine, 44px again when emptied, the same as with it on. Not tried in a real older Safari or in Firefox.
+
+Left, each recorded: a quote made of short fragments passes the check letter by letter (tech debt 78, a decision for plan 018: it cannot happen with the stand-in); small things about the button and the window (79); and the test link's stickiness, which is the owner's call (79).
+
+Not checked by anyone: a real iPhone (its keyboard, Safari's bars, the safe area), a screen reader listened to by a person, Firefox, the installed app, and paper.
+

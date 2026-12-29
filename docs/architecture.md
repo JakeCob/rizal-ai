@@ -41,7 +41,18 @@ rizal-ai/
       components/
         runner/             one component per exercise type, state machine
         tree/
+        talk/               the chat with an AI character of Rizal (plan 023, hidden):
+                            TalkHost reads the switch at the root, TalkSpot marks the
+                            round button's place in a page, TalkWindow is the sheet or
+                            corner window, Chat is the conversation and its text box.
+                            Fetched only when the switch is on (part.ts)
+        card/               the voice card; Quoted.tsx marks quoted words for the
+                            card and for the chat
       lib/
+        talk/               switch.ts (the ?talk=on mark), thread.ts (the conversation,
+                            in memory), quotes.ts (a quote must be verbatim in a passage
+                            of its answer), standin.ts (a sample answerer until plan
+                            018's API), types.ts (web only until the contract exists)
         api.ts              typed fetch client over FastAPI
         session.ts          anonymous session from the API
         types.generated.ts  from packages/contracts, do not edit
