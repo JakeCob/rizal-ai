@@ -198,7 +198,7 @@ test("desktop: a chapter row that takes the keyboard's focus comes to rest below
   const row = page.getByRole("main").getByRole("link", { name: /Capitan Tiago/ });
   await row.waitFor();
   const bar = await box(page, ["banner"]);
-  // Scroll the row off the top, then come back to it as Shift+Tab does: the browser brings it in at the top edge.
+  // Scroll to the page's end, which leaves the row under the bar, then come back to it as Shift+Tab does: the browser brings it in at the top edge.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect((await row.boundingBox())!.y, "the row starts above the bar's foot").toBeLessThan(bar.y + bar.height);
   await row.focus();

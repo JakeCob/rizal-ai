@@ -37,3 +37,20 @@ test("on a short phone screen, a link that takes the keyboard's focus is not lef
     })
     .toBeGreaterThanOrEqual(0);
 });
+
+test("a chapter row that takes the keyboard's focus under the start bar comes to rest above it", async ({ page }) => {
+  // The mock book has one row, near the page's top. A screen this short puts the start bar over it,
+  // which is where a real book's lower rows are on any phone.
+  await page.setViewportSize({ width: 375, height: 340 });
+  await page.goto("/chapters");
+  const row = page.getByRole("main").locator("[data-status]").first();
+  await row.waitFor();
+  const bar = page.getByRole("link", { name: "Start reading" }).locator("xpath=..");
+  const clear = async () => {
+    const box = (await row.boundingBox())!;
+    return (await bar.boundingBox())!.y - (box.y + box.height);
+  };
+  expect(await clear(), "the row starts under the bar").toBeLessThan(0);
+  await row.focus();
+  await expect.poll(clear).toBeGreaterThanOrEqual(0);
+});
