@@ -12,11 +12,13 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
- * The bands below the front page's title: the novels, Rizal's life, talking
- * to Rizal and contact. Each is also a page of its own (plan 021), so each
- * is a component here, used twice: by the front page (components/landing/
- * Landing.tsx) with its title as an h2, and by its page (app/works and so on)
- * with the same title as that page's h1.
+ * The bands below the front page's title: the novels, Rizal, talking to
+ * Rizal and contact. The novels, talk and contact are also pages of their
+ * own (plan 021), so each of those is a component used twice: by the front
+ * page (components/landing/Landing.tsx) with its title as an h2, and by its
+ * page (app/works and so on) with the same title as that page's h1. The
+ * Rizal band is the front page's only: it introduces him and sends the
+ * reader to his full story at /life (plan 022, components/life).
  */
 type SectionProps = {
   /** The title's element: h2 on the front page, whose h1 is its own title; h1 on the section's own page. */
@@ -76,7 +78,7 @@ export function NovelsSection({ heading: Heading, className, children }: Section
  * the life page, where the full story is (components/life/LifeStory.tsx).
  * On the darker card paper with the calado pattern.
  */
-export function LifeSection({ className, children }: { className?: string; children?: React.ReactNode }) {
+export function LifeSection({ className }: { className?: string }) {
   const t = useT();
   return (
     <Band id="life" labelledBy="landing-life" className={cn("border-y border-border bg-card bg-calado", className)}>
@@ -98,11 +100,10 @@ export function LifeSection({ className, children }: { className?: string; child
               </div>
             ))}
           </dl>
-          <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row md:items-start">
+          <div className="mt-7 flex flex-col items-center md:items-start">
             <Link href="/life" className={printButton({ className: "w-full sm:w-80" })}>
               {t.lifeReadMore}
             </Link>
-            {children}
           </div>
         </div>
       </Reveal>

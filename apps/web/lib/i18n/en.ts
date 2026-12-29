@@ -156,7 +156,7 @@ export const en = {
   // Rizal's life: the front page's preview and the page at /life (plan 022)
   meetLead: "Meet",
   rizalFullName: "José Protacio Rizal Mercado y Alonso Realonda",
-  lifePreview: "Doctor, novelist and poet, the seventh of eleven children of a farming family in Calamba, Laguna. He studied in Manila and Madrid, traveled through Europe and Asia, and wrote two novels that shook Spanish rule. He was shot at Bagumbayan at the age of 35.",
+  lifePreview: "Doctor, novelist and poet, the seventh of eleven children of a prosperous farming family in Calamba, Laguna. He studied in Manila and Madrid, traveled through Europe and Asia, and wrote two novels that shook Spanish rule. He was shot at Bagumbayan at the age of 35.",
   lifeBorn: "Born",
   lifeBornTold: "June 19, 1861, in Calamba, Laguna",
   lifeDied: "Died",
@@ -187,7 +187,7 @@ export const en = {
   lifeSchool5Told: "Trained as an eye doctor under Louis de Wecker in Paris and Otto Becker in Heidelberg.",
   lifeTravelTitle: "Travels",
   lifeTravel1When: "1882",
-  lifeTravel1Told: "Sails from Manila for Spain in May, without telling his parents. He studies in Barcelona and Madrid.",
+  lifeTravel1Told: "Sails from Manila for Spain in May, without telling his parents. He reaches Barcelona, then enrolls at the university in Madrid.",
   lifeTravel2When: "1885 to 1887",
   lifeTravel2Told: "Paris, Heidelberg, Leipzig and Berlin. Noli Me Tángere is printed in Berlin in 1887.",
   lifeTravel3When: "1887",

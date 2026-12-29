@@ -4,8 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SitePage";
+import { SiteFoot, SiteHeader } from "@/components/SitePage";
 import { Contents } from "@/components/tree/Contents";
 import { ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
@@ -68,8 +67,6 @@ export default function ChaptersPage() {
               wraps); the link's 44px tap area already leaves room above its words. */}
           <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
           <FeedbackLink />
-          {/* The menu again, for the widths where the header has none; its Home is the way back to the front page (plan 021). */}
-          <SiteFooter className="mb-4" />
           <ReadingBar next={next} started={started} />
         </main>
 
@@ -77,6 +74,10 @@ export default function ChaptersPage() {
           {tree.data && <NextLessonCard next={next} />}
         </aside>
       </div>
+      {/* The menu again, for the widths where the header has none; its Home is the way back to the front page
+          (plan 021). The same band as on every other page, after the columns (plan 022). On a phone the start
+          button above stays at the bottom of the screen until the page's end, then rests on this band. */}
+      <SiteFoot />
     </div>
   );
 }

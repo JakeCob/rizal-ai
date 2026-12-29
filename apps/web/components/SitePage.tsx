@@ -42,6 +42,17 @@ export function SiteHeader({ home = "/", wordmark = "p" }: { home?: string; word
   );
 }
 
+/**
+ * The menu at the foot, as every page has it (plan 022): a band on the desk
+ * color across the page, closing the card's rounded foot from 768px. It goes
+ * after the page's main content, never inside it, so it is the page's footer
+ * for a screen reader too. mt-auto keeps it at the foot of the frame when the
+ * content above is short and does not stretch (the contents page's columns).
+ */
+export function SiteFoot() {
+  return <SiteFooter className="mt-auto border-t border-border bg-desk px-4 py-3 md:rounded-b-3xl md:px-10 xl:rounded-none" />;
+}
+
 export function SitePage({
   home = "/",
   className,
@@ -59,8 +70,7 @@ export function SitePage({
       <SiteHeader home={home} />
       {/* overflow-x-clip: a block waiting to slide in from the side must not add a sideways scroll. */}
       <main className="flex flex-1 flex-col overflow-x-clip">{children}</main>
-      {/* On the desk color, closing the card's rounded foot from 768px. */}
-      <SiteFooter className="border-t border-border bg-desk px-4 py-3 md:rounded-b-3xl md:px-10 xl:rounded-none" />
+      <SiteFoot />
     </div>
   );
 }

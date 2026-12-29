@@ -24,7 +24,8 @@ import { StartLink } from "./StartLink";
  *   Nothing on the page is an error state.
  * - The header, the menu at the foot and the frame around them are SitePage's,
  *   shared with the pages of the menu (plan 021). The four lower bands are in
- *   sections.tsx, and each is also a page of its own.
+ *   sections.tsx. Three are also pages of their own; the Rizal band leads to
+ *   his full story at /life (plan 022).
  * - Motion (the title rising in, the bands sliding in on scroll) is described
  *   in components/motion/Reveal.tsx and at the end of app/globals.css.
  */

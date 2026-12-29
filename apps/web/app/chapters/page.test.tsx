@@ -3,7 +3,8 @@
  * - it shows the contents
  * - its logo goes to the front page, and from 1024px its header has the same
  *   menu, each entry a page of its own (plan 021)
- * - the menu at its foot is there at every width, and its Home goes to the front page
+ * - the menu at its foot is there at every width, in the page's footer as on every other page (plan 022),
+ *   and its Home goes to the front page
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
@@ -52,6 +53,9 @@ describe("the contents page", () => {
   it("has the menu at its foot, with Home going to the front page", async () => {
     open();
     const foot = await screen.findByRole("navigation", { name: "Site menu" });
+    // The same band as on every other page (plan 022): the page's footer, not a part of the contents column.
+    expect(screen.getByRole("contentinfo")).toContainElement(foot);
+    expect(screen.getByRole("main")).not.toContainElement(foot);
     expect(within(foot).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Home", "/"],
       ["Works", "/works"],

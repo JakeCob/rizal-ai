@@ -173,7 +173,7 @@ export const tl: Messages = {
   // Buhay ni Rizal: ang pasilip sa unang pahina at ang pahinang /life (plan 022)
   meetLead: "Kilalanin si",
   rizalFullName: "José Protacio Rizal Mercado y Alonso Realonda",
-  lifePreview: "Doktor, nobelista at makata, ikapito sa labing-isang anak ng isang pamilyang magsasaka sa Calamba, Laguna. Nag-aral siya sa Maynila at Madrid, naglakbay sa Europa at Asya, at sumulat ng dalawang nobelang yumanig sa pamamahala ng Espanya. Binaril siya sa Bagumbayan sa edad na 35.",
+  lifePreview: "Doktor, nobelista at makata, ikapito sa labing-isang anak ng isang maykayang pamilyang nagsasaka sa Calamba, Laguna. Nag-aral siya sa Maynila at Madrid, naglakbay sa Europa at Asya, at sumulat ng dalawang nobelang yumanig sa pamamahala ng Espanya. Binaril siya sa Bagumbayan sa edad na 35.",
   lifeBorn: "Ipinanganak",
   lifeBornTold: "Hunyo 19, 1861, sa Calamba, Laguna",
   lifeDied: "Namatay",
@@ -204,7 +204,7 @@ export const tl: Messages = {
   lifeSchool5Told: "Nagsanay bilang doktor sa mata kay Louis de Wecker sa Paris at kay Otto Becker sa Heidelberg.",
   lifeTravelTitle: "Paglalakbay",
   lifeTravel1When: "1882",
-  lifeTravel1Told: "Naglayag mula Maynila patungong Espanya noong Mayo, nang hindi nagpapaalam sa kanyang mga magulang. Nag-aral siya sa Barcelona at Madrid.",
+  lifeTravel1Told: "Naglayag mula Maynila patungong Espanya noong Mayo, nang hindi nagpapaalam sa kanyang mga magulang. Dumating siya sa Barcelona, saka pumasok sa unibersidad sa Madrid.",
   lifeTravel2When: "1885 hanggang 1887",
   lifeTravel2Told: "Paris, Heidelberg, Leipzig at Berlin. Nalimbag sa Berlin ang Noli Me Tángere noong 1887.",
   lifeTravel3When: "1887",
