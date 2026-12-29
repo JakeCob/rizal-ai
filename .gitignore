@@ -36,6 +36,7 @@ samples/
 *.wav
 # The approved clips and the two reference voices are content (plan 015).
 !content/audio/*.mp3
+!apps/web/public/audio/*.mp3
 !content/voices/*.wav
 
 # OS and editors
