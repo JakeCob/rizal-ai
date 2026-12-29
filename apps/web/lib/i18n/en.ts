@@ -151,6 +151,39 @@ export const en = {
   backToQuizzes: "Back to quizzes",
   talkTitle: "Talk to Rizal",
   talkAbout: "Ask about his life and his books, and an AI character answers as Rizal. What it says will not be his own words.",
+  // The chat with an AI character of Rizal: the round button, the window and the conversation (plan 023, D50).
+  // talkTitle above is also the round button's name and the window's title.
+  talkClose: "Close the chat",
+  /** On every chat screen, and what a screen reader hears before the first answer (plan 018, behavior 1). */
+  talkLabel: "You are talking to an AI character, not to Rizal. Its answers are not his own words. Only a marked quote is his, with its source beside it.",
+  /** Shown only while the chat answers from the stand-in. */
+  talkSampleNote: "Test version: every answer here is a sample.",
+  talkLog: "Conversation",
+  talkEmpty: "Ask about his life, his travels or his two novels.",
+  talkBox: "Your question",
+  talkBoxHint: "Ask about his life or his books",
+  talkSend: "Send",
+  /** Who speaks, at the start of every line of the conversation. */
+  talkYou: "You",
+  talkRizal: "Rizal, AI character",
+  talkWriting: "Writing an answer",
+  /** Spoken by a screen reader before and after a quote; never shown. */
+  talkQuoteStart: "Rizal's own words begin.",
+  talkQuoteEnd: "Rizal's own words end.",
+  talkSources: "Where this comes from",
+  talkSpoiler: "The answer tells what happens in a chapter you have not read yet.",
+  talkSpoilerShow: "Show the answer",
+  talkSpoilerSkip: "Do not show it",
+  talkSpoilerSkipped: "The answer was not shown.",
+  talkResting: "The chat is resting for today. It opens again tomorrow.",
+  talkTooLong: (max: number) => `That is longer than ${max} characters. Shorten it, then send it again.`,
+  talkCount: (n: number, max: number) => `${n} of ${max} characters`,
+  talkFailed: "The answer did not arrive.",
+  talkRetry: "Try again",
+  // The stand-in's one answer. Its quote is not here: it is Rizal's Spanish, kept in lib/talk/standin.ts and checked against the corpus.
+  talkSampleLead: "This is a sample answer, written to try out the chat. The first chapter of Noli Me Tángere says of Capitan Tiago:",
+  talkSampleTail: "In plain words: his house, like his country, was open to everyone, but not to trade or to a new or daring idea.",
+  talkSampleSource: "Noli Me Tángere, chapter 1, in the Spanish of 1887",
   contactTitle: "Contact",
   contactAbout: "A question, a correction or an idea? Send it here.",
   life1896: "Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.",
