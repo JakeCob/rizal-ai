@@ -33,6 +33,18 @@ test.describe("a first-time visitor", () => {
       expect(res.status(), clip).toBe(200);
       expect(res.headers()["content-type"], clip).toContain("audio/mpeg");
     }
+    // A cover is a toggle: pressed while its synopsis plays, and the other cover takes over from it.
+    const [noli, fili] = ["Noli Me Tángere", "El Filibusterismo"].map((novel) =>
+      page.getByRole("article", { name: novel }).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" }),
+    );
+    await expect(noli).toHaveAttribute("aria-pressed", "false");
+    await noli.click();
+    await expect(noli).toHaveAttribute("aria-pressed", "true");
+    await fili.click();
+    await expect(noli).toHaveAttribute("aria-pressed", "false");
+    await expect(fili).toHaveAttribute("aria-pressed", "true");
+    await fili.click();
+    await expect(fili).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("article", { name: "El Filibusterismo" }).getByText("Coming later")).toBeVisible();
     await expect(page.getByRole("region", { name: "José Rizal, 1861 to 1896" }).getByRole("term")).toHaveCount(5);
     for (const img of await page.getByRole("img").all()) {

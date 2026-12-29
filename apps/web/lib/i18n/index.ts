@@ -44,10 +44,14 @@ function byPlace(): Lang {
   }
 }
 
-/** A choice made in another tab; a cleared key goes back to the place's default. */
+/**
+ * A choice made in another tab; a cleared key goes back to the place's default.
+ * A null key is localStorage.clear() there: everything went, the choice with it.
+ */
 function onStorage(event: StorageEvent): void {
-  if (event.key !== LANG_KEY) return;
-  apply(event.newValue === "tl" || event.newValue === "en" ? event.newValue : byPlace());
+  if (event.key !== LANG_KEY && event.key !== null) return;
+  const chosen = event.key === null ? null : event.newValue;
+  apply(chosen === "tl" || chosen === "en" ? chosen : byPlace());
 }
 
 function subscribe(onChange: () => void) {

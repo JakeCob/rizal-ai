@@ -20,7 +20,7 @@ import WorksPage from "./works/page";
 
 const api = vi.hoisted(() => ({ getTree: vi.fn(), getLesson: vi.fn() }));
 vi.mock("@/lib/api", () => ({ getApiClient: () => api }));
-const player = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
+const player = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn(), playing: () => null, subscribe: () => () => undefined }));
 vi.mock("@/lib/audio/player", () => player);
 const nav = vi.hoisted(() => ({ pathname: "/" as string | null }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
@@ -94,6 +94,12 @@ describe("the works page", () => {
     await user.click(within(noli).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" }));
     expect(player.play).toHaveBeenCalledWith("/audio/synopsis-noli.mp3");
     expect(screen.getByRole("link", { name: "See all the chapters" })).toHaveAttribute("href", "/chapters");
+  });
+
+  it("puts the book titles right under the page's h1, as h2: no level is skipped", () => {
+    open("/works");
+    for (const title of ["Noli Me Tángere", "El Filibusterismo"]) expect(screen.getByRole("heading", { level: 2, name: title })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
 });
 

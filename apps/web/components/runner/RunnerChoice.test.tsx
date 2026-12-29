@@ -149,5 +149,32 @@ describe("starting at the quiz (plan 021)", () => {
     expect(screen.getByRole("button", { name: "hapunan" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /word bank/i })).toBeNull();
   });
-});
 
+  it("closes at the quiz page, where it was started", () => {
+    renderRunner(fakeApi(), { startAtQuiz: true });
+    expect(screen.getByRole("link", { name: "Close lesson" })).toHaveAttribute("href", "/quiz");
+  });
+
+  it("closes at the contents when it was started from the story", () => {
+    renderRunner(fakeApi());
+    expect(screen.getByRole("link", { name: "Close lesson" })).toHaveAttribute("href", "/chapters");
+  });
+
+  it("ends with a link back to the quizzes, not to the contents", async () => {
+    const user = userEvent.setup();
+    const api = fakeApi({ completeLesson: vi.fn(() => new Promise<never>(() => {})) });
+    const first = MOCK_LESSON.exercises[0];
+    renderRunner(api, { startAtQuiz: true, lesson: { ...MOCK_LESSON, exercises: [first] } });
+    const bank = screen.getByRole("group", { name: /word bank/i });
+    const tokens = first.exercise.type === "comprehension_mc" ? [] : first.exercise.answer_tokens;
+    for (const token of tokens) {
+      const tile = Array.from(bank.querySelectorAll("button")).find((b) => b.textContent === token && !b.disabled)!;
+      await user.click(tile);
+    }
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Lesson complete" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to quizzes" })).toHaveAttribute("href", "/quiz");
+    expect(screen.queryByRole("link", { name: "Back to contents" })).toBeNull();
+  });
+});

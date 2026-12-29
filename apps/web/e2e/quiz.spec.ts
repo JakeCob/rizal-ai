@@ -3,7 +3,8 @@
  * - before the chapter is read, its row sends the reader to the story first
  * - once it is read, the row opens the quiz itself: the first question, with
  *   no story and no choice screen in between
- * - the quiz played from there ends on "Lesson complete", saved as usual
+ * - the quiz played from there ends on "Lesson complete", saved as usual,
+ *   and both its X and its last link lead back to the quiz page
  *
  * The mock API keeps its state in the page's memory, so every step moves by
  * links, never by a fresh load.
@@ -46,6 +47,8 @@ test("a reader who has read the chapter takes its quiz from the quiz page", asyn
   await expect(page.getByRole("group", { name: "Word bank" })).toBeVisible();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "You have read this chapter." })).toHaveCount(0);
+  // Opened from the quiz page, so it closes there.
+  await expect(page.getByRole("link", { name: "Close lesson" })).toHaveAttribute("href", "/quiz");
 
   const cont = () => page.getByRole("button", { name: "Continue" }).click();
   const check = () => page.getByRole("button", { name: "Check" }).click();
@@ -72,4 +75,10 @@ test("a reader who has read the chapter takes its quiz from the quiz page", asyn
   await expect(page.getByRole("heading", { name: "Lesson complete" })).toBeVisible();
   await expect(page.getByText("60 XP")).toBeVisible();
   await page.locator('[data-completion="saved"]').waitFor();
+
+  // And it ends there.
+  await expect(page.getByRole("link", { name: "Back to contents" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to quizzes" }).click();
+  await expect(page).toHaveURL(/\/quiz$/);
+  await expect(row.getByRole("link", { name: /Take the quiz/ })).toBeVisible();
 });

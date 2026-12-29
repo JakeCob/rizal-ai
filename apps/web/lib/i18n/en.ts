@@ -146,6 +146,8 @@ export const en = {
   quizTake: "Take the quiz",
   quizReadFirst: "Read this chapter first",
   quizLocked: "Opens after the chapters before it",
+  quizEmpty: "No quizzes yet. More chapters are being written.",
+  backToQuizzes: "Back to quizzes",
   talkTitle: "Talk to Rizal",
   talkAbout: "Ask about his life and his books, and an AI character answers as Rizal. What it says will not be his own words.",
   contactTitle: "Contact",

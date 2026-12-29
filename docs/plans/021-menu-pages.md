@@ -78,6 +78,11 @@ Skipped, and why:
 
 ## Phase 4: Review
 
+An independent review of this plan and plan 020 on 2026-12-29 found nothing blocking and these, all fixed test first on this branch: `?quiz=1` started the quiz for a chapter that was not read (it is honored only for a chapter the contents call done, decided once per visit); the quiz page could show its error beside the list, and had no words for an empty list; book titles on /works skipped a heading level; the cover's audio could not be stopped (it is a play and stop toggle with aria-pressed now, and the badge shows a stop square while playing); a quiz opened from /quiz closes and ends at /quiz; a same-chapter navigation that changes the query starts afresh; another tab clearing all storage falls back to the default by place. Two strings were added: quizEmpty and backToQuizzes. After the fixes: 535 unit tests, the type check, lint and the build clean; 47 browser tests pass, no layout snapshot moved.
+
+Left for the owner: retaking a quiz adds XP again each time (older than this plan, but one tap away now).
+
+
 Security: no new input and no new request; the quiz page reads the same contents as the chapter list. Performance: the five pages are static HTML; the sections are shared code, not copies. Feature flag: none; the rollback is the revert. Knowledge share: the comments at the top of components/SitePage.tsx and components/landing/sections.tsx; the pull request explains the choices.
 
 ## Phase 5: Retrospective

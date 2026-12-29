@@ -6,6 +6,8 @@
  * - the chapter being read links to its story: read it first
  * - a chapter not open yet is plain words, with no link
  * - while the contents load there is a skeleton; if they fail, a plain message and a link to the contents
+ * - a list already on screen stays, with no error over it, when a later reload fails
+ * - with no written chapter yet, a sentence says so in place of an empty list
  * - the header's menu marks Quiz as current, and the menu at the foot is there
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -31,8 +33,7 @@ function threeStates(): Tree {
   return tree;
 }
 
-function open() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function open(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <QuizPage />
@@ -98,6 +99,34 @@ describe("the quiz page", () => {
     expect(await screen.findByText("Could not load the contents. Check your connection and try again.")).toBeInTheDocument();
     expect(within(screen.getByRole("main")).getByRole("link", { name: "See all the chapters" })).toHaveAttribute("href", "/chapters");
     expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("keeps the list, with no error beside it, when a reload in the background fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["tree"], threeStates());
+    api.getTree.mockRejectedValue(new Error("offline"));
+    open(client);
+    await vi.waitFor(() => expect(client.getQueryState(["tree"])?.status).toBe("error"));
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Could not load the contents. Check your connection and try again.")).toBeNull();
+  });
+
+  it("says that no quiz is there yet when no chapter is written, in place of an empty list", async () => {
+    const tree = threeStates();
+    for (const lesson of tree.units[0].lessons) lesson.published = false;
+    api.getTree.mockResolvedValue(tree);
+    open();
+    expect(await screen.findByText("No quizzes yet. More chapters are being written.")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says the same in Tagalog", async () => {
+    setLang("tl");
+    api.getTree.mockResolvedValue({ units: [] });
+    open();
+    expect(await screen.findByText("Wala pang pagsusulit. Isinusulat pa ang iba pang kabanata.")).toBeInTheDocument();
   });
 
   it("has the header's menu with Quiz current, and the menu at its foot", () => {

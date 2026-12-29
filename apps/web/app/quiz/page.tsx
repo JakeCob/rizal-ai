@@ -22,6 +22,9 @@ const LINK =
  *   /lesson/<id>?quiz=1, which opens the lesson on its first question. Being
  *   read ("active"): a link to the story, since the quiz is about it. Not open
  *   yet ("locked"): words only. Chapters open one at a time, by reading (plan 019).
+ * - A reload that fails while the list is on screen leaves the list alone: the
+ *   error shows only when there is nothing to show. With no written chapter,
+ *   a sentence says so in place of an empty list.
  * - Each link's name ends with its chapter's title, hidden from the eye, so a
  *   screen reader's list of links does not say "Take the quiz" five times.
  */
@@ -47,7 +50,7 @@ export default function QuizPage() {
               ))}
             </div>
           )}
-          {tree.isError && (
+          {tree.isError && !tree.data && (
             <div className="mt-10 flex flex-col items-center text-center">
               <p role="alert" className="text-danger">
                 {t.contentsFailed}
@@ -57,7 +60,8 @@ export default function QuizPage() {
               </Link>
             </div>
           )}
-          {tree.data && (
+          {tree.data && lessons.length === 0 && <p className="mt-10 text-center text-muted-foreground">{t.quizEmpty}</p>}
+          {lessons.length > 0 && (
             <ol className="mt-10 border-t border-border">
               {lessons.map((lesson) => (
                 <QuizRow key={lesson.id} lesson={lesson} />

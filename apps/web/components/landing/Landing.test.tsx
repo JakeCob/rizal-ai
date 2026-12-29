@@ -4,18 +4,20 @@
  *    into the learner's next lesson (lesson 1 for someone new)
  * 2. the link to all the chapters opens the contents at /chapters; the menu
  *    entries are pages of their own (plan 021), and the menu is again at the foot
- * 3. the Noli shows its real cover, where and when it was printed, and the
- *    first three lines of lesson 1, each with a play button that plays its clip
+ * 3. the Noli shows its real cover and where and when it was printed; the
+ *    cover is a button that plays a synopsis of the novel, and pressing it
+ *    again stops it (so does the Fili's; pressing one cover while the other
+ *    plays switches clips)
  * 4. the page says the lessons are a retelling, not Rizal's own words
  * 5. the Fili shows a cover, captioned as a later edition's, and is marked as coming later, with
  *    no link to a lesson
  * 6. Rizal's life is five dated moments, in order
  * 7. a failed or slow API leaves the page readable: the start link falls back
- *    to home and the preview lines are simply absent
+ *    to the contents and the synopses still play
  * 8. in Tagalog no English interface text is left
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LESSON_ID, MOCK_LESSON, MOCK_TREE } from "@/lib/api/fixtures";
@@ -27,7 +29,30 @@ import { Landing } from "./Landing";
 
 const api = vi.hoisted(() => ({ getTree: vi.fn(), getLesson: vi.fn() }));
 vi.mock("@/lib/api", () => ({ getApiClient: () => api }));
-const player = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
+/**
+ * A stand-in for the app's one audio player (lib/audio/player.ts has its own
+ * tests): it remembers which clip is playing and tells its subscribers, as
+ * the real one does. `set` is the test's control: set(null) is the clip
+ * ending by itself or failing to load.
+ */
+const player = vi.hoisted(() => {
+  const subscribers = new Set<() => void>();
+  let url: string | null = null;
+  const set = (next: string | null) => {
+    url = next;
+    for (const tell of [...subscribers]) tell();
+  };
+  return {
+    play: vi.fn((next: string) => set(next)),
+    stop: vi.fn(() => set(null)),
+    playing: () => url,
+    subscribe: (tell: () => void) => {
+      subscribers.add(tell);
+      return () => void subscribers.delete(tell);
+    },
+    set,
+  };
+});
 vi.mock("@/lib/audio/player", () => player);
 
 const VOICED: LessonOut = {
@@ -49,8 +74,9 @@ beforeEach(() => {
   setLang("en");
   api.getTree.mockReset().mockResolvedValue(MOCK_TREE);
   api.getLesson.mockReset().mockResolvedValue(VOICED);
-  player.play.mockReset();
-  player.stop.mockReset();
+  player.set(null);
+  player.play.mockClear();
+  player.stop.mockClear();
 });
 
 describe("the landing page", () => {
@@ -168,6 +194,66 @@ describe("the landing page", () => {
     expect(within(fili).getByText(/the sequel to the Noli, published in 1891\./)).toBeInTheDocument();
     await user.click(within(fili).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" }));
     expect(player.play).toHaveBeenCalledWith("/audio/synopsis-fili.mp3");
+  });
+
+  it("makes the cover a toggle: pressed while its synopsis plays, and a second press stops it", async () => {
+    const user = userEvent.setup();
+    open();
+    const listen = within(screen.getByRole("article", { name: "Noli Me Tángere" })).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" });
+    expect(listen).toHaveAttribute("aria-pressed", "false");
+    await user.click(listen);
+    expect(listen).toHaveAttribute("aria-pressed", "true");
+    // The name does not change with the state: aria-pressed says it.
+    expect(listen).toHaveAccessibleName("Listen to the synopsis (in Tagalog)");
+    player.play.mockClear();
+    player.stop.mockClear();
+    await user.click(listen);
+    expect(player.stop).toHaveBeenCalledTimes(1);
+    expect(player.play).not.toHaveBeenCalled();
+    expect(listen).toHaveAttribute("aria-pressed", "false");
+    // And a third press plays it again.
+    await user.click(listen);
+    expect(player.play).toHaveBeenCalledWith("/audio/synopsis-noli.mp3");
+    expect(listen).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("toggles from the keyboard too", async () => {
+    const user = userEvent.setup();
+    open();
+    const listen = within(screen.getByRole("article", { name: "Noli Me Tángere" })).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" });
+    listen.focus();
+    await user.keyboard("{Enter}");
+    expect(listen).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard(" ");
+    expect(listen).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("switches clips when the other cover is pressed: only that one is pressed", async () => {
+    const user = userEvent.setup();
+    open();
+    const [noli, fili] = screen.getAllByRole("button", { name: "Listen to the synopsis (in Tagalog)" });
+    await user.click(noli);
+    player.stop.mockClear();
+    await user.click(fili);
+    expect(player.play).toHaveBeenLastCalledWith("/audio/synopsis-fili.mp3");
+    expect(noli).toHaveAttribute("aria-pressed", "false");
+    expect(fili).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("goes back to not pressed when the clip ends by itself or fails to load", async () => {
+    const user = userEvent.setup();
+    open();
+    const [noli] = screen.getAllByRole("button", { name: "Listen to the synopsis (in Tagalog)" });
+    await user.click(noli);
+    expect(noli).toHaveAttribute("aria-pressed", "true");
+    act(() => player.set(null));
+    expect(noli).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps the book titles one level under the section's own: h3 under the front page's h2", () => {
+    open();
+    expect(screen.getByRole("heading", { level: 2, name: "The novels" })).toBeInTheDocument();
+    for (const title of ["Noli Me Tángere", "El Filibusterismo"]) expect(screen.getByRole("heading", { level: 3, name: title })).toBeInTheDocument();
   });
 
   it("plays nothing on hover: sound starts only when the visitor asks", async () => {

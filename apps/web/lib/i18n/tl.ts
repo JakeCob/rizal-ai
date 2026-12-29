@@ -163,6 +163,8 @@ export const tl: Messages = {
   quizTake: "Sagutan ang pagsusulit",
   quizReadFirst: "Basahin muna ang kabanatang ito",
   quizLocked: "Mabubuksan pagkatapos ng mga naunang kabanata",
+  quizEmpty: "Wala pang pagsusulit. Isinusulat pa ang iba pang kabanata.",
+  backToQuizzes: "Bumalik sa mga pagsusulit",
   talkTitle: "Kausapin si Rizal",
   talkAbout: "Magtanong tungkol sa kanyang buhay at mga akda, at sasagot ang isang AI na gumaganap bilang Rizal. Hindi mismong mga salita niya ang isasagot nito.",
   contactTitle: "Makipag-ugnayan",

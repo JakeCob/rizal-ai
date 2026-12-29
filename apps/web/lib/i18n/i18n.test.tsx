@@ -3,7 +3,8 @@
  * - English for a first visit; the choice is Tagalog only when stored
  * - setLang changes <html lang>, remembers the choice on this device, and
  *   still switches when storage is blocked
- * - a choice made in another tab applies here too
+ * - a choice made in another tab applies here too; a choice cleared there,
+ *   alone or with all of the storage, goes back to the default by place
  * - the inline script puts a stored choice on <html> before paint
  * - every Tagalog message differs from the English one, names aside, and
  *   neither file has an em dash (a missing one already fails the type check)
@@ -112,6 +113,24 @@ describe("the first visit, by place (plan 020, D49)", () => {
     act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: "en" })));
     expect(screen.getByText("Continue")).toBeInTheDocument();
     act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: null })));
+    expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
+  });
+
+  it("goes back to the place's default when another tab clears all of the storage", () => {
+    inZone("Asia/Manila");
+    render(<Probe />);
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: "en" })));
+    expect(screen.getByText("Continue")).toBeInTheDocument();
+    // localStorage.clear() in another tab: one event, with no key at all.
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: null, newValue: null })));
+    expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
+    expect(html.lang).toBe("tl");
+  });
+
+  it("ignores another key changing in another tab", () => {
+    render(<Probe />);
+    act(() => setLang("tl"));
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: null })));
     expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
   });
 });

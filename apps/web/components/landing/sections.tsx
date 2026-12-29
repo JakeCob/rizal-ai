@@ -1,9 +1,10 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { Square, Volume2 } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { FeedbackLink } from "@/components/FeedbackLink";
-import { play } from "@/lib/audio/player";
+import { play, playing, stop, subscribe } from "@/lib/audio/player";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,8 @@ type SectionProps = {
 /** The works, on the page's own paper. One column on a phone and a tablet; from 1024px the two novels sit side by side. */
 export function NovelsSection({ heading: Heading, className, children }: SectionProps & { children?: React.ReactNode }) {
   const t = useT();
+  // One level under the section's own title, so no level is skipped on either page.
+  const titleAs = Heading === "h1" ? "h2" : "h3";
   return (
     <Band id="works" labelledBy="landing-novels" className={cn("bg-background", className)}>
       <Heading id="landing-novels" className="text-center font-script text-5xl leading-none lg:text-6xl">
@@ -39,7 +42,8 @@ export function NovelsSection({ heading: Heading, className, children }: Section
           ratio="aspect-[280/447]"
           alt={t.noliCoverAlt}
           caption={t.noliCoverCaption}
-          listen={{ label: t.listenSynopsis, onPlay: () => play("/audio/synopsis-noli.mp3") }}
+          listen={{ label: t.listenSynopsis, url: "/audio/synopsis-noli.mp3" }}
+          titleAs={titleAs}
         >
           <p className="mt-3 text-sm text-muted-foreground">{t.retoldNote}</p>
         </Book>
@@ -53,7 +57,8 @@ export function NovelsSection({ heading: Heading, className, children }: Section
           ratio="aspect-[2/3]"
           alt={t.filiCoverAlt}
           caption={t.filiCoverCaption}
-          listen={{ label: t.listenSynopsis, onPlay: () => play("/audio/synopsis-fili.mp3") }}
+          listen={{ label: t.listenSynopsis, url: "/audio/synopsis-fili.mp3" }}
+          titleAs={titleAs}
           badge={t.comingLater}
         />
       </div>
@@ -154,7 +159,11 @@ export function Band({ id, labelledBy, className, children }: { id?: string; lab
 /**
  * One novel: its image drawn as a book lying on the page, then what it is.
  * With `listen`, the cover is a button that plays a synopsis of the book, read by the
- * lessons' narrator (an AI voice, in Tagalog). Sound
+ * lessons' narrator (an AI voice, in Tagalog). It is a toggle: a press plays
+ * the clip, a press while it plays stops it, and aria-pressed says which, so
+ * its name never changes. Which clip is playing is the audio player's to
+ * know (lib/audio/player.ts), not this button's: pressing the other cover,
+ * the clip ending, or a clip that fails all turn this one off again. Sound
  * starts only on a click or a tap, never on hover: browsers refuse sound a
  * visitor did not ask for, phones have no hover, and sound that starts by
  * itself is a barrier for screen reader users.
@@ -170,6 +179,7 @@ export function Book({
   badge,
   from,
   listen,
+  titleAs: Title = "h3",
   children,
 }: {
   title: string;
@@ -182,11 +192,16 @@ export function Book({
   badge?: string;
   /** The side the book slides in from. */
   from: "left" | "right";
-  /** Makes the cover a play button. Without onPlay (the line not loaded yet, or no clip) the button is there but disabled, so the cover never changes shape. */
-  listen?: { label: string; onPlay?: () => void };
+  /** Makes the cover a button that plays, and on a second press stops, the clip at `url`: a file of the site's own, so it never waits on the API. */
+  listen?: { label: string; url: string };
+  /** The title's element: one level under the title of the section the book is in. */
+  titleAs?: "h2" | "h3";
   children?: React.ReactNode;
 }) {
   const id = `landing-${image}`;
+  // The server and the first paint say "not playing": nothing plays before a press.
+  const now = useSyncExternalStore(subscribe, playing, () => null);
+  const isPlaying = listen !== undefined && now === listen.url;
   // The image is untouched; the book around it is drawn: a line for the spine's hinge and a printed shadow under the board.
   const cover = (
     <div className="relative rounded-r-[3px] rounded-l-[1px] shadow-[3px_4px_0_var(--border)] transition-[transform,box-shadow] duration-300 ease-out motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:-rotate-1 motion-safe:group-hover:shadow-[6px_9px_0_var(--border)]">
@@ -205,7 +220,7 @@ export function Book({
           aria-hidden="true"
           className="absolute right-2 bottom-2 flex h-11 w-11 items-center justify-center rounded-full border border-primary-foreground bg-primary text-primary-foreground transition-transform duration-300 motion-safe:group-hover:scale-110"
         >
-          <Volume2 className="h-5 w-5" />
+          {isPlaying ? <Square className="h-4 w-4 fill-current" /> : <Volume2 className="h-5 w-5" />}
         </span>
       )}
     </div>
@@ -219,9 +234,9 @@ export function Book({
               <button
                 type="button"
                 aria-label={listen.label}
-                disabled={!listen.onPlay}
-                onClick={listen.onPlay}
-                className="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-default"
+                aria-pressed={isPlaying}
+                onClick={() => (isPlaying ? stop() : play(listen.url))}
+                className="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
                 {cover}
               </button>
@@ -231,9 +246,9 @@ export function Book({
             <figcaption className="mt-2 text-xs leading-tight text-muted-foreground">{caption}</figcaption>
           </figure>
           <div className="min-w-0">
-            <h3 id={id} lang="es" className="font-serif text-2xl font-bold leading-tight lg:text-3xl">
+            <Title id={id} lang="es" className="font-serif text-2xl font-bold leading-tight lg:text-3xl">
               {title}
-            </h3>
+            </Title>
             <p className="mt-1 text-xs font-bold tracking-widest text-muted-foreground uppercase">{printed}</p>
             {badge && <p className="mt-2 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">{badge}</p>}
             <p className="mt-2 text-sm leading-relaxed lg:text-base">{about}</p>
