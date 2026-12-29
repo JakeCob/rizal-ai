@@ -1,7 +1,7 @@
 {
   "name": "RizalAI",
   "short_name": "RizalAI",
-  "description": "Learn Tagalog through the world of Jose Rizal.",
+  "description": "The works and life of José Rizal, one short chapter at a time.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6ead1",

@@ -32,7 +32,7 @@ async function expectInside(outer: Locator, inner: Locator) {
 }
 
 test("home is full-bleed: no frame, sticky side columns, a fluid contents column", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toBeVisible();
 
   const frame = await page.locator("[data-app-column]").evaluate((el) => {
@@ -106,7 +106,7 @@ test("home is full-bleed: no frame, sticky side columns, a fluid contents column
 });
 
 test("a lesson keeps its 720px reading column, centered, with the footer and sheets inside", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chapters");
   await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
 

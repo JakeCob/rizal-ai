@@ -108,7 +108,7 @@ async function frameStyle(page: Page) {
 }
 
 test("at 1280 (xl) there is no frame: the tree sits on the app background", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   const style = await frameStyle(page);
   expect(style.border).toBe("0px");
@@ -121,7 +121,7 @@ test("at 1280 (xl) there is no frame: the tree sits on the app background", asyn
 
 test("at 1024x768 (lg, below xl) the framed card from plan 010 is unchanged", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
   const tree = await frameStyle(page);
   expect(tree.border).toBe("1px");
@@ -146,7 +146,7 @@ test("at 1024x768 (lg, below xl) the framed card from plan 010 is unchanged", as
 
 test("a lesson, its end screens and practice fit the 720px reading column", async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/");
+  await page.goto("/chapters");
   await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   const firstLine = page.getByText("May hapunan sa bahay ni Kapitan Tiago.");
   await expect(firstLine).toBeVisible();

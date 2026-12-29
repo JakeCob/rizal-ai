@@ -36,7 +36,7 @@ const allura = Allura({
 
 export const metadata: Metadata = {
   title: "RizalAI",
-  description: "Learn Tagalog through the world of Jose Rizal.",
+  description: "The works and life of José Rizal, one short chapter at a time.",
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "RizalAI" },
 };
@@ -73,7 +73,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
     >
       <head>
-        {/* Applies a stored theme and language choice before the first paint (plans 013 and 014). */}
+        {/* Applies a stored theme and language choice, and marks a returning learner, before the first paint (plans 013, 014 and 017). */}
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT + LANG_SCRIPT }} />
       </head>
       {/* Below md the classes are the phone layout, unchanged. From md up the

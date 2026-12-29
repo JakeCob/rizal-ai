@@ -14,7 +14,7 @@ const bodyColor = (page: import("@playwright/test").Page) => page.evaluate(() =>
 
 test("the button switches the scheme, remembers it, and paints dark before first paint", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/chapters");
   const toDark = page.getByRole("button", { name: "Switch to dark mode" });
   await expect(toDark).toBeVisible();
   const lightBody = await bodyColor(page);
@@ -51,7 +51,7 @@ test("the button switches the scheme, remembers it, and paints dark before first
 
 test("with the system dark and nothing stored, dark applies and the button offers light", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/chapters");
   const lightBody = await bodyColor(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
@@ -103,7 +103,7 @@ async function expectHeaderButton(page: import("@playwright/test").Page) {
 
 test("a stored light choice holds on a dark system, dark: utilities included", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/chapters");
   const lightBody = await bodyColor(page);
   // A probe wearing the chosen option's classes: a dark: utility over a plain one.
   const borderColor = () =>
@@ -134,7 +134,7 @@ test("a stored light choice holds on a dark system, dark: utilities included", a
 
 test("the runner and practice headers carry the button too", async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/");
+  await page.goto("/chapters");
   await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
   await expectHeaderButton(page);
   // Practice has a header only with due items, which the mock serves after a
@@ -157,7 +157,7 @@ test("the tree and runner headers are the navy bar with the gold rule", async ({
       probe.remove();
       return { width: getComputedStyle(el).borderBottomWidth, isGold: getComputedStyle(el).borderBottomColor === gold };
     });
-  await page.goto("/");
+  await page.goto("/chapters");
   const treeHeader = page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..");
   expect(await stripe(treeHeader)).toEqual({ width: "2px", isGold: true });
   // On a phone the tree's bar runs edge to edge, like the runner's.
@@ -176,7 +176,7 @@ test("the tree and runner headers are the navy bar with the gold rule", async ({
 test("the tree header fits a 320px and a 360px phone", async ({ page }) => {
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 640 });
-    await page.goto("/");
+    await page.goto("/chapters");
     const button = page.getByRole("button", { name: /Switch to (dark|light) mode/ });
     await expect(button).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

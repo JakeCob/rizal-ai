@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 
 it("home", async () => {
-  const { default: TreePage } = await import("@/app/page");
+  const { default: TreePage } = await import("@/app/chapters/page");
   withQuery(<TreePage />);
   expect(await screen.findByRole("heading", { level: 3, name: "Unang bahagi: Ang pagbabalik ni Ibarra" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Pansamantala: ang hapunan kina Kapitan Tiago, kabanata 1, kasalukuyan" })).toBeInTheDocument();
@@ -70,10 +70,10 @@ it("home", async () => {
 it("home says the voices are AI-generated, in English first and in Tagalog once it is picked", async () => {
   const ENGLISH_NOTE = "The voices here are AI-generated, not recordings of real people.";
   const TAGALOG_NOTE = "Gawa ng AI ang mga boses dito, hindi boses ng totoong tao.";
-  // A first visit: nothing stored, and <html lang> as the server sends it.
+  // No language stored, and <html lang> as the server sends it.
   localStorage.clear();
   document.documentElement.lang = "en";
-  const { default: TreePage } = await import("@/app/page");
+  const { default: TreePage } = await import("@/app/chapters/page");
   withQuery(<TreePage />);
   await screen.findByRole("link", { name: "Start reading" });
 

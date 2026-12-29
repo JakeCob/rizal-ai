@@ -122,7 +122,7 @@ export function Runner({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="brand-bar flex h-14 items-center gap-3 px-4 md:h-16 md:px-8">
-        <Link href="/" aria-label={t.closeLesson} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
+        <Link href="/chapters" aria-label={t.closeLesson} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground">
           <X aria-hidden />
         </Link>
         <Progress value={progressFraction(state) * 100} aria-label={t.lessonProgress} className="h-4 flex-1" />
@@ -281,7 +281,7 @@ function EndScreen({
       )}
 
       <Link
-        href="/"
+        href="/chapters"
         className={printButton({ className: "w-full md:mx-auto md:w-80" })}
       >
         {t.backToContents}

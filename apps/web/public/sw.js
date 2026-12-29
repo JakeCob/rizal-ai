@@ -1,9 +1,9 @@
 /* App-shell service worker (DECISIONS.md D25). Caches the shell so the
    installed app opens instantly; lesson data and audio always go to the
    network. No offline lessons at MVP. */
-// v9: the logo icons and header mark (plan 016); activating it drops the older caches.
-const CACHE = "rizalai-shell-v9";
-const SHELL = ["/", "/manifest.json", "/icon.png", "/icon-192.png", "/logo/mark-64.png", "/logo/mark-128.png"];
+// v10: the landing page at the home address (plan 017); activating it drops the older caches.
+const CACHE = "rizalai-shell-v11";
+const SHELL = ["/", "/chapters", "/manifest.json", "/icon.png", "/icon-192.png", "/logo/mark-64.png", "/logo/mark-128.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

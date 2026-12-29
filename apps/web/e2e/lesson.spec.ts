@@ -19,7 +19,7 @@ async function tapTokens(page: Page, tokens: string[]) {
 }
 
 test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("heading", { name: "RizalAI" })).toBeVisible();
 
   // No horizontal scroll at phone width.

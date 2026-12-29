@@ -29,7 +29,7 @@ export default function LessonPage() {
         <p role="alert" className="mt-auto text-danger">
           {t.lessonFailed}
         </p>
-        <Link href="/" className={printButton({ className: "mb-auto w-full md:w-80" })}>
+        <Link href="/chapters" className={printButton({ className: "mb-auto w-full md:w-80" })}>
           {t.backToContents}
         </Link>
       </div>

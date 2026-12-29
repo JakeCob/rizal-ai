@@ -89,9 +89,18 @@ async function plate(w) {
   return sharp(out, { raw: { width: w, height: h, channels: 3 } }).png();
 }
 
+/**
+ * The photograph itself in grey, whole, for behind the front page's title (plan 017). No sepia and no engraving:
+ * the page lays it into the navy band at under half strength. A photograph, so it is saved as a JPEG (see main).
+ */
+async function hero(w) {
+  return sharp(SOURCE).resize({ width: w }).grayscale().normalise().png();
+}
+
 const OUTPUTS = [
   ["public/rizal/plate-240.png", () => plate(240)],
   ["public/rizal/plate-480.png", () => plate(480)],
+  ["public/rizal/hero-600.jpg", () => hero(600)],
 ];
 
 async function main() {
@@ -99,7 +108,9 @@ async function main() {
   for (const [file, render] of OUTPUTS) {
     const img = await render();
     // The duotone lies on one ink-to-paper ramp, so a 256-color palette keeps it intact at a fraction of the size.
-    await sharp(await img.toBuffer()).png({ palette: true, colours: 256, compressionLevel: 9, dither: 0 }).toFile(path.join(WEB, file));
+    const pixels = sharp(await img.toBuffer());
+    if (file.endsWith(".jpg")) await pixels.jpeg({ quality: 68, mozjpeg: true }).toFile(path.join(WEB, file));
+    else await pixels.png({ palette: true, colours: 256, compressionLevel: 9, dither: 0 }).toFile(path.join(WEB, file));
     const { width, height } = await sharp(path.join(WEB, file)).metadata();
     const md5 = crypto.createHash("md5").update(fs.readFileSync(path.join(WEB, file))).digest("hex");
     sums.push(`- \`${md5}\` ${file}`);

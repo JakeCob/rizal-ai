@@ -17,7 +17,7 @@ async function expectNoOverflow(page: Page, at: string) {
 }
 
 test("the choice switches at once and survives a reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chapters");
   await expect(page.getByRole("link", { name: "Start reading" })).toBeVisible();
   await toTagalog(page);
   await expect(page.getByRole("link", { name: "Simulan ang pagbasa" })).toBeVisible();

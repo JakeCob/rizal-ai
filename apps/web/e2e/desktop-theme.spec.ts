@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 test("the tree header at 1280 carries a working theme button at its right end", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/chapters");
   const header = page.getByRole("heading", { name: "RizalAI" }).locator("xpath=..");
   const button = header.getByRole("button", { name: "Switch to dark mode" });
   await expect(button).toBeVisible();

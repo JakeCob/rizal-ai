@@ -70,7 +70,7 @@ describe("manifest.json", () => {
 describe("sw.js", () => {
   const sw = readFileSync(path.join(WEB, "public/sw.js"), "utf8");
   it("bumps the shell cache and holds the header mark", () => {
-    expect(sw).toMatch(/const CACHE = "rizalai-shell-v9";/);
+    expect(sw).toMatch(/const CACHE = "rizalai-shell-v11";/);
     const shell = sw.match(/const SHELL = (\[[^\]]*\]);/)?.[1] ?? "[]";
     const list = JSON.parse(shell) as string[];
     expect(list).toEqual(expect.arrayContaining(["/", "/manifest.json", "/icon.png", "/logo/mark-64.png", "/logo/mark-128.png"]));

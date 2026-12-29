@@ -44,7 +44,7 @@ function expectNoScriptOnControls(root: HTMLElement) {
 
 describe("the script face", () => {
   it("sets the wordmark only; the contents page is in the book face", async () => {
-    const { default: TreePage } = await import("@/app/page");
+    const { default: TreePage } = await import("@/app/chapters/page");
     const { container } = withQuery(<TreePage />);
     expect(screen.getByRole("heading", { name: "RizalAI" })).toHaveClass("font-script");
     const title = await screen.findByRole("heading", { name: "Noli Me Tangere" });

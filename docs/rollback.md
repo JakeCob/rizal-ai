@@ -71,3 +71,7 @@ The clips are files committed under content/audio and named by key; the lessons 
 ### Plan 016 (the logo's look)
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.
+
+### Plan 017 (the landing page)
+
+Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts), then let Vercel deploy. The home address is the contents page again for everyone, /chapters is gone, and the home layout baseline reverts with the commit. The API and the database need no change. To take down only the Fili cover (for example if its rights are questioned): restore brand/books/fili-title-source.jpg and its crop in scripts/render-books.cjs from commit 4f1f89c, re-run the script, and put back the title page caption in en.ts and tl.ts.

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Moon, Sun as SunIcon } from "lucide-react";
+import { Moon } from "lucide-react";
+import { Sun } from "@/components/motif/Sun";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { THEME_EVENT, apply, effective, onStorage, store, type Scheme } from "./theme";
@@ -23,8 +24,10 @@ function subscribe(onChange: () => void) {
 const serverScheme = (): Scheme => "light";
 
 /**
- * The header's sun and moon button (plan 013, D40). It shows the mode it
- * switches to: a moon on a light scheme, a sun on a dark one. The choice is
+ * The header's sun and moon button (plan 013, D40). It shows the mode you are
+ * in: the eight-ray sun of the Philippine flag on a light scheme, a moon on a
+ * dark one (the owner, 2026-12-27; before that it showed the mode it switched
+ * to). The choice is
  * stored on this device and applied at once. The name is visually hidden
  * text rather than an aria-label, so the layout gate, which records
  * aria-labels and holds the dark layout equal to the light one, sees the
@@ -56,7 +59,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       )}
     >
       <span className="sr-only">{next === "dark" ? t.toDark : t.toLight}</span>
-      {scheme === "dark" ? <SunIcon aria-hidden className="h-5 w-5" /> : <Moon aria-hidden className="h-5 w-5" />}
+      {scheme === "dark" ? <Moon aria-hidden className="h-5 w-5" /> : <Sun className="h-5 w-5 text-gold" />}
     </button>
   );
 }
