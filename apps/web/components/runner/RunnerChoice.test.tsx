@@ -117,3 +117,37 @@ describe("the end of the story", () => {
     expect(screen.queryByRole("button", { name: /take the quiz/i })).toBeNull();
   });
 });
+
+describe("starting at the quiz (plan 021)", () => {
+  it("opens on the first exercise, with no story and no choice, and does not mark the chapter read", async () => {
+    const api = fakeApi();
+    renderRunner(api, { startAtQuiz: true });
+    expect(screen.getByRole("group", { name: /word bank/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "hapunan" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "You have read this chapter." })).toBeNull();
+    expect(api.markRead).not.toHaveBeenCalled();
+  });
+
+  it("posts the attempt on Check, as in a quiz reached through the story", async () => {
+    const user = userEvent.setup();
+    const api = fakeApi();
+    renderRunner(api, { startAtQuiz: true });
+    const first = MOCK_LESSON.exercises[0];
+    const bank = screen.getByRole("group", { name: /word bank/i });
+    const tokens = first.exercise.type === "comprehension_mc" ? [] : first.exercise.answer_tokens;
+    for (const token of tokens) {
+      const tile = Array.from(bank.querySelectorAll("button")).find((b) => b.textContent === token && !b.disabled)!;
+      await user.click(tile);
+    }
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    await waitFor(() => expect(api.postAttempt).toHaveBeenCalledWith(expect.objectContaining({ exercise_id: first.id, correct: true })));
+  });
+
+  it("starts on the story without the prop", () => {
+    renderRunner(fakeApi());
+    expect(screen.getByRole("button", { name: "hapunan" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /word bank/i })).toBeNull();
+  });
+});
+

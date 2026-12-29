@@ -4,9 +4,8 @@
  * - the navy header is a band across the whole window, not a box in a column
  * - the two novels sit side by side, with larger covers than on a phone
  * - the start link is on screen without scrolling, and nothing scrolls sideways
- * - the header has a menu (Works, Life, Talk, Quiz, Contact); Life brings
- *   Rizal's life on screen with its heading clear of the header, which stays
- *   in view
+ * - the header has a menu (Works, Life, Talk, Quiz, Contact); each entry opens
+ *   a page of its own and is marked as the current page there (plan 021)
  * At 768px (tablet) the page stays one column inside the framed card.
  */
 import { expect, test } from "@playwright/test";
@@ -43,26 +42,31 @@ test("a tablet keeps one column inside the card", async ({ page }, testInfo) => 
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("the menu in the header jumps to a section and the header stays in view", async ({ page }, testInfo) => {
+test("each entry of the menu in the header opens its own page and marks itself current", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "tablet", "desktop and wide viewports only");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 700 });
   await page.goto("/");
-  const menu = page.getByRole("navigation", { name: "Sections of the site" });
+  const menu = page.getByRole("navigation", { name: "Pages of the site" });
   await expect(menu.getByRole("link")).toHaveText(["Works", "Life", "Talk", "Quiz", "Contact"]);
+  // On the front page no entry is the current one.
+  await expect(menu.locator("[aria-current]")).toHaveCount(0);
 
-  await menu.getByRole("link", { name: "Life" }).click();
-  const heading = page.getByRole("heading", { name: "José Rizal, 1861 to 1896" });
-  await expect(heading).toBeInViewport({ ratio: 1 });
-  const banner = (await page.getByRole("banner").boundingBox())!;
-  expect(banner.y).toBe(0);
-  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(banner.height);
-
-  await menu.getByRole("link", { name: "Works" }).click();
-  await expect(page.getByRole("heading", { name: "The novels" })).toBeInViewport({ ratio: 1 });
-
-  await menu.getByRole("link", { name: "Quiz" }).click();
-  await expect(page).toHaveURL(/\/chapters$/);
+  const pages = [
+    ["Works", "/works", "The novels"],
+    ["Life", "/life", "José Rizal, 1861 to 1896"],
+    ["Talk", "/talk", "Talk to Rizal"],
+    ["Quiz", "/quiz", "Quizzes"],
+    ["Contact", "/contact", "Contact"],
+  ] as const;
+  for (const [entry, path, title] of pages) {
+    await menu.getByRole("link", { name: entry }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    // One h1, the page's title, and it is on screen: a page, not a place far down another.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeInViewport({ ratio: 1 });
+    await expect(menu.locator('[aria-current="page"]')).toHaveText([entry]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
 });
 
 test("sections below the fold slide in as they are scrolled to", async ({ page }, testInfo) => {
@@ -98,10 +102,12 @@ test("with reduced motion nothing is hidden and nothing slides", async ({ page }
 test("the logo on the contents page goes back to the front page, and the menu is there too", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Sections of the site" }).getByRole("link", { name: "Quiz" }).click();
+  await page.getByRole("link", { name: "See all the chapters" }).click();
   await expect(page).toHaveURL(/\/chapters$/);
-  const menu = page.getByRole("navigation", { name: "Sections of the site" });
+  const menu = page.getByRole("navigation", { name: "Pages of the site" });
   await expect(menu.getByRole("link")).toHaveText(["Works", "Life", "Talk", "Quiz", "Contact"]);
+  // Quiz is a page of its own now, not the contents.
+  await expect(menu.getByRole("link", { name: "Quiz" })).toHaveAttribute("href", "/quiz");
   await page.getByRole("link", { name: "RizalAI", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Meet the national hero of the Philippines, José Rizal." })).toBeVisible();

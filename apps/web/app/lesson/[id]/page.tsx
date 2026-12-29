@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Runner } from "@/components/runner/Runner";
 import { LanguagePicker } from "@/components/LanguagePicker";
@@ -13,6 +13,8 @@ import { useT } from "@/lib/i18n";
 export default function LessonPage() {
   const t = useT();
   const { id } = useParams<{ id: string }>();
+  // /lesson/<id>?quiz=1 is the link from the quiz page (plan 021): straight to the questions.
+  const startAtQuiz = useSearchParams().get("quiz") === "1";
   const api = getApiClient();
   const queryClient = useQueryClient();
   const lesson = useQuery({ queryKey: ["lesson", id], queryFn: () => api.getLesson(id) });
@@ -57,5 +59,5 @@ export default function LessonPage() {
       </div>
     );
   }
-  return <Runner key={id} lesson={lesson.data} api={api} onCompleted={onCompleted} onRead={onRead} nextHref={nextHref} />;
+  return <Runner key={id} lesson={lesson.data} api={api} onCompleted={onCompleted} onRead={onRead} nextHref={nextHref} startAtQuiz={startAtQuiz} />;
 }

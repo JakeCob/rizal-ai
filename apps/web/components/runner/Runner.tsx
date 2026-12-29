@@ -41,6 +41,7 @@ export function Runner({
   onCompleted,
   onRead,
   nextHref = null,
+  startAtQuiz = false,
 }: {
   lesson: LessonOut;
   api?: ApiClient;
@@ -49,10 +50,12 @@ export function Runner({
   onRead?: () => void;
   /** The next chapter's address; null on the last chapter, or while it is not known. */
   nextHref?: string | null;
+  /** Start on the first exercise, with no story and no choice: the link from the quiz page (plan 021). Read once, on mount. */
+  startAtQuiz?: boolean;
 }) {
   const t = useT();
   const client = useMemo(() => api ?? getApiClient(), [api]);
-  const [state, dispatch] = useReducer(reduce, lesson, initialState);
+  const [state, dispatch] = useReducer(reduce, lesson, (l: LessonOut) => initialState(l, { quiz: startAtQuiz }));
   const [reflection, setReflection] = useState<ReflectionOut | null>(null);
   const [completion, setCompletion] = useState<CompleteOut | null>(null);
   const [completionFailed, setCompletionFailed] = useState(false);

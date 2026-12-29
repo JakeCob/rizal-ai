@@ -41,7 +41,12 @@ export type RunnerAction =
   | { type: "CHECK" }
   | { type: "CONTINUE" };
 
-export function initialState(lesson: LessonOut): RunnerState {
+/**
+ * Where a lesson starts. With `quiz` (the deep link from the quiz page, plan
+ * 021) it starts on the first exercise, skipping the story and the choice; a
+ * lesson with nothing to play starts as usual.
+ */
+export function initialState(lesson: LessonOut, { quiz = false }: { quiz?: boolean } = {}): RunnerState {
   const hasVignette = lesson.vignette.length > 0;
   const base: RunnerState = {
     lesson,
@@ -54,6 +59,8 @@ export function initialState(lesson: LessonOut): RunnerState {
     results: [],
     lastResult: null,
   };
+  const first = quiz ? nextUnrunIndex(base) : null;
+  if (first !== null) return enterExercise(base, first);
   return hasVignette ? base : enterTail(base);
 }
 

@@ -2,7 +2,8 @@
  * Behaviors (plan 017): the landing page.
  * 1. it says what RizalAI is in one line, and the start link leads straight
  *    into the learner's next lesson (lesson 1 for someone new)
- * 2. the link to all the chapters, and Quiz in the menu, open the contents at /chapters
+ * 2. the link to all the chapters opens the contents at /chapters; the menu
+ *    entries are pages of their own (plan 021), and the menu is again at the foot
  * 3. the Noli shows its real cover, where and when it was printed, and the
  *    first three lines of lesson 1, each with a play button that plays its clip
  * 4. the page says the lessons are a retelling, not Rizal's own words
@@ -70,19 +71,35 @@ describe("the landing page", () => {
     expect(screen.getByRole("link", { name: "See all the chapters" })).toHaveAttribute("href", "/chapters");
   });
 
-  it("has a menu in the top bar: works, life, talk, quiz, contact", () => {
+  it("has a menu in the top bar, each entry a page of its own: works, life, talk, quiz, contact", () => {
     open();
-    const menu = screen.getByRole("navigation", { name: "Sections of the site" });
+    const menu = screen.getByRole("navigation", { name: "Pages of the site" });
     const links = within(menu).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Works", "#works"],
-      ["Life", "#life"],
-      ["Talk", "#talk"],
-      ["Quiz", "/chapters"],
-      ["Contact", "#contact"],
+      ["Works", "/works"],
+      ["Life", "/life"],
+      ["Talk", "/talk"],
+      ["Quiz", "/quiz"],
+      ["Contact", "/contact"],
     ]);
-    // Each address in the menu is a place on the page.
+    // The front page still holds the four bands the pages are made of.
     for (const id of ["works", "life", "talk", "contact"]) expect(document.getElementById(id), id).not.toBeNull();
+  });
+
+  it("has the menu again at its foot, below the contact band, for every width", () => {
+    open();
+    const foot = screen.getByRole("navigation", { name: "Site menu" });
+    expect(within(foot).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Home", "/"],
+      ["Works", "/works"],
+      ["Life", "/life"],
+      ["Talk", "/talk"],
+      ["Quiz", "/quiz"],
+      ["Contact", "/contact"],
+    ]);
+    const contact = screen.getByRole("region", { name: "Contact" });
+    expect(contact.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(contact).not.toContainElement(foot);
   });
 
   it("has one h1, the title, and the wordmark is not a heading here", () => {

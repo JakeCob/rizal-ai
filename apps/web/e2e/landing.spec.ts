@@ -5,6 +5,8 @@
  * - one tap on start is the first line of the lesson
  * - after that the home address is the contents, and the landing page is still
  *   there at /about, reached from the link at the foot of the contents
+ * - the menu at the foot of the page reaches every page of the site, since the
+ *   header's menu has no room on a phone (plan 021)
  * - a returning learner never sees the landing page at home, not even for a
  *   moment before the app starts
  */
@@ -71,4 +73,42 @@ test.describe("a first-time visitor", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Kilalanin ang pambansang bayani ng Pilipinas na si José Rizal." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Simulan ang pagbasa" }).first()).toBeVisible();
   });
+});
+
+test("the menu at the foot reaches every page on a phone, with no sideways scroll", async ({ page }) => {
+  await page.goto("/");
+  // The header's menu is not shown at this width; the one at the foot is.
+  await expect(page.getByRole("navigation", { name: "Pages of the site" })).toBeHidden();
+  const foot = page.getByRole("navigation", { name: "Site menu" });
+  await expect(foot.getByRole("link")).toHaveText(["Home", "Works", "Life", "Talk", "Quiz", "Contact"]);
+
+  const pages = [
+    ["Works", "/works", "The novels"],
+    ["Life", "/life", "José Rizal, 1861 to 1896"],
+    ["Talk", "/talk", "Talk to Rizal"],
+    ["Quiz", "/quiz", "Quizzes"],
+    ["Contact", "/contact", "Contact"],
+    ["Home", "/", TITLE],
+  ] as const;
+  for (const [entry, path, title] of pages) {
+    await foot.getByRole("link", { name: entry }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(foot.locator('[aria-current="page"]')).toHaveText([entry]);
+    // Every link is a thumb's height, and the wrapped rows stay inside the screen.
+    for (const link of await foot.getByRole("link").all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.height, `${path} ${await link.textContent()}`).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+
+  // The contents page has it too.
+  await page.goto("/chapters");
+  await expect(page.getByRole("navigation", { name: "Site menu" }).getByRole("link")).toHaveText(["Home", "Works", "Life", "Talk", "Quiz", "Contact"]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

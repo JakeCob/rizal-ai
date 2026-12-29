@@ -2,8 +2,8 @@
  * Behaviors (plan 017): the contents page, at /chapters.
  * - it shows the contents
  * - its logo goes to the front page, and from 1024px its header has the same
- *   menu, each entry leading to that place on the front page
- * - the link at its foot goes to the front page
+ *   menu, each entry a page of its own (plan 021)
+ * - the menu at its foot is there at every width, and its Home goes to the front page
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
@@ -39,18 +39,26 @@ describe("the contents page", () => {
     open();
     await screen.findAllByText("0 of 1 chapters read");
     expect(screen.getByRole("link", { name: "RizalAI" })).toHaveAttribute("href", "/");
-    const menu = screen.getByRole("navigation", { name: "Sections of the site" });
+    const menu = screen.getByRole("navigation", { name: "Pages of the site" });
     expect(within(menu).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Works", "/#works"],
-      ["Life", "/#life"],
-      ["Talk", "/#talk"],
-      ["Quiz", "/chapters"],
-      ["Contact", "/#contact"],
+      ["Works", "/works"],
+      ["Life", "/life"],
+      ["Talk", "/talk"],
+      ["Quiz", "/quiz"],
+      ["Contact", "/contact"],
     ]);
   });
 
-  it("links from its foot to the front page", async () => {
+  it("has the menu at its foot, with Home going to the front page", async () => {
     open();
-    expect(await screen.findByRole("link", { name: "About RizalAI" })).toHaveAttribute("href", "/");
+    const foot = await screen.findByRole("navigation", { name: "Site menu" });
+    expect(within(foot).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Home", "/"],
+      ["Works", "/works"],
+      ["Life", "/life"],
+      ["Talk", "/talk"],
+      ["Quiz", "/quiz"],
+      ["Contact", "/contact"],
+    ]);
   });
 });
