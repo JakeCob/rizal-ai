@@ -100,3 +100,29 @@ test("the open picker stays on a 320px screen, in both languages", async ({ page
     }
   }
 });
+
+// Plan 020 (D49): the first visit takes its language from the place, read from
+// the browser's own timezone. A choice in the picker always wins after that.
+test.describe("a first visit from the Philippines", () => {
+  test.use({ timezoneId: "Asia/Manila" });
+
+  test("opens in Tagalog, and a choice of English is kept", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "tl");
+    await expect(page.getByRole("heading", { level: 1, name: "Kilalanin ang pambansang bayani ng Pilipinas na si José Rizal." })).toBeVisible();
+    await page.getByRole("button", { name: "Wika: Tagalog" }).click();
+    await page.getByRole("button", { name: "English", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+});
+
+test.describe("a first visit from elsewhere", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("opens in English", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+});

@@ -24,7 +24,13 @@ test.describe("a first-time visitor", () => {
     expect(overflow).toBeLessThanOrEqual(0);
 
     // The books and the life are on the page, below.
-    await expect(page.getByRole("article", { name: "Noli Me Tángere" }).getByRole("button", { name: "Listen to the first line" })).toBeVisible();
+    // Each cover plays a synopsis: a file of the site's own, which must be there (plan 020).
+    for (const [novel, clip] of [["Noli Me Tángere", "noli"], ["El Filibusterismo", "fili"]] as const) {
+      await expect(page.getByRole("article", { name: novel }).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" })).toBeVisible();
+      const res = await page.request.get(`/audio/synopsis-${clip}.mp3`);
+      expect(res.status(), clip).toBe(200);
+      expect(res.headers()["content-type"], clip).toContain("audio/mpeg");
+    }
     await expect(page.getByRole("article", { name: "El Filibusterismo" }).getByText("Coming later")).toBeVisible();
     await expect(page.getByRole("region", { name: "José Rizal, 1861 to 1896" }).getByRole("term")).toHaveCount(5);
     for (const img of await page.getByRole("img").all()) {

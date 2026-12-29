@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { en, type Messages } from "./en";
-import { LANG_KEY } from "./script";
+import { LANG_KEY, PH_ZONE } from "./script";
 import { tl } from "./tl";
 
 /**
@@ -10,7 +10,9 @@ import { tl } from "./tl";
  * localStorage on this device (tech debt 32), and <html lang> is the one
  * place that says which language is on, so a screen reader switches its voice
  * with the page. Components read words through useT(). There is no provider
- * to forget: English is the answer until something says otherwise.
+ * to forget: English is the answer until something says otherwise. On a
+ * first visit the inline script (script.ts) says otherwise for a visitor in
+ * the Philippines.
  */
 export type Lang = "en" | "tl";
 
@@ -33,9 +35,19 @@ export function setLang(lang: Lang): void {
   apply(lang);
 }
 
-/** A choice made in another tab; a cleared key goes back to English. */
+/** The language with no choice stored: Tagalog in the Philippines, English elsewhere (D49). */
+function byPlace(): Lang {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone === PH_ZONE ? "tl" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+/** A choice made in another tab; a cleared key goes back to the place's default. */
 function onStorage(event: StorageEvent): void {
-  if (event.key === LANG_KEY) apply(event.newValue === "tl" ? "tl" : "en");
+  if (event.key !== LANG_KEY) return;
+  apply(event.newValue === "tl" || event.newValue === "en" ? event.newValue : byPlace());
 }
 
 function subscribe(onChange: () => void) {

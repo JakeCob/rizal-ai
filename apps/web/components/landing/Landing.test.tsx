@@ -124,32 +124,40 @@ describe("the landing page", () => {
     expect(within(contact).getByRole("link", { name: /Send feedback/ })).toBeInTheDocument();
   });
 
-  it("shows the Noli with its real cover, which plays the first line when pressed", async () => {
+  it("shows the Noli with its real cover, which plays a synopsis of the novel when pressed", async () => {
     const user = userEvent.setup();
     open();
     const noli = screen.getByRole("article", { name: "Noli Me Tángere" });
     const cover = within(noli).getByRole("img", { name: /cover of the Noli Me Tángere manuscript/i });
     expect(cover).toHaveAttribute("src", "/books/noli-cover-280.jpg");
     expect(within(noli).getByText("Berlin, 1887")).toBeInTheDocument();
-    // The cover is the play button; there is no list of lines any more.
-    const listen = within(noli).getByRole("button", { name: "Listen to the first line" });
+    // The cover is the play button. It is a clip of the site's own, so it never waits on the API.
+    const listen = within(noli).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" });
     expect(listen).toContainElement(cover);
-    await vi.waitFor(() => expect(listen).toBeEnabled());
-    expect(within(noli).queryByRole("listitem")).toBeNull();
-    // The line it plays is printed beside it, with its English for someone reading in English.
-    expect(within(noli).getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeInTheDocument();
-    expect(within(noli).getByText("There is a dinner at Capitan Tiago's house.")).toBeInTheDocument();
+    expect(listen).toBeEnabled();
+    // The synopsis it reads is printed beside it, and says when the novel came out.
+    expect(within(noli).getByText(/José Rizal's first novel, published in 1887\./)).toBeInTheDocument();
+    // No line of a character: the audio is about the novel, not from inside it.
+    expect(within(noli).queryByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeNull();
+    expect(within(noli).queryByRole("blockquote")).toBeNull();
     await user.click(listen);
-    expect(player.play).toHaveBeenCalledWith("https://api.test/audio/0.mp3");
+    expect(player.play).toHaveBeenCalledWith("/audio/synopsis-noli.mp3");
+  });
+
+  it("plays the Fili's synopsis from its cover too", async () => {
+    const user = userEvent.setup();
+    open();
+    const fili = screen.getByRole("article", { name: "El Filibusterismo" });
+    expect(within(fili).getByText(/the sequel to the Noli, published in 1891\./)).toBeInTheDocument();
+    await user.click(within(fili).getByRole("button", { name: "Listen to the synopsis (in Tagalog)" }));
+    expect(player.play).toHaveBeenCalledWith("/audio/synopsis-fili.mp3");
   });
 
   it("plays nothing on hover: sound starts only when the visitor asks", async () => {
     const user = userEvent.setup();
     open();
-    const listen = screen.getByRole("button", { name: "Listen to the first line" });
-    await vi.waitFor(() => expect(listen).toBeEnabled());
     player.play.mockClear();
-    await user.hover(listen);
+    for (const listen of screen.getAllByRole("button", { name: "Listen to the synopsis (in Tagalog)" })) await user.hover(listen);
     expect(player.play).not.toHaveBeenCalled();
   });
 
@@ -184,14 +192,14 @@ describe("the landing page", () => {
     expect(told[4]).toBe("Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.");
   });
 
-  it("stays readable when the API fails: start falls back to the contents and no line shows", async () => {
+  it("stays readable when the API fails: start falls back to the contents and the synopses still play", async () => {
     api.getTree.mockRejectedValue(new Error("offline"));
     open();
     await vi.waitFor(() => expect(api.getTree).toHaveBeenCalled());
     const [start] = screen.getAllByRole("link", { name: "Start reading" });
     expect(start).toHaveAttribute("href", "/chapters");
-    expect(screen.queryByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Listen to the first line" })).toBeDisabled();
+    // The synopsis clips are the site's own files, so they still play.
+    for (const listen of screen.getAllByRole("button", { name: "Listen to the synopsis (in Tagalog)" })) expect(listen).toBeEnabled();
     expect(screen.getByRole("article", { name: "Noli Me Tángere" })).toBeInTheDocument();
   });
 
@@ -208,7 +216,7 @@ describe("the landing page", () => {
   it("leaves no English interface text in Tagalog", async () => {
     setLang("tl");
     open();
-    await screen.findByText("May hapunan sa bahay ni Kapitan Tiago.");
+    await screen.findByText(tl.noliAbout);
     const seen: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) seen.push(walker.currentNode.textContent!.trim());
@@ -218,7 +226,6 @@ describe("the landing page", () => {
       .map((k) => en[k] as string);
     for (const text of english) expect(seen, text).not.toContain(text);
     expect(screen.getByRole("heading", { level: 1, name: tl.landingTitle })).toBeInTheDocument();
-    // A story line's English is left out for someone reading in Tagalog, as in a lesson.
-    expect(screen.queryByText("There is a dinner at Capitan Tiago's house.")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Pakinggan ang buod" })).toHaveLength(2);
   });
 });

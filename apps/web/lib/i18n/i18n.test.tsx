@@ -69,6 +69,53 @@ describe("the choice", () => {
   });
 });
 
+describe("the first visit, by place (plan 020, D49)", () => {
+  /** The browser's own timezone is the only sign of place the page reads: no request, no lookup of an address. */
+  const inZone = (zone: string | undefined) =>
+    vi.stubGlobal("Intl", { ...Intl, DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: zone }) }) });
+
+  it("starts in Tagalog for a visitor in the Philippines who has not chosen", () => {
+    inZone("Asia/Manila");
+    new Function(LANG_SCRIPT)();
+    expect(html.lang).toBe("tl");
+    // Nothing is stored: it is a default, not a choice.
+    expect(localStorage.getItem(LANG_KEY)).toBeNull();
+  });
+
+  it.each(["America/New_York", "Asia/Singapore", "UTC", undefined])("starts in English in %s", (zone) => {
+    inZone(zone);
+    new Function(LANG_SCRIPT)();
+    expect(html.lang).toBe("en");
+  });
+
+  it("keeps a stored English choice in the Philippines", () => {
+    inZone("Asia/Manila");
+    localStorage.setItem(LANG_KEY, "en");
+    new Function(LANG_SCRIPT)();
+    expect(html.lang).toBe("en");
+  });
+
+  it("stays English when the browser cannot say its timezone", () => {
+    vi.stubGlobal("Intl", {
+      ...Intl,
+      DateTimeFormat: () => {
+        throw new Error("no Intl");
+      },
+    });
+    new Function(LANG_SCRIPT)();
+    expect(html.lang).toBe("en");
+  });
+
+  it("goes back to the place's default when another tab clears the choice", () => {
+    inZone("Asia/Manila");
+    render(<Probe />);
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: "en" })));
+    expect(screen.getByText("Continue")).toBeInTheDocument();
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: LANG_KEY, newValue: null })));
+    expect(screen.getByText("Magpatuloy")).toBeInTheDocument();
+  });
+});
+
 describe("the messages", () => {
   /** The same in both on purpose: "Tama!" and, on the landing page (plan 017), the two titles and where each was printed. */
   const SAME = new Set(["correct", "noliTitle", "noliPrinted", "filiTitle", "filiPrinted"]);

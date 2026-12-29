@@ -101,7 +101,8 @@ Written as Given, When, Then. These are the acceptance criteria and the source f
 
 ### 6.1.1 Interface language
 
-- Given a first-time visitor, when the app opens, then the interface is in English and the picker at the top shows EN.
+- Given a first-time visitor outside the Philippines, when the app opens, then the interface is in English and the picker at the top shows EN.
+- Given a first-time visitor in the Philippines (the browser's timezone is Asia/Manila), when the app opens, then the interface is in Tagalog and the picker shows TL. A language picked by hand always wins after that (D49).
 - Given any screen, when the learner picks Tagalog, then buttons, labels, and instructions change without a reload and the choice is remembered on that device.
 - Given the Tagalog interface, when a story line shows, then its English translation is hidden, and word glosses stay available on tap.
 - Given an exercise that translates to or from English, when the interface is Tagalog, then its English sentence still shows, since it is the material being practiced.
