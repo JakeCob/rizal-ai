@@ -194,6 +194,7 @@ Added 2026-12-28 at the owner's request: "a chatbot persona of jose rizal where 
 ### Settled with the owner, 2026-12-28
 
 - Place: a Talk page in the menu, and a button at the end of each lesson that opens the chat on that chapter.
+- Added 2026-12-29 (D50): also a round button at the bottom right of every page except inside a lesson, which opens the chat in a window over the page. The button and the window are built first, hidden, on a stand-in (plan 023).
 - Access: link only at first. The menu keeps "Coming later" until the test set passes and the owner opens it.
 - Budget: 10 US dollars a month for model calls. When it is spent, the chat says it is resting until next month.
 - Scope: anything about Rizal that the stored sources cover. It warns before spoiling a chapter the learner has not read.
@@ -256,7 +257,7 @@ All four implement one protocol (question and history in; answer, passages used 
 
 ### Checklist
 
-- [ ] The decision entry superseding D43, and SPEC.md 4.2 rewritten, both approved by the owner
+- [x] The decision entry superseding D43, and SPEC.md 4.2 rewritten, both approved by the owner (D50, approved 2026-12-29: "yes, approve both")
 - [ ] Sources added, with provenance; the test set written and reviewed by the owner
 - [ ] Contracts first: chat request and answer (answer, quotes, passages used)
 - [ ] The retrieval protocol and its fake; the quote check reused from the voice card

@@ -59,17 +59,20 @@ Type: Tropikal, a display face by a Filipino designer drawn from 19th-century Ph
 
 ### 4.2 After launch, in order
 
-1. Reading guide chatbot, opened from a speech bubble at the bottom left, beside the main button. The bubble does not appear until the chatbot works.
+1. Talk to Rizal: a chat with an AI character of Rizal (D50, plan 018 phase E). It is opened from a round button at the bottom right of every page except inside a lesson, from the Talk page, which shows the same chat at full size, and from a button at the end of each lesson. The button and the chat window are built first, hidden, with a stand-in (plan 023). They show to visitors only when the chatbot works and the owner opens it.
 2. The "after launch" rows of the identity table above.
 
-Rules for the reading guide:
-- It is a guide, never Rizal. It does not speak as him or put words in his mouth (non-negotiable 1).
-- It answers from retrieved passages and names the chapter behind each answer. With no supporting passage, it says it does not know.
-- It uses only chapters the learner has read, so it does not spoil the story.
+Rules for the chat:
+- It is an AI character, and every chat screen says so in plain words. Its own sentences are generated text and never carry Rizal's byline. Only a span that code has checked as a verbatim substring of a source_passages row is shown as his words, with its source named (non-negotiable 1).
+- It answers from retrieved passages, and the learner can open the passages behind an answer. With no supporting passage, it says it does not know.
+- It warns before revealing a chapter the learner has not read, and answers only if the learner agrees.
+- It declines today's politics, parties, candidates and religious disputes, and harmful or unsuitable requests. Answers suit Grade 9 and 10 students.
 - It answers in the language chosen in the language picker.
-- It is free for learners, with a daily limit. Starting numbers, to be tuned: 10 messages per learner per day, 1,000 messages per day for the whole app, and a prepaid spending limit on the API key that stops everything when it runs out.
-- Reaching a limit is not an error: the guide says when it opens again and offers a chapter to read or a review. Lessons never depend on it and never have a limit.
-- It needs passage retrieval (tech debt 4 and 8) and both limits before it goes live.
+- It is free for learners, with limits. Starting numbers, to be tuned: 10 messages per learner per day, 1,000 messages per day for the whole app, a budget of 10 US dollars a month, and a prepaid spending limit on the API key that stops everything when it runs out.
+- Reaching a limit is not an error: the chat says it is resting and when it opens again. Lessons never depend on it and never have a limit.
+- No message is stored and no log line contains one. Only the counts the limits need are kept.
+- The round button never covers the contents page's start button or the menu at a page's foot, and at a page's end it covers no link and no button. On the front page it stays away until the first screen's start button has scrolled off the screen. It does not show inside a lesson.
+- Before it opens to visitors it needs passage retrieval (tech debt 4 and 8), the limits, and a test set passed in full.
 
 ## 5. Launch definition of done
 
