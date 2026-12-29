@@ -77,6 +77,7 @@ export function LifeStory({ children }: { children?: React.ReactNode }) {
                   <li key={id}>
                     <a
                       href={`#${id}`}
+                      onClick={keepRouterState}
                       className="flex min-h-11 items-center px-3 text-sm font-bold text-gold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {title}
@@ -198,6 +199,21 @@ export function LifeStory({ children }: { children?: React.ReactNode }) {
       </Part>
     </>
   );
+}
+
+/**
+ * A plain #part link makes a history entry that carries nothing, and the Next
+ * router ignores such an entry: Back to it from another page changed the
+ * address and left the other page on screen. The jump stays the browser's own
+ * (its scroll, and the keyboard's place after it). Once it has happened, the
+ * new entry is given what the router keeps on this page's entries, so Back
+ * brings the story back, at that part.
+ */
+function keepRouterState() {
+  const state: unknown = window.history.state;
+  setTimeout(() => {
+    if (window.history.state == null) window.history.replaceState(state, "", window.location.href);
+  }, 0);
 }
 
 /** One part of the story: a band named by its h2, with one reading column that slides in when scrolled to. */
