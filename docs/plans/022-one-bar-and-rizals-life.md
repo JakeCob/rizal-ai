@@ -50,7 +50,7 @@ Worded around a disagreement between sources:
 
 ### Dependencies
 
-PR #34 (the page shell). The Tagalog for about 70 new strings needs the owner's approval.
+PR #34 (the page shell). The Tagalog for 55 new strings needs the owner's approval (68 new keys; 13 are names, places or bare years, the same in both languages).
 
 ## Phase 1: Document
 
@@ -99,6 +99,8 @@ Two sentences were reworded on my own reading, not from a newly opened source, s
 
 - "He studies in Barcelona and Madrid" became "He reaches Barcelona, then enrolls at the university in Madrid." He enrolled in Madrid, not in Barcelona.
 - "a farming family" became "a prosperous farming family". The bare phrase could be read as a poor family; the biographies describe a well-off family that leased its land.
+
+The Tagalog had no second reader, so I read all 55 drafts again as an editor and reworded 12. The kinds of fault: a pronoun that could point at the wrong person ("Nakatakda na siyang ikasal sa iba" read as if Rizal was to marry; it now names Segunda, and the same for Leonor, O-Sei-San and Josephine); "kung saan" used as English "where" (twice); "makisama" for "live with", which first means "get along with"; "inhinyerong Ingles ng tren"; "nagpatakbo ng klinika"; and a sentence that mixed "sa" and "ng" in one list. They are still drafts for the owner.
 
 Found on the way: the project's dev script (next dev --turbopack) fails on this machine when Google serves font files from an address with several query parts, and the browser tests then report only that their server timed out. The suite was run against a server started without Turbopack. Tech debt 66.
 

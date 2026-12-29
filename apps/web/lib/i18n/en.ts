@@ -165,7 +165,7 @@ export const en = {
   lifeOnThisPage: "On this page",
   lifeFamilyTitle: "Family",
   lifeFamily1: "Rizal was the seventh of eleven children of Francisco Mercado and Teodora Alonso. The family farmed land in Calamba that it rented from the Dominican friars.",
-  lifeFamily2: "His mother was his first teacher. Paciano, his only brother and ten years older, sent the money that kept him studying in Europe and kept him told of what was happening at home.",
+  lifeFamily2: "His mother was his first teacher. Paciano, his only brother and ten years older, sent the money that kept him studying in Europe and wrote to him about what was happening at home.",
   lifeFamily3: "His little sister Concepcion died at the age of three. Rizal wrote that it was the first time he wept from love and grief.",
   lifeSiblingsTitle: "The eleven children, eldest first",
   lifeSiblings: "Saturnina, Paciano, Narcisa, Olimpia, Lucia, Maria, José, Concepcion, Josefa, Trinidad, Soledad",
