@@ -11,7 +11,7 @@ import { FeedbackLink } from "@/components/FeedbackLink";
 import { printButton } from "@/components/ui/print-button";
 import { getApiClient } from "@/lib/api";
 import { play, stop } from "@/lib/audio/player";
-import { useLang, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { nextLesson } from "@/lib/tree/summary";
 import { cn } from "@/lib/utils";
 
@@ -25,27 +25,22 @@ import { cn } from "@/lib/utils";
  *   The colors are the app's tokens, so the dark theme follows without a
  *   second set of rules.
  * - The words, the covers and Rizal's life are plain HTML the server sends, so
- *   the page reads before any request finishes. Only two things wait for the
- *   API: where the start link points, and the first line of lesson 1.
- * - Both requests use the same cache keys as the contents page (["tree"]) and
+ *   the page reads before any request finishes. Only one thing waits for the
+ *   API: where the start link points. The synopsis each cover plays is a file
+ *   of the site's own (public/audio, plan 020), so it never waits.
+ * - The requests use the same cache keys as the contents page (["tree"]) and
  *   the lesson page (["lesson", id]). The data is therefore already there when
  *   the visitor taps start, and the lesson opens without a spinner.
- * - If the API is slow or down, the start link points at the contents and the
- *   line is left out. Nothing on the page is an error state.
+ * - If the API is slow or down, the start link points at the contents. Nothing on the page is an error state.
  * - Motion (the title rising in, the bands sliding in on scroll) is described
  *   in components/motion/Reveal.tsx and at the end of app/globals.css.
  */
 export function Landing() {
   const t = useT();
-  const lang = useLang();
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
   const next = tree.data ? nextLesson(tree.data) : null;
   const started = tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ?? false;
-  // The line the Noli's cover plays is always lesson 1's first, whichever lesson the learner is on.
-  const firstId = tree.data?.units[0]?.lessons[0]?.id;
-  const first = useQuery({ queryKey: ["lesson", firstId], queryFn: () => api.getLesson(firstId!), enabled: Boolean(firstId) });
-  const line = first.data?.vignette[0];
   // The lesson the start link opens: fetched ahead, so the tap shows it at once.
   const nextId = next?.lesson.id;
   useQuery({ queryKey: ["lesson", nextId], queryFn: () => api.getLesson(nextId!), enabled: Boolean(nextId) });
@@ -122,21 +117,8 @@ export function Landing() {
               ratio="aspect-[280/447]"
               alt={t.noliCoverAlt}
               caption={t.noliCoverCaption}
-              listen={{ label: t.listenFirstLine, onPlay: line?.audio_url ? () => play(line.audio_url!) : undefined }}
+              listen={{ label: t.listenSynopsis, onPlay: () => play("/audio/synopsis-noli.mp3") }}
             >
-              {line && (
-                <blockquote className="mt-4 border-l-2 border-gold pl-3">
-                  <p lang="tl" className="font-serif text-lg font-bold leading-snug">
-                    {line.tl}
-                  </p>
-                  {/* Someone reading in Tagalog asked for no English, as in a lesson (SPEC.md 6.1.1). */}
-                  {lang === "en" && (
-                    <p lang="en" className="text-sm text-muted-foreground">
-                      {line.en}
-                    </p>
-                  )}
-                </blockquote>
-              )}
               <p className="mt-3 text-sm text-muted-foreground">{t.retoldNote}</p>
             </Book>
 
@@ -149,6 +131,7 @@ export function Landing() {
               ratio="aspect-[2/3]"
               alt={t.filiCoverAlt}
               caption={t.filiCoverCaption}
+              listen={{ label: t.listenSynopsis, onPlay: () => play("/audio/synopsis-fili.mp3") }}
               badge={t.comingLater}
             />
           </div>
@@ -232,7 +215,8 @@ function Band({ id, labelledBy, className, children }: { id?: string; labelledBy
 
 /**
  * One novel: its image drawn as a book lying on the page, then what it is.
- * With `listen`, the cover is a button that plays a line of the book. Sound
+ * With `listen`, the cover is a button that plays a synopsis of the book, read by the
+ * lessons' narrator (an AI voice, in Tagalog). Sound
  * starts only on a click or a tap, never on hover: browsers refuse sound a
  * visitor did not ask for, phones have no hover, and sound that starts by
  * itself is a barrier for screen reader users.
