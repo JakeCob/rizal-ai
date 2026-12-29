@@ -211,6 +211,29 @@ describe("the life page", () => {
     }
   });
 
+  it("never writes an empty state onto an entry it finds bare, which the router would take for a move of its own", async () => {
+    const user = userEvent.setup();
+    const router = { __NA: true, tree: "the life page" };
+    window.history.replaceState(router, "", "/life");
+    const hold = (event: Event) => event.preventDefault();
+    try {
+      open("/life");
+      // An entry left bare by an earlier jump, as Firefox up to 159 left it under the first form of this fix.
+      window.history.replaceState(null, "", "/life#loves");
+      const link = within(screen.getByRole("navigation", { name: "On this page" })).getByRole("link", { name: "Writings" });
+      link.addEventListener("click", hold);
+      const written = vi.spyOn(window.history, "replaceState");
+      await user.click(link);
+      await new Promise((done) => setTimeout(done, 30));
+      // The first form wrote null here: the address bar then named the earlier part, and Back loaded the page again.
+      for (const [state] of written.mock.calls) expect(state).toEqual(router);
+      expect(window.history.state).toEqual(router);
+      written.mockRestore();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("gives its state to an entry made with no link clicked, such as a part's address typed into the address bar", async () => {
     const router = { __NA: true, tree: "the life page" };
     window.history.replaceState(router, "", "/life");
