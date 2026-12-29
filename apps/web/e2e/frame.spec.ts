@@ -21,3 +21,19 @@ test("a phone shows the same bar and the same foot menu on the contents page as 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("on a short phone screen, a link that takes the keyboard's focus is not left behind the start bar", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 560 });
+  await page.goto("/chapters");
+  const feedback = page.getByRole("main").getByRole("link", { name: /Send feedback/ });
+  await feedback.waitFor();
+  await feedback.focus();
+  // The start button's bar sticks to the foot of the screen; what is focused has to end above the bar itself.
+  const bar = page.getByRole("link", { name: "Start reading" }).locator("xpath=..");
+  await expect
+    .poll(async () => {
+      const link = (await feedback.boundingBox())!;
+      return (await bar.boundingBox())!.y - (link.y + link.height);
+    })
+    .toBeGreaterThanOrEqual(0);
+});

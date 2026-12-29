@@ -174,3 +174,33 @@ test("tablet: units nav and path, the aside hidden, no header stats", async ({ p
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: `${TABLET_OUT}/tablet-tree-011.png`, animations: "disabled" });
 });
+
+test("desktop: a part chosen from the parts list comes to rest below the sticky bar, not under it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
+  // A short window, so that even the mock tree's one part can be scrolled to the top of it.
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await page.goto("/chapters");
+  const parts = page.getByRole("navigation", { name: "Parts" });
+  await parts.getByRole("link", { name: /Ibarra's return/ }).click();
+  const heading = page.getByRole("heading", { level: 3, name: /Ibarra's return/ });
+  // The scroll is smooth, so wait for it to end: 80px down, the 56px bar and 24px of air (xl:scroll-mt-20).
+  await expect.poll(async () => Math.round((await heading.boundingBox())?.y ?? -1)).toBe(80);
+  const bar = await box(page, ["banner"]);
+  expect((await box(page, ["heading", { level: 3, name: /Ibarra's return/ }])).y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  // The side columns keep their own place under the bar (xl:top-22).
+  expect(Math.round((await box(page, ["navigation", { name: "Parts" }])).y)).toBe(88);
+});
+
+test("desktop: a chapter row that takes the keyboard's focus comes to rest below the sticky bar", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await page.goto("/chapters");
+  const row = page.getByRole("main").getByRole("link", { name: /Capitan Tiago/ });
+  await row.waitFor();
+  const bar = await box(page, ["banner"]);
+  // Scroll the row off the top, then come back to it as Shift+Tab does: the browser brings it in at the top edge.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect((await row.boundingBox())!.y, "the row starts above the bar's foot").toBeLessThan(bar.y + bar.height);
+  await row.focus();
+  await expect.poll(async () => (await row.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+});

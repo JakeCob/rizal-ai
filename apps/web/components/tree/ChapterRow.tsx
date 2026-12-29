@@ -4,10 +4,17 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { titleIn, useLang, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { CLEAR_OF_READING_BAR } from "./ReadingBar";
 import type { TreeLesson } from "@/lib/types.generated";
 
 const ROW = "flex min-h-11 w-full items-center gap-2 py-1 text-left font-serif text-lg leading-snug lg:text-xl";
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+// The scroll margins keep a row the keyboard brings into view clear of the two bars that stay on screen: the start
+// button at the foot of a phone, and the top bar from 1280px (5rem, as the parts in Contents).
+const FOCUS = cn(
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  CLEAR_OF_READING_BAR,
+  "xl:scroll-mt-20",
+);
 
 /**
  * One line of the contents page (plan 014 E, D42): the lesson's title, dotted

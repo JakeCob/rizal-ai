@@ -1,7 +1,8 @@
 /**
  * Plan 011: from 1280px (xl) the card frame goes away. At 1920x1080 the tree
  * fills the app background with fixed-width sticky nav and progress columns
- * and a fluid contents column, all inside a 1600px cap; a lesson keeps its 720px
+ * and the contents column between them, all inside the site's 72rem column
+ * (1152px), as the bar is (plan 022); a lesson keeps its 720px
  * reading column, centered, with the footer bar, the feedback and the gloss
  * sheet inside it. Runs on the "wide" project only.
  */
@@ -71,17 +72,17 @@ test("home is full-bleed: no frame, sticky side columns, a fluid contents column
   expect(m.x + m.width).toBeLessThanOrEqual(a.x);
   // The columns share the site's 72rem column with the bar and every other page (plan 022).
   expect(m.width).toBeGreaterThan(560);
-  // The whole layout, from the nav's left edge to the aside's right edge, stays within 1600px and centered.
-  expect(a.x + a.width - n.x).toBeLessThanOrEqual(1600);
+  // The whole layout, from the nav's left edge to the aside's right edge, is the site's 72rem column (1152px), centered.
+  expect(Math.abs(a.x + a.width - n.x - 1152)).toBeLessThanOrEqual(2);
   const viewport = page.viewportSize();
   if (!viewport) throw new Error("no viewport");
   expect(Math.abs(n.x - (viewport.width - (a.x + a.width)))).toBeLessThanOrEqual(2);
 
-  // The contents (the title and the rows) are capped at 42rem
-  // and centered inside the fluid contents column.
+  // The contents (the title and the rows) fill the middle column: 72rem less
+  // the side columns (14rem and 18rem) and two 2rem gaps, 576px.
   const banner = await boxOf(main.locator("section > div").first());
   const list = await boxOf(main.locator("section > ol").first());
-  expect(banner.width).toBeLessThanOrEqual(672);
+  expect(Math.abs(banner.width - 576)).toBeLessThanOrEqual(2);
   expect(Math.abs(banner.x - m.x - (m.x + m.width - (banner.x + banner.width)))).toBeLessThanOrEqual(2);
   expect(Math.abs(list.x + list.width / 2 - (m.x + m.width / 2))).toBeLessThanOrEqual(2);
 

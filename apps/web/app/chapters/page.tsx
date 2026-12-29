@@ -6,7 +6,7 @@ import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { SiteFoot, SiteHeader } from "@/components/SitePage";
 import { Contents } from "@/components/tree/Contents";
-import { ReadingBar } from "@/components/tree/ReadingBar";
+import { CLEAR_OF_READING_BAR, ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import { getApiClient } from "@/lib/api";
@@ -68,7 +68,7 @@ export default function ChaptersPage() {
               a short page. text-balance evens out the two lines a phone needs (an older browser just
               wraps); the link's 44px tap area already leaves room above its words. */}
           <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
-          <FeedbackLink />
+          <FeedbackLink className={CLEAR_OF_READING_BAR} />
           <ReadingBar next={next} started={started} />
         </main>
 
