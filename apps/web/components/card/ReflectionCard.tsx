@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { LayerOut, QuotedSpan, ReflectionOut } from "@/lib/types.generated";
+import { Quoted } from "./Quoted";
 
 /**
  * The "In Rizal's voice" card (DECISIONS.md D01, D02, D03). Three labeled
@@ -119,35 +120,10 @@ function Reflection({ tl, en, spans }: { tl: string; en: string; spans: QuotedSp
           ))}
         </div>
       </div>
+      {/* The plain form of the shared part: a mark with its passage id, nothing spoken or cited around it. */}
       <p lang={lang} className="mt-3 font-serif text-[17px] leading-relaxed lg:text-lg">
-        {highlight(text, spans)}
+        <Quoted text={text} spans={spans} />
       </p>
     </section>
   );
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Wrap every occurrence of a quoted span in a mark carrying its passage id. */
-function highlight(text: string, spans: QuotedSpan[]): React.ReactNode[] {
-  if (spans.length === 0) return [text];
-  const pattern = new RegExp(`(${spans.map((s) => escapeRegExp(s.text)).join("|")})`, "g");
-  const byText = new Map(spans.map((s) => [s.text, s.passage_id]));
-  return text.split(pattern).map((part, i) => {
-    const passageId = byText.get(part);
-    return passageId ? (
-      <mark
-        key={i}
-        role="mark"
-        data-passage-id={passageId}
-        className="rounded bg-highlight px-0.5 font-serif italic text-highlight-foreground"
-      >
-        {part}
-      </mark>
-    ) : (
-      <span key={i}>{part}</span>
-    );
-  });
 }
