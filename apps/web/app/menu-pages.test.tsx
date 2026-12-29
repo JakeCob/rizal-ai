@@ -4,7 +4,8 @@
  * - each has exactly one h1, its title, and the front page's content for it
  * - each has the header's menu, with its own entry marked current, and the menu at its foot
  * - Works plays the synopses and links to all the chapters
- * - Life ends in the same start link as the front page
+ * - Life is Rizal's full story in parts (family, schooling, travels, loves, writings, last days; plan 022)
+ *   and ends in the same start link as the front page
  * - a clip that is playing stops when the page is left
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
 const PAGES = [
   { path: "/works", Page: WorksPage, title: "The novels", entry: "Works" },
-  { path: "/life", Page: LifePage, title: "José Rizal, 1861 to 1896", entry: "Life" },
+  { path: "/life", Page: LifePage, title: "Meet José Protacio Rizal Mercado y Alonso Realonda", entry: "Life" },
   { path: "/talk", Page: TalkPage, title: "Talk to Rizal", entry: "Talk" },
   { path: "/contact", Page: ContactPage, title: "Contact", entry: "Contact" },
 ] as const;
@@ -104,11 +105,63 @@ describe("the works page", () => {
 });
 
 describe("the life page", () => {
-  it("tells the five dated moments and ends in the start link", async () => {
+  it("opens with his full name, the preview and a list of the page's parts", () => {
     open("/life");
-    const life = screen.getByRole("region", { name: "José Rizal, 1861 to 1896" });
-    expect(within(life).getAllByRole("term").map((el) => el.textContent)).toEqual(["1861", "1887", "1891", "1892", "1896"]);
-    await vi.waitFor(() => expect(within(life).getByRole("link", { name: "Start reading" })).toHaveAttribute("href", `/lesson/${LESSON_ID}`));
+    const top = screen.getByRole("region", { name: "Meet José Protacio Rizal Mercado y Alonso Realonda" });
+    expect(within(top).getByText(/seventh of eleven children/)).toBeInTheDocument();
+    expect(within(top).queryByRole("link", { name: "Read his full story" })).toBeNull();
+    const jump = within(top).getByRole("navigation", { name: "On this page" });
+    expect(within(jump).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Family", "#family"],
+      ["Schooling", "#schooling"],
+      ["Travels", "#travels"],
+      ["Loves", "#loves"],
+      ["Writings", "#writings"],
+      ["Dapitan and the last days", "#last-days"],
+    ]);
+    for (const id of ["family", "schooling", "travels", "loves", "writings", "last-days"]) expect(document.getElementById(id), id).not.toBeNull();
+  });
+
+  it("tells his family, with the eleven children in order and José the seventh", () => {
+    open("/life");
+    const family = screen.getByRole("region", { name: "Family" });
+    expect(within(family).getByRole("heading", { level: 2, name: "Family" })).toBeInTheDocument();
+    expect(within(family).getByText(/Francisco Mercado and Teodora Alonso/)).toBeInTheDocument();
+    const children = within(within(family).getByRole("list", { name: "The eleven children, eldest first" })).getAllByRole("listitem");
+    expect(children).toHaveLength(11);
+    expect(children[6]).toHaveTextContent("José");
+    expect(children[6]).toHaveAttribute("aria-current", "true");
+  });
+
+  it("tells his schooling and his travels in order of time", () => {
+    open("/life");
+    const school = screen.getByRole("region", { name: "Schooling" });
+    expect(within(school).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Biñan, Laguna",
+      "Ateneo Municipal de Manila",
+      "University of Santo Tomas, Manila",
+      "Universidad Central de Madrid",
+      "Paris and Heidelberg",
+    ]);
+    const travels = screen.getByRole("region", { name: "Travels" });
+    expect(within(travels).getAllByRole("term").map((el) => el.textContent)).toEqual(["1882", "1885 to 1887", "1887", "1888", "1889 to 1891", "1891 to 1892", "1892"]);
+  });
+
+  it("names the women he loved, and his writings with a link to the novels", () => {
+    open("/life");
+    const loves = screen.getByRole("region", { name: "Loves" });
+    expect(within(loves).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Segunda Katigbak", "Leonor Rivera", "O-Sei-San (Seiko Usui)", "Josephine Bracken"]);
+    const writings = screen.getByRole("region", { name: "Writings" });
+    expect(within(writings).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(writings).getByRole("link", { name: "See the two novels" })).toHaveAttribute("href", "/works");
+  });
+
+  it("ends with Dapitan, the five dates, a note on corrections and the start link", async () => {
+    open("/life");
+    const last = screen.getByRole("region", { name: "Dapitan and the last days" });
+    expect(within(last).getAllByRole("term").map((el) => el.textContent)).toEqual(["1861", "1887", "1891", "1892", "1896"]);
+    expect(within(last).getByRole("link", { name: /tell us/ })).toHaveAttribute("href", "/contact");
+    await vi.waitFor(() => expect(within(last).getByRole("link", { name: "Start reading" })).toHaveAttribute("href", `/lesson/${LESSON_ID}`));
   });
 
   it("offers to continue to a learner who has read a chapter", async () => {

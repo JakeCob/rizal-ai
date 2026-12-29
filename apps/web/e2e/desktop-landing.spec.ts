@@ -52,7 +52,7 @@ test("each entry of the menu in the header opens its own page and marks itself c
 
   const pages = [
     ["Works", "/works", "The novels"],
-    ["Life", "/life", "José Rizal, 1861 to 1896"],
+    ["Life", "/life", "Meet José Protacio Rizal Mercado y Alonso Realonda"],
     ["Talk", "/talk", "Talk to Rizal"],
     ["Quiz", "/quiz", "Quizzes"],
     ["Contact", "/contact", "Contact"],
@@ -72,7 +72,7 @@ test("each entry of the menu in the header opens its own page and marks itself c
 test("sections below the fold slide in as they are scrolled to", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   await page.goto("/");
-  const life = page.getByRole("region", { name: "José Rizal, 1861 to 1896" });
+  const life = page.getByRole("region", { name: "Meet José Protacio Rizal Mercado y Alonso Realonda" });
   const reveal = life.locator("[data-from]").first();
   await expect(reveal).toHaveAttribute("data-reveal", "pending");
   await expect(reveal).toHaveCSS("opacity", "0");

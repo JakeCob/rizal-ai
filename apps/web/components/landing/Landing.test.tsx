@@ -11,7 +11,7 @@
  * 4. the page says the lessons are a retelling, not Rizal's own words
  * 5. the Fili shows a cover, captioned as a later edition's, and is marked as coming later, with
  *    no link to a lesson
- * 6. Rizal's life is five dated moments, in order
+ * 6. Rizal is introduced by his full name, with a preview and a link to the life page (plan 022)
  * 7. a failed or slow API leaves the page readable: the start link falls back
  *    to the contents and the synopses still play
  * 8. in Tagalog no English interface text is left
@@ -83,10 +83,10 @@ describe("the landing page", () => {
   it("says what the app is and starts the next lesson in one tap", async () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: "Meet the national hero of the Philippines, José Rizal." })).toBeInTheDocument();
-    // Both start links, the one at the top and the one at the foot.
+    // One start link, at the top; the Rizal band's button goes to his full story (plan 022).
     await vi.waitFor(() => {
       const start = screen.getAllByRole("link", { name: "Start reading" });
-      expect(start).toHaveLength(2);
+      expect(start).toHaveLength(1);
       for (const link of start) expect(link).toHaveAttribute("href", `/lesson/${LESSON_ID}`);
     });
     expect(api.getLesson).toHaveBeenCalledWith(LESSON_ID);
@@ -285,14 +285,16 @@ describe("the landing page", () => {
     expect(within(fili).queryByRole("link")).toBeNull();
   });
 
-  it("tells Rizal's life in five dated moments, in order", () => {
+  it("introduces Rizal by his full name, with a short preview and a link to his full story", () => {
     open();
-    const life = screen.getByRole("region", { name: "José Rizal, 1861 to 1896" });
-    const years = within(life).getAllByRole("term").map((el) => el.textContent);
-    expect(years).toEqual(["1861", "1887", "1891", "1892", "1896"]);
-    const told = within(life).getAllByRole("definition").map((el) => el.textContent);
-    expect(told[0]).toBe("Born on June 19 in Calamba, Laguna.");
-    expect(told[4]).toBe("Shot by firing squad at Bagumbayan, Manila, on December 30. He was 35.");
+    const life = screen.getByRole("region", { name: "Meet José Protacio Rizal Mercado y Alonso Realonda" });
+    expect(within(life).getByRole("heading", { level: 2, name: "Meet José Protacio Rizal Mercado y Alonso Realonda" })).toBeInTheDocument();
+    expect(within(life).getByText(/seventh of eleven children/)).toBeInTheDocument();
+    expect(within(life).getAllByRole("term").map((el) => el.textContent)).toEqual(["Born", "Died"]);
+    expect(within(life).getAllByRole("definition").map((el) => el.textContent)).toEqual(["June 19, 1861, in Calamba, Laguna", "December 30, 1896, at Bagumbayan, Manila"]);
+    expect(within(life).getByRole("link", { name: "Read his full story" })).toHaveAttribute("href", "/life");
+    // The full story is the life page's, not the front page's.
+    expect(screen.queryByRole("region", { name: "Family" })).toBeNull();
   });
 
   it("stays readable when the API fails: start falls back to the contents and the synopses still play", async () => {

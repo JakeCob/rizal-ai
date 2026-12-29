@@ -24,6 +24,24 @@ import { cn } from "@/lib/utils";
  * - Anything else passed in (an id, a data attribute) lands on the root, which
  *   is how the front page keeps its id="top".
  */
+/**
+ * The navy bar as every page has it: the logo, the menu, the language picker
+ * and the theme button, in the same place on each page (plan 022). The root
+ * around it must cross the body's gutters from 1280px (xl:-mx-6), as SitePage
+ * and the contents page do.
+ */
+export function SiteHeader({ home = "/", wordmark = "p" }: { home?: string; wordmark?: "h1" | "p" }) {
+  return (
+    <BrandHeader
+      wordmark={wordmark}
+      home={home}
+      className="px-4 md:rounded-t-3xl md:px-10 xl:sticky xl:top-0 xl:z-30 xl:rounded-none xl:px-[max(2.5rem,calc((100%-72rem)/2))]"
+    >
+      <SiteNav />
+    </BrandHeader>
+  );
+}
+
 export function SitePage({
   home = "/",
   className,
@@ -38,13 +56,7 @@ export function SitePage({
 
   return (
     <div data-layout="wide" className={cn("flex flex-1 flex-col xl:-mx-6", className)} {...root}>
-      <BrandHeader
-        wordmark="p"
-        home={home}
-        className="px-4 md:rounded-t-3xl md:px-10 xl:sticky xl:top-0 xl:z-30 xl:rounded-none xl:px-[max(2.5rem,calc((100%-72rem)/2))]"
-      >
-        <SiteNav />
-      </BrandHeader>
+      <SiteHeader home={home} />
       {/* overflow-x-clip: a block waiting to slide in from the side must not add a sideways scroll. */}
       <main className="flex flex-1 flex-col overflow-x-clip">{children}</main>
       {/* On the desk color, closing the card's rounded foot from 768px. */}

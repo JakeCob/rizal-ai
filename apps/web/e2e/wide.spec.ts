@@ -69,7 +69,8 @@ test("home is full-bleed: no frame, sticky side columns, a fluid contents column
   const a = await boxOf(aside);
   expect(n.x + n.width).toBeLessThanOrEqual(m.x);
   expect(m.x + m.width).toBeLessThanOrEqual(a.x);
-  expect(m.width).toBeGreaterThan(600);
+  // The columns share the site's 72rem column with the bar and every other page (plan 022).
+  expect(m.width).toBeGreaterThan(560);
   // The whole layout, from the nav's left edge to the aside's right edge, stays within 1600px and centered.
   expect(a.x + a.width - n.x).toBeLessThanOrEqual(1600);
   const viewport = page.viewportSize();

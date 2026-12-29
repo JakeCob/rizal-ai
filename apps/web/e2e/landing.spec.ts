@@ -46,7 +46,7 @@ test.describe("a first-time visitor", () => {
     await fili.click();
     await expect(fili).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("article", { name: "El Filibusterismo" }).getByText("Coming later")).toBeVisible();
-    await expect(page.getByRole("region", { name: "José Rizal, 1861 to 1896" }).getByRole("term")).toHaveCount(5);
+    await expect(page.getByRole("region", { name: "Meet José Protacio Rizal Mercado y Alonso Realonda" }).getByRole("link", { name: "Read his full story" })).toHaveAttribute("href", "/life");
     for (const img of await page.getByRole("img").all()) {
       await img.scrollIntoViewIfNeeded();
       expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), await img.getAttribute("alt") ?? "").toBe(true);
@@ -96,7 +96,7 @@ test("the menu at the foot reaches every page on a phone, with no sideways scrol
 
   const pages = [
     ["Works", "/works", "The novels"],
-    ["Life", "/life", "José Rizal, 1861 to 1896"],
+    ["Life", "/life", "Meet José Protacio Rizal Mercado y Alonso Realonda"],
     ["Talk", "/talk", "Talk to Rizal"],
     ["Quiz", "/quiz", "Quizzes"],
     ["Contact", "/contact", "Contact"],

@@ -65,9 +65,7 @@ export function Landing() {
       </Band>
 
       <NovelsSection heading="h2" />
-      <LifeSection heading="h2">
-        <StartLink />
-      </LifeSection>
+      <LifeSection />
       <TalkSection heading="h2" />
       <ContactSection heading="h2" />
     </SitePage>

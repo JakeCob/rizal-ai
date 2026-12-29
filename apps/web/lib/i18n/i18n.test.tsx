@@ -137,7 +137,13 @@ describe("the first visit, by place (plan 020, D49)", () => {
 
 describe("the messages", () => {
   /** The same in both on purpose: "Tama!" and, on the landing page (plan 017), the two titles and where each was printed. */
-  const SAME = new Set(["correct", "noliTitle", "noliPrinted", "filiTitle", "filiPrinted"]);
+  // Names of people, places and schools, and bare years, are the same in both languages.
+  const SAME = new Set([
+    "correct", "noliTitle", "noliPrinted", "filiTitle", "filiPrinted",
+    "rizalFullName", "lifeSiblings", "lifeSchool1Place", "lifeSchool2Place", "lifeSchool4Place",
+    "lifeTravel1When", "lifeTravel3When", "lifeTravel4When", "lifeTravel7When",
+    "lifeLove1Name", "lifeLove2Name", "lifeLove3Name", "lifeLove4Name",
+  ]);
 
   it("are all translated", () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) {

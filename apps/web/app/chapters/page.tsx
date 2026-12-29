@@ -4,9 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { NextLessonCard } from "@/components/tree/NextLessonCard";
 import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
-import { BrandHeader } from "@/components/BrandHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SiteNav } from "@/components/SiteNav";
+import { SiteHeader } from "@/components/SitePage";
 import { Contents } from "@/components/tree/Contents";
 import { ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
@@ -20,8 +19,9 @@ import { nextLesson } from "@/lib/tree/summary";
  * address (plan 017). Below 768px it is the phone column. From 768px
  * (D38) a parts nav sits beside the contents, and from 1024px a next-lesson column joins them; both
  * read the same tree query, so the extra columns cost no request.
- * data-layout="wide" asks the layout frame for the wider width. From xl the
- * frame is gone and this grid caps itself at 100rem, centered, with the side
+ * data-layout="wide" asks the layout frame for the wider width. The navy bar
+ * is the one every page has (SiteHeader, plan 022). From xl the
+ * frame is gone and this grid caps itself at 100rem plus its gutters, centered, with the side
  * columns fixed and the contents column taking the rest (plan 011). The lg column
  * widths and gaps carry on through xl, so crossing 1280 never narrows the
  * contents; the wider side columns and gutters start at 2xl (1536).
@@ -42,41 +42,41 @@ export default function ChaptersPage() {
   const started = tree.data?.units.some((u) => u.lessons.some((l) => l.status === "done")) ?? false;
 
   return (
-    <div
-      data-layout="wide"
-      className="flex flex-1 flex-col px-4 md:flex-none md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 lg:px-8 xl:mx-auto xl:w-full xl:max-w-[100rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:gap-x-12 2xl:px-12"
-    >
-      <BrandHeader className="-mx-4 px-4 md:col-span-full md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 2xl:-mx-12 2xl:px-12">
-        <SiteNav />
-      </BrandHeader>
-      {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
-      <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
+    // The root crosses the body's gutters from 1280px, so the bar is the same bar, in the same place, as on every
+    // other page (plan 022). The three columns are the grid inside it, which keeps the gutters the root gave up.
+    <div data-layout="wide" className="flex flex-1 flex-col xl:-mx-6">
+      {/* The wordmark is this page's h1: the contents have no other title above the book's. */}
+      <SiteHeader wordmark="h1" />
+      <div className="flex flex-1 flex-col px-4 md:flex-none md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-x-6 md:px-10 lg:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:gap-x-8 xl:px-[max(2.5rem,calc((100%-72rem)/2))]">
+        {/* The sampaguita garland under the stripe (plan 013), above the book title. */}
+        <Divider className="mt-2 mb-1 md:col-span-full md:mb-4 xl:mb-6" />
 
-      <div className="hidden md:sticky md:top-8 md:block md:self-start">{tree.data && <UnitNav units={tree.data.units} />}</div>
+        <div className="hidden md:sticky md:top-8 md:block xl:top-22 md:self-start">{tree.data && <UnitNav units={tree.data.units} />}</div>
 
-      <main className="flex flex-1 flex-col">
-        {tree.isPending && <ContentsSkeleton />}
-        {tree.isError && (
-          <p role="alert" className="mt-8 text-center text-danger">
-            {t.contentsFailed}
-          </p>
-        )}
-        <ReviewEntry due={due.data} />
-        {tree.data && <Contents tree={tree.data} />}
-        {/* The AI audio note (plan 015, D44). In a flex column an auto top margin takes the free
-            space, so mt-auto on the note, not on the link, keeps the two together at the bottom of
-            a short page. text-balance evens out the two lines a phone needs (an older browser just
-            wraps); the link's 44px tap area already leaves room above its words. */}
-        <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
-        <FeedbackLink />
-        {/* The menu again, for the widths where the header has none; its Home is the way back to the front page (plan 021). */}
-        <SiteFooter className="mb-4" />
-        <ReadingBar next={next} started={started} />
-      </main>
+        <main className="flex flex-1 flex-col">
+          {tree.isPending && <ContentsSkeleton />}
+          {tree.isError && (
+            <p role="alert" className="mt-8 text-center text-danger">
+              {t.contentsFailed}
+            </p>
+          )}
+          <ReviewEntry due={due.data} />
+          {tree.data && <Contents tree={tree.data} />}
+          {/* The AI audio note (plan 015, D44). In a flex column an auto top margin takes the free
+              space, so mt-auto on the note, not on the link, keeps the two together at the bottom of
+              a short page. text-balance evens out the two lines a phone needs (an older browser just
+              wraps); the link's 44px tap area already leaves room above its words. */}
+          <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
+          <FeedbackLink />
+          {/* The menu again, for the widths where the header has none; its Home is the way back to the front page (plan 021). */}
+          <SiteFooter className="mb-4" />
+          <ReadingBar next={next} started={started} />
+        </main>
 
-      <aside aria-label={t.upNext} className="hidden lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4 lg:self-start">
-        {tree.data && <NextLessonCard next={next} />}
-      </aside>
+        <aside aria-label={t.upNext} className="hidden lg:sticky lg:top-8 lg:flex xl:top-22 lg:flex-col lg:gap-4 lg:self-start">
+          {tree.data && <NextLessonCard next={next} />}
+        </aside>
+      </div>
     </div>
   );
 }
