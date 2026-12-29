@@ -133,8 +133,11 @@ export function LifeStory({ children }: { children?: React.ReactNode }) {
       <Part id="travels" title={t.lifeTravelTitle} className="bg-background">
         <dl className="relative flex flex-col gap-6 border-l-2 border-gold pl-6">
           {travels.map(([when, told]) => (
-            <div key={when + told} className="relative">
-              <span aria-hidden="true" className="absolute top-2 -left-[calc(1.5rem+7px)] size-3 rounded-full border-2 border-gold bg-background" />
+            // The dot on the line is drawn by the row itself (a ::before), so the list holds nothing but terms and what is told of them.
+            <div
+              key={when + told}
+              className="relative before:absolute before:top-2 before:-left-[calc(1.5rem+7px)] before:size-3 before:rounded-full before:border-2 before:border-gold before:bg-background"
+            >
               <dt className="font-serif text-xl font-bold tabular-nums text-primary-text">{when}</dt>
               <dd className="mt-1 font-serif text-lg leading-snug">{told}</dd>
             </div>
