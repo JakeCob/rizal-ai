@@ -8,23 +8,6 @@ import { stop } from "@/lib/audio/player";
 import { cn } from "@/lib/utils";
 
 /**
- * The frame every page of the menu shares with the front page (plan 021): the
- * navy header with the menu, the page's own bands in <main>, and the menu
- * again at the foot.
- *
- * Frontend notes for a reader who knows Python better:
- * - data-layout="wide" asks the layout frame (app/layout.tsx) for the wider
- *   width, as the contents page does: a wider card from 768px and the whole
- *   window from 1280px. There the body still has 1.5rem gutters; xl:-mx-6
- *   crosses them, so the header and every band run from edge to edge.
- * - The wordmark is a paragraph here: each page's h1 is its own title. From
- *   1280px the bar stays at the top of the window while the page scrolls, and
- *   its padding is the gap beside the 72rem column, so the logo and the
- *   buttons line up with every band's column.
- * - Anything else passed in (an id, a data attribute) lands on the root, which
- *   is how the front page keeps its id="top".
- */
-/**
  * The navy bar as every page has it: the logo, the menu, the language picker
  * and the theme button, in the same place on each page (plan 022). The root
  * around it must cross the body's gutters from 1280px (xl:-mx-6), as SitePage
@@ -53,6 +36,23 @@ export function SiteFoot() {
   return <SiteFooter className="mt-auto border-t border-border bg-desk px-4 py-3 md:rounded-b-3xl md:px-10 xl:rounded-none" />;
 }
 
+/**
+ * The frame every page of the menu shares with the front page (plan 021): the
+ * navy header with the menu, the page's own bands in <main>, and the menu
+ * again at the foot.
+ *
+ * Frontend notes for a reader who knows Python better:
+ * - data-layout="wide" asks the layout frame (app/layout.tsx) for the wider
+ *   width, as the contents page does: a wider card from 768px and the whole
+ *   window from 1280px. There the body still has 1.5rem gutters; xl:-mx-6
+ *   crosses them, so the header and every band run from edge to edge.
+ * - The wordmark is a paragraph here: each page's h1 is its own title. From
+ *   1280px the bar stays at the top of the window while the page scrolls, and
+ *   its padding is the gap beside the 72rem column, so the logo and the
+ *   buttons line up with every band's column.
+ * - Anything else passed in (an id, a data attribute) lands on the root, which
+ *   is how the front page keeps its id="top".
+ */
 export function SitePage({
   home = "/",
   className,

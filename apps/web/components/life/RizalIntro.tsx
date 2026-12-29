@@ -8,12 +8,16 @@ import { cn } from "@/lib/utils";
  * line leads into the name, set large. A screen reader hears one title,
  * "Meet José Protacio Rizal Mercado y Alonso Realonda". It is the h1 of the
  * life page and an h2 on the front page, whose h1 is its own title.
+ *
+ * `on` is the ground it stands on: the navy bar color, where the small line
+ * is gold, or the page's paper, where gold would be too faint to read and the
+ * small line takes the paper's own accent.
  */
-export function RizalName({ as: Heading, id, className }: { as: "h1" | "h2"; id: string; className?: string }) {
+export function RizalName({ as: Heading, id, on, className }: { as: "h1" | "h2"; id: string; on: "bar" | "paper"; className?: string }) {
   const t = useT();
   return (
     <Heading id={id} className={cn("font-serif leading-[1.1] font-bold text-balance", className)}>
-      <span className="block text-sm tracking-widest text-gold uppercase">{t.meetLead}</span>{" "}
+      <span className={cn("block text-sm tracking-widest uppercase", on === "bar" ? "text-gold" : "text-primary-text")}>{t.meetLead}</span>{" "}
       <span className="mt-2 block text-3xl md:text-4xl lg:text-5xl">{t.rizalFullName}</span>
     </Heading>
   );

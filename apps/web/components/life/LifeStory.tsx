@@ -68,7 +68,7 @@ export function LifeStory({ children }: { children?: React.ReactNode }) {
         <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 text-center md:flex-row md:items-start md:gap-10 md:text-left">
           <RizalPlate className="w-28 md:w-40" eager />
           <div className="min-w-0">
-            <RizalName as="h1" id="life-title" className="landing-rise" />
+            <RizalName as="h1" id="life-title" on="bar" className="landing-rise" />
             <span aria-hidden="true" className="landing-rise mx-auto mt-5 block h-0.5 w-20 bg-gold [--rise-delay:80ms] md:mx-0" />
             <p className="landing-rise mt-5 text-base leading-relaxed text-pretty [--rise-delay:160ms] lg:text-lg">{t.lifePreview}</p>
             <nav aria-label={t.lifeOnThisPage} className="landing-rise mt-5 [--rise-delay:240ms]">

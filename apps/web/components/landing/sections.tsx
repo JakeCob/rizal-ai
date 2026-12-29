@@ -85,7 +85,7 @@ export function LifeSection({ className }: { className?: string }) {
       <Reveal className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 text-center md:flex-row md:items-start md:gap-10 md:text-left">
         <RizalPlate className="w-32 md:w-48" />
         <div className="min-w-0">
-          <RizalName as="h2" id="landing-life" className="[&>span:first-child]:text-primary-text" />
+          <RizalName as="h2" id="landing-life" on="paper" />
           <p className="mt-4 text-base leading-relaxed text-pretty lg:text-lg">{t.lifePreview}</p>
           <dl className="mt-5 grid gap-x-8 gap-y-3 text-left sm:grid-cols-2">
             {(

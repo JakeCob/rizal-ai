@@ -19,11 +19,13 @@ import { nextLesson } from "@/lib/tree/summary";
  * (D38) a parts nav sits beside the contents, and from 1024px a next-lesson column joins them; both
  * read the same tree query, so the extra columns cost no request.
  * data-layout="wide" asks the layout frame for the wider width. The navy bar
- * is the one every page has (SiteHeader, plan 022). From xl the
- * frame is gone and this grid caps itself at 100rem plus its gutters, centered, with the side
- * columns fixed and the contents column taking the rest (plan 011). The lg column
- * widths and gaps carry on through xl, so crossing 1280 never narrows the
- * contents; the wider side columns and gutters start at 2xl (1536).
+ * and the band at the foot are the ones every page has (SiteHeader and
+ * SiteFoot, plan 022), outside the columns. The columns keep the same side
+ * padding as the bar at every width, so the parts list starts under the logo:
+ * 2.5rem inside the card from 768px, and from 1280px, where the frame is gone,
+ * whatever centers the site's 72rem column in the window. The side columns
+ * are fixed and the contents column takes the rest (plan 011); crossing 1280
+ * widens the contents, never narrows them.
  */
 export default function ChaptersPage() {
   const t = useT();
