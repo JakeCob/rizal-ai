@@ -20,6 +20,7 @@ const api: ApiClient = {
   getMe: vi.fn(async () => MOCK_USER),
   getReflection: vi.fn(async () => MOCK_REFLECTION),
   postAttempt: vi.fn(async (body) => ({ correct: body.correct, hearts: 5 })),
+  markRead: vi.fn(async (id: string) => ({ lesson_id: id, streak_count: 1 })),
   completeLesson: pending,
   getReviewDue: pending,
   postReviewAnswer: pending,
@@ -33,8 +34,8 @@ async function checkWith(tokens: string[]) {
       <Runner lesson={MOCK_LESSON} api={api} />
     </QueryClientProvider>,
   );
-  await user.click(screen.getByRole("button", { name: /continue/i }));
-  await user.click(screen.getByRole("button", { name: /continue/i }));
+  for (let i = 0; i < MOCK_LESSON.vignette.length; i++) await user.click(screen.getByRole("button", { name: /continue/i }));
+  await user.click(screen.getByRole("button", { name: /take the quiz/i }));
   const bank = screen.getByRole("group", { name: /word bank/i });
   for (const t of tokens) await user.click(within(bank).getByRole("button", { name: t }));
   await user.click(screen.getByRole("button", { name: /^check$/i }));

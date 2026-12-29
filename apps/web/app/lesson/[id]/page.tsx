@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Runner } from "@/components/runner/Runner";
@@ -16,6 +16,19 @@ export default function LessonPage() {
   const api = getApiClient();
   const queryClient = useQueryClient();
   const lesson = useQuery({ queryKey: ["lesson", id], queryFn: () => api.getLesson(id) });
+  // The contents, for the address of the next chapter (the same cache key as
+  // the contents page, so this is usually already loaded).
+  const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
+  const nextHref = useMemo(() => {
+    const lessons = (tree.data?.units ?? []).flatMap((u) => u.lessons).filter((l) => l.published);
+    const at = lessons.findIndex((l) => l.id === id);
+    const next = at === -1 ? undefined : lessons[at + 1];
+    return next ? `/lesson/${next.id}` : null;
+  }, [tree.data, id]);
+  const onRead = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["me"] });
+    void queryClient.invalidateQueries({ queryKey: ["tree"] });
+  }, [queryClient]);
   const onCompleted = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["me"] });
     void queryClient.invalidateQueries({ queryKey: ["tree"] });
@@ -44,5 +57,5 @@ export default function LessonPage() {
       </div>
     );
   }
-  return <Runner lesson={lesson.data} api={api} onCompleted={onCompleted} />;
+  return <Runner key={id} lesson={lesson.data} api={api} onCompleted={onCompleted} onRead={onRead} nextHref={nextHref} />;
 }

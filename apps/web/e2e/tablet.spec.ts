@@ -125,8 +125,15 @@ test("a lesson, its end screens and practice at 768x1024 keep the phone type ins
   await cont(page);
   expect(await fontSize(page.getByText("Tiya Isabel", { exact: true }))).toBe(20);
 
-  // The first exercise sits mid-card, and its feedback stays inside the frame.
+  // The story plays straight through (plan 019); the quiz is chosen at its end.
   await cont(page);
+  await cont(page);
+  await cont(page);
+  await expect(page.getByRole("heading", { name: "You have read this chapter." })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
+
+  // The first exercise sits mid-card, and its feedback stays inside the frame.
   const header = await page.locator("header").first().boundingBox();
   const body = await page.locator("main > div").first().boundingBox();
   const bar = await page.locator("footer").boundingBox();
@@ -144,9 +151,7 @@ test("a lesson, its end screens and practice at 768x1024 keep the phone type ins
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: `${OUT}/tablet-lesson-010b.png`, animations: "disabled" });
 
-  // The rest of the lesson, answered correctly.
-  await cont(page);
-  await cont(page);
+  // The rest of the quiz, answered correctly.
   await cont(page);
   await tapTokens(page, ["A", "young", "man", "arrived"]);
   await check(page);

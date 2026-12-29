@@ -5,7 +5,8 @@
  * - a divider under the vignette only on its final beat (the story's end),
  *   never mid-story, never in the exercises
  * - the badge leads the first line of a two-line title (top-aligned)
- * - a divider above the passage card on Lesson complete
+ * - a divider above the passage card at the story's end (plan 019) and on
+ *   Lesson complete
  * - the barong and baro't saya pair beside "Lesson complete"
  * - every parts nav entry carries its badge before the title, with
  *   the unit's figure
@@ -74,6 +75,7 @@ describe("the runner", () => {
     getMe: vi.fn(async () => MOCK_USER),
     getReflection: vi.fn(async () => MOCK_REFLECTION),
     postAttempt: vi.fn(async (body) => ({ correct: body.correct, hearts: body.correct ? 5 : 0 })),
+    markRead: vi.fn(async (id: string) => ({ lesson_id: id, streak_count: 1 })),
     completeLesson: vi.fn(async (id: string) => mockComplete(id, [{ exerciseId: SHORT.exercises[0].id, correct: true }])),
     getReviewDue: vi.fn(async () => ({ items: [] })),
     postReviewAnswer: vi.fn(),
@@ -83,23 +85,31 @@ describe("the runner", () => {
     const user = userEvent.setup();
     const { container } = withQuery(<Runner lesson={SHORT} api={api()} />);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
-    // Beats 1 and 2 (the next Continue starts ex1): mid-story, no garland.
+    // Beats 1, 2 and 3, with beat 4 still to come: mid-story, no garland.
     expect(dividers(container)).toHaveLength(0);
     await cont();
     expect(dividers(container)).toHaveLength(0);
     await cont();
-    expect(dividers(container)).toHaveLength(0);
-    const bank = screen.getByRole("group", { name: /word bank/i });
-    for (const t of ["Marami", "ang", "bisita", "ngayong", "gabi"]) await user.click(within(bank).getByRole("button", { name: t }));
-    await user.click(screen.getByRole("button", { name: /^check$/i }));
-    await cont();
-    // Beat 3, with beat 4 still to come: no garland.
     expect(dividers(container)).toHaveLength(0);
     await cont();
     // Beat 4 is the last: the garland closes the story, under it.
     const story = container.querySelector('ol[aria-label="Story"]')!;
     expect(dividers(container)).toHaveLength(1);
     expect(follows(story, dividers(container)[0])).toBe(true);
+    await cont();
+    // The story's end: one divider, between the title and the passage card.
+    const read = screen.getByRole("heading", { level: 1, name: "You have read this chapter." });
+    const card = await screen.findByRole("heading", { name: "The passage" });
+    expect(dividers(container)).toHaveLength(1);
+    expect(follows(read, dividers(container)[0])).toBe(true);
+    expect(follows(dividers(container)[0], card)).toBe(true);
+    await user.click(screen.getByRole("button", { name: /take the quiz/i }));
+    // The exercise and its feedback: no garland.
+    expect(dividers(container)).toHaveLength(0);
+    const bank = screen.getByRole("group", { name: /word bank/i });
+    for (const t of ["Marami", "ang", "bisita", "ngayong", "gabi"]) await user.click(within(bank).getByRole("button", { name: t }));
+    await user.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(dividers(container)).toHaveLength(0);
     await cont();
     // Lesson complete: one divider, right above the passage card, and the pair.
     const title = await screen.findByRole("heading", { name: "Lesson complete" });

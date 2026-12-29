@@ -2,8 +2,9 @@
  * Behaviors (plan 015, 35 and 36): a story line's play button.
  * - a tap plays that line's clip through the app's one player
  * - a line without a clip keeps a disabled button, and plays nothing
- * - leaving the story stops the clip; in a lesson that is the step from a
- *   line into the exercise built on it, which the line would otherwise answer
+ * - leaving the story stops the clip; in a lesson that is the step from the
+ *   last line to the end of the story (plan 019), so no line plays over the
+ *   choice or the quiz
  * - the button's hit area is 44px, and its box is the 36px it was
  * - it shows when it is pressed and when it has the keyboard focus
  */
@@ -82,13 +83,14 @@ describe("a story line in a lesson", () => {
     getMe: pending,
     getReflection: pending,
     postAttempt: pending,
+    markRead: pending,
     completeLesson: pending,
     getReviewDue: pending,
     postReviewAnswer: pending,
   };
   const lesson: LessonOut = { ...MOCK_LESSON, vignette: BEATS };
 
-  it("stops when the lesson moves on to the exercise built on it", async () => {
+  it("plays on when the lesson moves from a line to the next, exercise attached or not", async () => {
     const user = userEvent.setup();
     render(<Runner lesson={lesson} api={stalledApi} />);
     await user.click(screen.getByRole("button", { name: "Continue" })); // Line 2, which the first exercise is cut from.
@@ -96,7 +98,19 @@ describe("a story line in a lesson", () => {
     expect(play).toHaveBeenLastCalledWith(clip("b2"));
     vi.mocked(stop).mockClear();
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByText("There are many guests tonight.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play line 3" })).toBeInTheDocument();
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it("stops when the story ends", async () => {
+    const user = userEvent.setup();
+    render(<Runner lesson={lesson} api={stalledApi} />);
+    for (let i = 1; i < lesson.vignette.length; i++) await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Play line 4" }));
+    expect(play).toHaveBeenLastCalledWith(clip("b4"));
+    vi.mocked(stop).mockClear();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("heading", { level: 1, name: "You have read this chapter." })).toBeInTheDocument();
     expect(stop).toHaveBeenCalled();
   });
 });

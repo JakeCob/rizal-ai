@@ -27,10 +27,21 @@ test("a lesson's first exercises played from the keyboard", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 
-  // Enter twice: the second beat, then the first exercise.
+  // Enter reveals the story line by line, and a fourth Enter ends it (plan
+  // 019: the story plays straight through, then the quiz is a choice).
   await page.locator("body").click({ position: { x: 5, y: 5 } }); // focus back on the page, not the word
   await page.keyboard.press("Enter");
   await expect(story.getByRole("listitem")).toHaveCount(2);
+  await page.keyboard.press("Enter");
+  await expect(story.getByRole("listitem")).toHaveCount(3);
+  await page.keyboard.press("Enter");
+  await expect(story.getByRole("listitem")).toHaveCount(4);
+  await page.keyboard.press("Enter");
+  const quiz = page.getByRole("button", { name: "Take the quiz (6 questions)" });
+  await expect(quiz).toBeVisible();
+
+  // The quiz button takes Enter like any button once it has focus.
+  await quiz.focus();
   await page.keyboard.press("Enter");
   const answer = page.getByRole("group", { name: "Your answer" });
   await expect(page.getByRole("group", { name: "Word bank" })).toBeVisible();
@@ -49,14 +60,13 @@ test("a lesson's first exercises played from the keyboard", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveAttribute("data-result", "correct");
 
-  // Enter continues back to the story.
+  // Enter continues to the next exercise (ex2: A young man arrived); the
+  // story does not come back.
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toBeHidden();
-  await expect(story.getByRole("listitem")).toHaveCount(3);
+  await expect(story).toHaveCount(0);
 
   // On to multiple choice (ex4), then "1" and Enter.
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter"); // ex2: A young man arrived
   for (const k of ["1", "2", "3", "4"]) await page.keyboard.press(k);
   await expect(answer.getByRole("button")).toHaveText(["A", "young", "man", "arrived"]);
   await page.keyboard.press("Enter");

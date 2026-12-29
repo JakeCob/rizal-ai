@@ -17,7 +17,7 @@ import path from "node:path";
 import { composite, contrast, parseTokens, resolveValue, toRgba } from "@/lib/theme/contrast";
 import { Runner } from "./Runner";
 
-/** The mock lesson cut to its first exercise: two beats, ex1, two beats, done. */
+/** The mock lesson cut to its first exercise: four beats, the choice, ex1, done. */
 const SHORT: LessonOut = { ...MOCK_LESSON, exercises: [MOCK_LESSON.exercises[0]] };
 
 function api(): ApiClient {
@@ -27,6 +27,7 @@ function api(): ApiClient {
     getMe: vi.fn(async () => MOCK_USER),
     getReflection: vi.fn(async () => MOCK_REFLECTION),
     postAttempt: vi.fn(async (body) => ({ correct: body.correct, hearts: body.correct ? 5 : 0 })),
+    markRead: vi.fn(async (id: string) => ({ lesson_id: id, streak_count: 1 })),
     completeLesson: vi.fn(async (id: string) => mockComplete(id, [{ exerciseId: SHORT.exercises[0].id, correct: true }])),
     getReviewDue: vi.fn(async () => ({ items: [] })),
     postReviewAnswer: vi.fn(),
@@ -44,8 +45,8 @@ function renderRunner() {
 
 async function playEx1(user: ReturnType<typeof userEvent.setup>, tokens: string[]) {
   const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
-  await cont();
-  await cont();
+  for (let i = 0; i < SHORT.vignette.length; i++) await cont();
+  await user.click(screen.getByRole("button", { name: /take the quiz/i }));
   const bank = screen.getByRole("group", { name: /word bank/i });
   for (const t of tokens) await user.click(within(bank).getByRole("button", { name: t }));
   await user.click(screen.getByRole("button", { name: /^check$/i }));
@@ -57,8 +58,6 @@ describe("end screen sun", () => {
     const user = userEvent.setup();
     const { container } = renderRunner();
     await playEx1(user, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i }));
     expect(await screen.findByRole("heading", { name: "Lesson complete" })).toBeInTheDocument();
     const sun = container.querySelector('svg[data-motif="sun"]');
     expect(sun).not.toBeNull();
@@ -78,8 +77,6 @@ describe("end screen sun", () => {
     const user = userEvent.setup();
     renderRunner();
     await playEx1(user, ["gabi"]);
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-    await user.click(screen.getByRole("button", { name: /continue/i }));
     expect(await screen.findByRole("heading", { name: "Lesson complete" })).toBeInTheDocument();
     expect(screen.getByText(/come back in review/)).toBeInTheDocument();
   });

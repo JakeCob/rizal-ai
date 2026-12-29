@@ -82,7 +82,7 @@ This plan. Tech debt 57 to 60. Rollback: docs/rollback.md, "Plan 017".
 - [x] The home layout baseline (01-tree), from the GitHub runner: the link at the foot of the contents moves it (two runs: the boxes, then the screenshot)
 - [x] Second round, after the owner tried the preview (behaviors 13 to 26): the front page is the home address and the contents move to /chapters; the visit mark and its script are removed; the menu, the logo link, the bands, the hero photograph, the scroll transitions, the cover as the play button, the sun and moon theme button. Tests first for each, except as said in Phase 3. Service worker cache v11.
 - [x] The contents layout baseline again, from the GitHub runner (the wordmark link, the hidden menu, the mark's link)
-- [ ] The owner approves the Tagalog, or the unapproved strings go back to English before the merge
+- [x] The owner approves the Tagalog, or the unapproved strings go back to English before the merge (approved by the owner's word to merge, 2026-12-29, after being told that merging counts as approval)
 - [ ] The owner sees the preview on a phone
 
 ## Phase 3: Implement

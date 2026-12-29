@@ -111,6 +111,7 @@ describe("the end-screen titles", () => {
     getMe: vi.fn(async () => MOCK_USER),
     getReflection: vi.fn(async () => MOCK_REFLECTION),
     postAttempt: vi.fn(async (body) => ({ correct: body.correct, hearts: body.correct ? 5 : 0 })),
+    markRead: vi.fn(async (id: string) => ({ lesson_id: id, streak_count: 1 })),
     completeLesson: vi.fn(async (id: string) => mockComplete(id, [{ exerciseId: SHORT.exercises[0].id, correct: true }])),
     getReviewDue: vi.fn(async () => ({ items: [] })),
     postReviewAnswer: vi.fn(),
@@ -120,19 +121,17 @@ describe("the end-screen titles", () => {
     const user = userEvent.setup();
     const view = withQuery(<Runner lesson={SHORT} api={api()} />);
     const cont = () => user.click(screen.getByRole("button", { name: /continue/i }));
-    await cont();
-    await cont();
+    for (let i = 0; i < SHORT.vignette.length; i++) await cont();
+    await user.click(screen.getByRole("button", { name: /take the quiz/i }));
     const bank = screen.getByRole("group", { name: /word bank/i });
     for (const t of tokens) await user.click(within(bank).getByRole("button", { name: t }));
     await user.click(screen.getByRole("button", { name: /^check$/i }));
     await cont();
-    return { user, view, cont };
+    return { user, view };
   }
 
   it("sets Lesson complete in the book face", async () => {
-    const { cont, view } = await play(["Marami", "ang", "bisita", "ngayong", "gabi"]);
-    await cont();
-    await cont();
+    const { view } = await play(["Marami", "ang", "bisita", "ngayong", "gabi"]);
     expect(await screen.findByRole("heading", { name: "Lesson complete" })).toHaveClass("font-serif");
     expectNoScriptOnControls(view.container);
   });

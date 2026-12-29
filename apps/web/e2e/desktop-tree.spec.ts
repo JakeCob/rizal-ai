@@ -29,12 +29,11 @@ async function playLesson(page: Page) {
   const cont = () => page.getByRole("button", { name: "Continue" }).click();
   const check = () => page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
-  await cont();
-  await cont();
+  // The story's four lines, then the quiz from the screen that ends it (plan 019).
+  for (let i = 0; i < 4; i++) await cont();
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
   await tap(["Marami", "ang", "bisita", "ngayong", "gabi"]);
   await check();
-  await cont();
-  await cont();
   await cont();
   await tap(["A", "young", "man", "arrived"]);
   await check();

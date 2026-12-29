@@ -127,6 +127,8 @@ export type Version = string;
 export type Vignette = Beat[];
 export type PassageId = string;
 export type Text1 = string;
+export type LessonId1 = string;
+export type StreakCount1 = number;
 /**
  * English rendering of the Tagalog reflection
  */
@@ -137,7 +139,7 @@ export type QuotedSpans = QuotedSpan[];
  */
 export type Tl2 = string;
 export type Layers = LayerOut[];
-export type LessonId1 = string;
+export type LessonId2 = string;
 export type Model = string;
 export type PromptVersion = string;
 export type Status = "published" | "fallback";
@@ -172,7 +174,7 @@ export type Units = TreeUnit[];
 export type Hearts3 = number;
 export type Id5 = string;
 export type LastActivityDate = string | null;
-export type StreakCount1 = number;
+export type StreakCount2 = number;
 export type Timezone = string;
 export type TotalXp1 = number;
 
@@ -363,6 +365,14 @@ export interface QuotedSpan {
   text: Text1;
 }
 /**
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "ReadOut".
+ */
+export interface ReadOut {
+  lesson_id: LessonId1;
+  streak_count: StreakCount1;
+}
+/**
  * What the model returns. Tagalog is written first (D02).
  *
  * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
@@ -379,7 +389,7 @@ export interface ReflectionDraft {
  */
 export interface ReflectionOut {
   layers: Layers;
-  lesson_id: LessonId1;
+  lesson_id: LessonId2;
   model: Model;
   prompt_version: PromptVersion;
   reflection: ReflectionDraft | null;
@@ -468,7 +478,7 @@ export interface UserOut {
   hearts: Hearts3;
   id: Id5;
   last_activity_date: LastActivityDate;
-  streak_count: StreakCount1;
+  streak_count: StreakCount2;
   timezone: Timezone;
   total_xp: TotalXp1;
 }

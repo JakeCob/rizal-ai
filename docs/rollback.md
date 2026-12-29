@@ -72,6 +72,10 @@ The clips are files committed under content/audio and named by key; the lessons 
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.
 
+### Plan 019 (the quiz is optional)
+
+API and web. Revert the merge commit of the pull request; that also reverts packages/contracts/schema.json and apps/web/lib/types.generated.ts. Leave the migration in place: `user_progress.read_at` is nullable and the older API ignores it, so no downgrade is needed (to remove it anyway, `alembic downgrade 7c1e5a90b2d4`). After a revert, a chapter that was only read, with no quiz, shows as not done again and the chapter after it locks; the rows are kept, so applying the plan again restores them.
+
 ### Plan 017 (the landing page)
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts), then let Vercel deploy. The home address is the contents page again for everyone, /chapters is gone, and the home layout baseline reverts with the commit. The API and the database need no change. To take down only the Fili cover (for example if its rights are questioned): restore brand/books/fili-title-source.jpg and its crop in scripts/render-books.cjs from commit 4f1f89c, re-run the script, and put back the title page caption in en.ts and tl.ts.

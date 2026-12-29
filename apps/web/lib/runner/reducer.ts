@@ -2,17 +2,19 @@
  * The runner state machine. Pure, so it is tested without React and the
  * component is a thin shell around it.
  *
- * Flow: vignette beats in order. A beat with exercise_after runs that
- * exercise before the next beat. After the last beat, every exercise not yet
- * run plays in order. A listen_tap with no audio counts as already run, so it
- * never shows (plan 014 C). Wrong answers cost nothing (D42): the API
+ * Flow: vignette beats in order, with no exercise in between. After the last
+ * beat comes the choice (plan 019): the chapter is read, and the quiz is
+ * optional. START_QUIZ plays every exercise in order. A beat's exercise_after
+ * is still in the lesson contract, but it no longer interrupts the story. A
+ * listen_tap with no audio counts as already run, so it never shows (plan
+ * 014 C). Wrong answers cost nothing (D42): the API
  * schedules them for review. Nothing here talks to the network.
  */
 import type { LessonOut } from "@/lib/types.generated";
 import { grade, isEmptyResponse, type ExerciseResponse } from "./grade";
 import { isPlayable } from "./playable";
 
-export type Phase = "vignette" | "exercise" | "feedback" | "complete";
+export type Phase = "vignette" | "choice" | "exercise" | "feedback" | "complete";
 
 export interface Result {
   exerciseId: string;
@@ -24,8 +26,6 @@ export interface RunnerState {
   phase: Phase;
   beatIndex: number;
   exerciseIndex: number | null;
-  /** Beat to resume after an exercise attached to a beat; null when in the tail. */
-  resumeBeat: number | null;
   ranKeys: string[];
   xp: number;
   response: ExerciseResponse | null;
@@ -35,6 +35,7 @@ export interface RunnerState {
 
 export type RunnerAction =
   | { type: "NEXT_BEAT" }
+  | { type: "START_QUIZ" }
   | { type: "SET_TOKENS"; tokens: string[] }
   | { type: "CHOOSE_OPTION"; index: number }
   | { type: "CHECK" }
@@ -47,7 +48,6 @@ export function initialState(lesson: LessonOut): RunnerState {
     phase: "vignette",
     beatIndex: 0,
     exerciseIndex: null,
-    resumeBeat: null,
     ranKeys: lesson.exercises.filter((e) => !isPlayable(e)).map((e) => e.exercise.key),
     xp: 0,
     response: null,
@@ -57,38 +57,37 @@ export function initialState(lesson: LessonOut): RunnerState {
   return hasVignette ? base : enterTail(base);
 }
 
-function exerciseIndexForKey(state: RunnerState, key: string): number | null {
-  const idx = state.lesson.exercises.findIndex((e) => e.exercise.key === key);
-  return idx === -1 ? null : idx;
-}
-
 function nextUnrunIndex(state: RunnerState): number | null {
   const idx = state.lesson.exercises.findIndex((e) => !state.ranKeys.includes(e.exercise.key));
   return idx === -1 ? null : idx;
 }
 
-function enterExercise(state: RunnerState, exerciseIndex: number, resumeBeat: number | null): RunnerState {
-  return { ...state, phase: "exercise", exerciseIndex, resumeBeat, response: null };
+function enterExercise(state: RunnerState, exerciseIndex: number): RunnerState {
+  return { ...state, phase: "exercise", exerciseIndex, response: null };
 }
 
 /** Start the remaining exercises, or finish if none are left. */
 function enterTail(state: RunnerState): RunnerState {
   const next = nextUnrunIndex(state);
-  if (next === null) return { ...state, phase: "complete", exerciseIndex: null, resumeBeat: null };
-  return enterExercise(state, next, null);
+  if (next === null) return { ...state, phase: "complete", exerciseIndex: null };
+  return enterExercise(state, next);
 }
 
 function nextBeat(state: RunnerState): RunnerState {
-  const beat = state.lesson.vignette[state.beatIndex];
-  const attached = beat?.exercise_after ?? null;
-  if (attached && !state.ranKeys.includes(attached)) {
-    const idx = exerciseIndexForKey(state, attached);
-    if (idx !== null) return enterExercise(state, idx, state.beatIndex + 1);
-  }
   if (state.beatIndex + 1 < state.lesson.vignette.length) {
     return { ...state, beatIndex: state.beatIndex + 1 };
   }
-  return enterTail(state);
+  return { ...state, phase: "choice" };
+}
+
+/** Whether the lesson has an exercise left to play, so the choice can offer the quiz. */
+export function hasQuiz(state: RunnerState): boolean {
+  return nextUnrunIndex(state) !== null;
+}
+
+function startQuiz(state: RunnerState): RunnerState {
+  const next = nextUnrunIndex(state);
+  return next === null ? state : enterExercise(state, next);
 }
 
 function check(state: RunnerState): RunnerState {
@@ -108,20 +107,15 @@ function check(state: RunnerState): RunnerState {
 function afterFeedback(state: RunnerState): RunnerState {
   const item = state.exerciseIndex === null ? null : state.lesson.exercises[state.exerciseIndex];
   const ranKeys = item ? [...state.ranKeys, item.exercise.key] : state.ranKeys;
-  const next: RunnerState = { ...state, ranKeys, exerciseIndex: null, response: null };
-  if (state.resumeBeat !== null) {
-    if (state.resumeBeat < state.lesson.vignette.length) {
-      return { ...next, phase: "vignette", beatIndex: state.resumeBeat, resumeBeat: null };
-    }
-    return enterTail({ ...next, resumeBeat: null });
-  }
-  return enterTail(next);
+  return enterTail({ ...state, ranKeys, exerciseIndex: null, response: null });
 }
 
 export function reduce(state: RunnerState, action: RunnerAction): RunnerState {
   switch (action.type) {
     case "NEXT_BEAT":
       return state.phase === "vignette" ? nextBeat(state) : state;
+    case "START_QUIZ":
+      return state.phase === "choice" ? startQuiz(state) : state;
     case "SET_TOKENS":
       return state.phase === "exercise" ? { ...state, response: { tokens: action.tokens } } : state;
     case "CHOOSE_OPTION":

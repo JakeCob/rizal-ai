@@ -1,9 +1,12 @@
 /**
  * The first deliverable, made executable: on a phone viewport, open the
- * contents page, start the current lesson, play the vignette and every exercise,
- * reach the completion screen with the XP total and the "In Rizal's voice"
- * card, and see the chapter read on home afterwards. Runs against the
- * mock API (NEXT_PUBLIC_API_MODE=mock set by playwright.config.ts).
+ * contents page, start the current lesson, read the story straight through,
+ * choose the quiz on the screen that ends it (plan 019: the quiz is optional),
+ * play every exercise, reach the completion screen with the XP total and the
+ * "In Rizal's voice" card, and see the chapter read on home afterwards. A
+ * second case reads the story and goes back without the quiz: the chapter is
+ * read all the same. Runs against the mock API (NEXT_PUBLIC_API_MODE=mock set
+ * by playwright.config.ts).
  *
  * Also asserts the two non-functional requirements the app can already
  * prove: no horizontal scroll at 375px, and exercise transitions well under
@@ -43,8 +46,18 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   const cont = () => page.getByRole("button", { name: "Continue" }).click();
   const check = () => page.getByRole("button", { name: "Check" }).click();
 
+  // The story plays straight through: three more lines, then the choice.
   await cont();
-  await cont(); // ex1
+  await expect(page.getByText("Marami ang bisita ngayong gabi.")).toBeVisible();
+  await cont();
+  await expect(page.getByText("Dumating ang isang binata.")).toBeVisible();
+  await cont();
+  await expect(page.getByText("Siya si Crisostomo Ibarra.")).toBeVisible();
+  await cont();
+  await expect(page.getByRole("heading", { level: 1, name: "You have read this chapter." })).toBeVisible();
+  await expect(page.getByText("The quiz is optional. You can come back to it any time.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to contents" })).toHaveAttribute("href", "/chapters");
+  await page.getByRole("button", { name: "Take the quiz (6 questions)" }).click(); // ex1
   await tapTokens(page, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
 
   // Transition timing: from tapping Check to the feedback sheet being visible.
@@ -53,8 +66,6 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveAttribute("data-result", "correct");
   expect(Date.now() - t0).toBeLessThan(200);
 
-  await cont();
-  await cont();
   await cont(); // ex2
   await tapTokens(page, ["A", "young", "man", "arrived"]);
   await check();
@@ -108,10 +119,34 @@ test("plays the placeholder lesson end to end on a phone", async ({ page }) => {
   await expect(page.getByText("5 exercises are ready to review.")).toBeVisible();
 });
 
+test("a reader who skips the quiz still has the chapter read", async ({ page }) => {
+  await page.goto("/chapters");
+  await expect(page.getByRole("main").getByText("0 of 1 chapters read")).toBeVisible();
+  await page.getByRole("link", { name: /Placeholder: the dinner.*current/ }).click();
+  await expect(page.getByText("May hapunan sa bahay ni Kapitan Tiago.")).toBeVisible();
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Continue" }).click();
+
+  // The end of the story: the chapter is read, and the quiz is a choice.
+  await expect(page.getByRole("heading", { level: 1, name: "You have read this chapter." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take the quiz (6 questions)" })).toBeVisible();
+  await expect(page.getByText("The quiz is optional. You can come back to it any time.")).toBeVisible();
+  await page.locator('[data-read="saved"]').waitFor();
+
+  // Back to the contents without the quiz: the chapter is read.
+  const back = page.getByRole("link", { name: "Back to contents" });
+  await expect(back).toHaveAttribute("href", "/chapters");
+  await back.click();
+  await expect(page).toHaveURL(/\/chapters$/);
+  await expect(page.getByRole("main").getByText("1 of 1 chapters read")).toBeVisible();
+  await expect(page.getByText("You have read every chapter so far.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*read$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Placeholder: the dinner.*current/ })).toHaveCount(0);
+});
+
 test("a wrong answer shows the correct answer and costs nothing", async ({ page }) => {
   await page.goto("/lesson/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
   await tapTokens(page, ["gabi"]);
   await page.getByRole("button", { name: "Check" }).click();
   const sheet = page.getByRole("status");

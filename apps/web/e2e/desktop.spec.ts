@@ -181,8 +181,15 @@ test("a lesson, its end screens and practice fit the 720px reading column", asyn
   await cont(page);
   await page.screenshot({ path: `${OUT}/desktop-vignette-011.png`, animations: "disabled" });
 
-  // The first exercise and its feedback.
+  // The story plays straight through (plan 019); the quiz is chosen at its end.
   await cont(page);
+  await cont(page);
+  await cont(page);
+  await expect(page.getByRole("heading", { name: "You have read this chapter." })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: /Take the quiz/ }).click();
+
+  // The first exercise and its feedback.
   await expectExerciseBalanced(page);
   await tapTokens(page, ["Marami", "ang", "bisita", "ngayong", "gabi"]);
   await expectNoHorizontalOverflow(page);
@@ -193,9 +200,7 @@ test("a lesson, its end screens and practice fit the 720px reading column", asyn
   await expectFooterInFrame(page);
   await page.screenshot({ path: `${OUT}/desktop-lesson-011.png`, animations: "disabled" });
 
-  // The rest of the lesson, answered correctly.
-  await cont(page);
-  await cont(page);
+  // The rest of the quiz, answered correctly.
   await cont(page);
   await tapTokens(page, ["A", "young", "man", "arrived"]);
   await check(page);

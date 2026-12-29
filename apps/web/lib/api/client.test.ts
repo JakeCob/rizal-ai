@@ -151,3 +151,23 @@ describe("createMockClient progress state", () => {
     expect((await client.getReviewDue()).items).toEqual([]);
   });
 });
+
+describe("markRead (plan 019)", () => {
+  it("posts to the lesson's read address", async () => {
+    const spy = fetchReturning(200, { lesson_id: "L1", streak_count: 1 });
+    const client = createHttpClient("http://api.test", async () => "tok");
+    await expect(client.markRead("L1")).resolves.toEqual({ lesson_id: "L1", streak_count: 1 });
+    expect(spy.mock.calls[0][0]).toBe("http://api.test/lessons/L1/read");
+    expect(spy.mock.calls[0][1].method).toBe("POST");
+  });
+
+  it("in mock mode marks the chapter done in the contents with no quiz, and gives no XP", async () => {
+    const client = createMockClient();
+    const before = (await client.getMe()).total_xp;
+    await client.markRead(LESSON_ID);
+    const lessons = (await client.getTree()).units.flatMap((u) => u.lessons);
+    expect(lessons.find((l) => l.id === LESSON_ID)?.status).toBe("done");
+    expect((await client.getMe()).total_xp).toBe(before);
+    await expect(client.markRead("other")).rejects.toMatchObject({ status: 404 });
+  });
+});

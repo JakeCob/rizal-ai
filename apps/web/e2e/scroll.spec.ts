@@ -3,14 +3,15 @@
  * under the fixed footer. After each vignette Continue, the current beat's
  * bottom edge is at or above the footer's top edge. A separate spec with its
  * own short viewport, so lesson.spec.ts and its 200ms check keep theirs.
- * The post-exercise beat (b3) is checked too: it is the case a scroll-to-top
- * on the way back from an exercise would break.
+ * The story plays straight through since plan 019 (the quiz comes after it,
+ * by choice), so every beat is checked in turn; b3 is the first one that
+ * starts under the footer on this screen.
  * Runs against the mock API (playwright.config.ts).
  */
 import { expect, test } from "@playwright/test";
 
-// 330px tall: short enough that the beat revealed after an exercise (b3)
-// starts under the footer, so the return path needs a real scroll.
+// 330px tall: short enough that the third beat (b3) starts under the footer,
+// so revealing it needs a real scroll.
 // SCROLL_E2E_BASE_URL points the spec at a production server (next build and
 // next start), where React runs effects once; pnpm dev's StrictMode runs them
 // twice and can mask an ordering bug between Runner and VignettePlayer.
@@ -37,13 +38,8 @@ test("keeps the current beat above the footer as the vignette advances", async (
 
   await cont(); // b2
   await expect.poll(currentClearsFooter).toBe(true);
-  await cont(); // ex1
-  const bank = page.getByRole("group", { name: "Word bank" });
-  for (const t of ["Marami", "ang", "bisita", "ngayong", "gabi"]) {
-    await bank.getByRole("button", { name: t, exact: true }).click();
-  }
-  await page.getByRole("button", { name: "Check" }).click();
-  await cont(); // back to the vignette, b3
+  await cont(); // b3
+  await expect(page.getByText("Dumating ang isang binata.")).toBeVisible();
   await expect.poll(currentClearsFooter).toBe(true);
   await cont(); // b4, the story's final beat: the garland closes it (plan 013 G)
   await expect.poll(currentClearsFooter).toBe(true);
