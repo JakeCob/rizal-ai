@@ -24,6 +24,7 @@ import { LESSON_ID, MOCK_LESSON, MOCK_TREE } from "@/lib/api/fixtures";
 import { en } from "@/lib/i18n/en";
 import { setLang } from "@/lib/i18n";
 import { tl } from "@/lib/i18n/tl";
+import { TALK_KEY, resetTalk } from "@/lib/talk/switch";
 import type { LessonOut } from "@/lib/types.generated";
 import { Landing } from "./Landing";
 
@@ -71,6 +72,7 @@ function open() {
 
 beforeEach(() => {
   localStorage.clear();
+  resetTalk();
   setLang("en");
   api.getTree.mockReset().mockResolvedValue(MOCK_TREE);
   api.getLesson.mockReset().mockResolvedValue(VOICED);
@@ -153,7 +155,29 @@ describe("the landing page", () => {
     expect(screen.getByText("Read and hear Noli Me Tángere in short chapters, retold in today's Tagalog, with a quiz after each.")).toBeInTheDocument();
   });
 
-  it("says talking to Piso is coming later, and that Piso is an AI character of Rizal whose words are not Rizal's own", () => {
+  it("invites to the chat on the Talk page, in Piso's words, and still says that Piso's words are not Rizal's own (plan 031)", () => {
+    open();
+    const talk = screen.getByRole("region", { name: "Talk to Piso" });
+    const link = within(talk).getByRole("link", { name: "Talk to me" });
+    expect(link).toHaveAttribute("href", "/talk");
+    // Piso's coin is in the button, as a picture a screen reader passes over.
+    expect(link.querySelector("[data-piso]")).toHaveAttribute("aria-hidden", "true");
+    expect(within(talk).queryByText("Coming later")).toBeNull();
+    // The label comes before the invitation.
+    const label = within(talk).getByText(/They are not Rizal.s own words/);
+    expect(label.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("invites in Tagalog in the owner's words (plan 031)", () => {
+    setLang("tl");
+    open();
+    const talk = screen.getByRole("region", { name: "Kausapin si Piso" });
+    expect(within(talk).getByRole("link", { name: "Kausapin mo ako" })).toHaveAttribute("href", "/talk");
+  });
+
+  it("says talking to Piso is coming later, with no link, on a device that hid the chat", () => {
+    localStorage.setItem(TALK_KEY, "off");
+    resetTalk();
     open();
     const talk = screen.getByRole("region", { name: "Talk to Piso" });
     expect(within(talk).getByText("Coming later")).toBeInTheDocument();
