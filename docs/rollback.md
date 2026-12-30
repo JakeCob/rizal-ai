@@ -76,6 +76,10 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
 
+### Plan 030 (what a shared link shows)
+
+Web only. Revert the merge commit of the pull request and let Vercel deploy. A pasted address is a bare address again. Sites that stored a preview keep showing it until they read the page again, and the picture's address then answers 404, which they show as no picture. Nothing else reads these tags: the app, the API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 029 (Piso in the chat, and the greeting)
 
 Web only. Revert the merge commit of the pull request and let Vercel deploy. The coin is on the round button only again, and nothing greets. To take away the greeting alone, remove `<Greeting />` from components/talk/TalkButton.tsx and its test file. A device that opened the chat keeps a stored rizalai.talk.met, which older code never reads, so nothing needs cleaning. The API, the database, the service worker and the layout baselines need no change.

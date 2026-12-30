@@ -11,3 +11,4 @@ so re-run the script after any change to the crops and commit this file with the
 - `9b09bc1fd8e5d1e2671e2647ca21a713` public/icon-maskable-512.png
 - `612b08c87d74eb5bc3cd254f946718b1` public/logo/mark-64.png
 - `846e9179f27a0c6121acd6ccefebc09f` public/logo/mark-128.png
+- `2238125022451914ee2bc0acea588706` public/share/rizalai.jpg
