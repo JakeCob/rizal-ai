@@ -39,6 +39,27 @@ import { roundButton, turnOn, walk } from "./talk";
 
 /** A file of the chat that is fetched on demand: on the dev server its address holds its module's path. */
 const CHAT_FILE = /Talk(Button|Window|PageChat)/;
+
+/**
+ * Of the files asked for, the ones that hold the chat's code, by the part they hold.
+ *
+ * A name alone does not tell. Turbopack (the bundler of `pnpm dev`, of GitHub's
+ * run and of the real build) gives a page that may ask for a part a pointer of
+ * a few hundred bytes, named after the part, which only lists the files to
+ * fetch once the part is wanted. The Talk page gets one with the chat off
+ * (647 bytes when this was written). It is not the chat, so it is left out
+ * here, by what it holds: it calls itself an "async loader" and is under 2 kB.
+ * The other bundler (`next dev` with no flag) makes no pointers.
+ */
+async function chatParts(page: Page, asked: string[]): Promise<string[]> {
+  const parts = new Set<string>();
+  for (const url of new Set(asked)) {
+    const body = await (await page.request.get(url)).text();
+    if (body.length < 2000 && body.includes("async loader")) continue;
+    parts.add(CHAT_FILE.exec(url)![0]);
+  }
+  return [...parts].sort();
+}
 const SIZES = [
   [320, 568],
   [375, 667],
@@ -80,24 +101,22 @@ test("the test link turns the chat on, it stays on, and ?talk=off ends it", asyn
 test("off, a page holds nothing of the chat and asks for none of its files; on, it asks for them", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (request) => {
-    if (CHAT_FILE.test(request.url())) asked.push(new URL(request.url()).pathname);
+    if (CHAT_FILE.test(request.url())) asked.push(request.url());
   });
   for (const path of [...PAGES, "/talk", "/practice"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     expect(await page.locator("[data-talk], #talk-button, [role=dialog]").count(), path).toBe(0);
   }
-  expect(asked).toEqual([]);
+  expect(await chatParts(page, asked)).toEqual([]);
 
   await page.goto("/works?talk=on");
   await expect(roundButton(page)).toBeVisible();
-  expect(asked.some((file) => file.includes("TalkButton"))).toBe(true);
-  expect(asked.some((file) => file.includes("TalkWindow"))).toBe(true);
-  // The Talk page's chat is a file of its own, asked for only now that the chat is on.
-  expect(asked.some((file) => file.includes("TalkPageChat"))).toBe(false);
+  // The Talk page's chat is a file of its own, asked for only on that page.
+  await expect.poll(() => chatParts(page, asked)).toEqual(["TalkButton", "TalkWindow"]);
   await page.goto("/talk");
   await expect(page.getByRole("log", { name: "Conversation" })).toBeVisible();
-  expect(asked.some((file) => file.includes("TalkPageChat"))).toBe(true);
+  expect(await chatParts(page, asked)).toEqual(["TalkButton", "TalkPageChat", "TalkWindow"]);
 });
 
 for (const [width, height] of SIZES) {
