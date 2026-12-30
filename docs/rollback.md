@@ -76,6 +76,10 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
 
+### Plan 026 (the chat's character is Piso)
+
+Web only. Revert the plan's commits (or the merge commit of the pull request, which takes the hidden chat of plan 023 with it) and let Vercel deploy. The front page's and the Talk page's "Talk to Piso" and the line under it say "Talk to Rizal" again, and the tab title with them. The API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 024 (page titles)
 
 Web only. Revert the merge commit of the pull request and let Vercel deploy. Every tab says "RizalAI" again. The API, the database, the service worker and the layout baselines need no change.
