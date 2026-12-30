@@ -68,4 +68,7 @@ filterwarnings = ["error::DeprecationWarning:rizalai.*"]
 
 [tool.coverage.run]
 source = ["src/rizalai"]
+# The database driver runs inside greenlets, and the chat's embedding call runs
+# in a thread: without these, lines after such a call are reported as never run.
+concurrency = ["greenlet", "thread"]
 omit = ["src/rizalai/cli.py"]

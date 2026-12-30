@@ -18,6 +18,7 @@ from rizalai.lessons.router import router as lessons_router
 from rizalai.logging_setup import configure_logging
 from rizalai.progress.review import router as review_router
 from rizalai.progress.router import router as progress_router
+from rizalai.talk.router import router as talk_router
 from rizalai.users.router import router as users_router
 
 
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(reflection_router)
     app.include_router(session_router)
     app.include_router(audio_router)
+    app.include_router(talk_router)
     return app
 
 

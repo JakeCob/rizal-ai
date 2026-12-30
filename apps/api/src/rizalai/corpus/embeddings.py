@@ -3,7 +3,9 @@
 FakeEmbedder: deterministic, no network, used by tests and by local runs
 without a key. DeepInfraEmbedder: hosted bge-m3 dense vectors. The hosted
 endpoint does not expose bge-m3 lexical weights, so sparse is None there;
-see docs/tech-debt.md item 8.
+see docs/tech-debt.md item 8. OpenRouterEmbedder: the same model through
+OpenRouter's embeddings endpoint, so that the chat's model and its search
+can run on one key (plan 033, D59).
 """
 
 import hashlib
@@ -19,6 +21,8 @@ from rizalai.config import Settings
 from rizalai.db.models import EMBEDDING_DIMS
 
 DEEPINFRA_URL = "https://api.deepinfra.com/v1/inference/{model}"
+OPENROUTER_EMBEDDINGS_URL = "https://openrouter.ai/api/v1/embeddings"
+OPENROUTER_EMBEDDINGS_MODEL = "baai/bge-m3"
 
 
 @dataclass(frozen=True)
@@ -84,9 +88,44 @@ class DeepInfraEmbedder:
         return out
 
 
+class OpenRouterEmbedder:
+    """bge-m3 through OpenRouter. The request and the reply are OpenAI's
+    embeddings shapes: the texts under "input", and one entry per text under
+    "data", each with the index of its text."""
+
+    def __init__(
+        self, api_key: str, model: str = OPENROUTER_EMBEDDINGS_MODEL, client: httpx.Client | None = None
+    ) -> None:
+        self.model = model
+        self._client = client or httpx.Client(timeout=60.0)
+        self._headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+
+    def embed(self, texts: list[str]) -> list[Embedding]:
+        response = self._client.post(
+            OPENROUTER_EMBEDDINGS_URL, headers=self._headers, json={"model": self.model, "input": texts}
+        )
+        response.raise_for_status()
+        data = sorted(response.json()["data"], key=lambda entry: entry["index"])
+        if len(data) != len(texts):
+            raise ValueError(f"got {len(data)} vectors for {len(texts)} texts")
+        out: list[Embedding] = []
+        for entry in data:
+            vec = entry["embedding"]
+            if len(vec) != EMBEDDING_DIMS:
+                raise ValueError(f"unexpected embedding dimension {len(vec)}, expected {EMBEDDING_DIMS}")
+            out.append(Embedding(dense=[float(v) for v in vec], sparse=None, model=self.model))
+        return out
+
+
 def embedder_from_settings(settings: Settings) -> Embedder:
     if settings.embeddings_provider == "fake":
         return FakeEmbedder()
+    if settings.embeddings_provider == "openrouter":
+        if not settings.openrouter_api_key:
+            raise ValueError("OPENROUTER_API_KEY is required for the openrouter embeddings provider")
+        return OpenRouterEmbedder(
+            api_key=settings.openrouter_api_key, model=settings.embeddings_model.lower()
+        )
     if not settings.embeddings_api_key:
         raise ValueError("EMBEDDINGS_API_KEY is required for the deepinfra provider")
     return DeepInfraEmbedder(api_key=settings.embeddings_api_key, model=settings.embeddings_model)

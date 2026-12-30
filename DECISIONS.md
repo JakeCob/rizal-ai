@@ -588,3 +588,25 @@ Decision, in three parts.
 
 Consequences: the empty chat has one line of hint and nothing else, and no links before the text box. The first screen shows the coin and, once per load, its greeting. The keyboard part cannot be shown in a test here: no browser on the dev machine or the GitHub runner has a phone's keyboard. What is tested is that the tag is sent and that the sheet keeps its text box in view in windows the size a phone has left. Whether it is right on the owner's phone is for the owner to say after the deploy.
 
+## D59. Piso's first real answers: retrieval by meaning, the Life page as a source, and a narrower quote rule
+
+Status: accepted for building, 2026-12-30. Adds to D10 and D50. The owner's choices it waits on are listed at its end
+
+Context: on the day the site was shared the owner asked Piso "Sino ang panganay na kapatid ni Jose Rizal", got the stand-in's one sample answer, and asked "why cant it answer?". Told that no chatbot was behind it yet, and offered a first version with one of plan 018's four retrieval methods and the comparison after, the owner said: "yes pls start building the real chatbot". Plan 018 (phase E) and D50 settled what the chat must do. This entry records what building the first version decided.
+
+Decision:
+
+1. The first method is plain retrieval by meaning. The question is embedded with bge-m3 and compared with the stored passages. The other three methods of plan 018, and the comparison between them, come after this one answers.
+2. The chat answers from two kinds of stored passage: the editions of the novel, and the site's own Life page, loaded as notes in both languages (content/sources/life.json, built from the page's strings and held equal to them by a test). The owner's first question was about his family, and nothing of Rizal's that is stored says who his eldest sister was. A note is the site's writing: the chat may answer from it and may never quote it.
+3. A quote in the chat is narrower than on the "In Rizal's voice" card (D03). The card may cite a translation with its translator named. The chat speaks in the first person as Rizal, so the only words it may show as his are from his own text, word for word, checked by code. A translation's words or a note's words in quotation marks fail the reply. So do any words in quotation marks that are no checked quote, except a run copied from a note, which is how a title stands.
+4. A reply that fails a check is asked for once more. After a second failure no answer is sent, and the chat shows that none arrived. A wrong answer is not repaired by code.
+5. The spoiler rule: the passages found are ranked by closeness. If the closest is in a chapter past the one the learner would read next, the chat warns and calls no model. Otherwise it answers, and passages from chapters not yet reached are kept from the model unless the reader agreed.
+6. Limits: 10 messages a day for a learner and 1,000 for the app, as SPEC.md 4.2 says. A network address gets 50 and not 10, because a school is one address. The month's budget is 10 US dollars, counted from the cost the provider reports for each call. Days and months are Manila's. A message is counted just before the model is called, so a warning costs the reader nothing.
+7. No message is stored or logged. One new table holds counts. A network address is kept only as a keyed hash.
+8. The server has one switch, TALK_ENABLED, off by default. With it off the endpoint answers 404 and needs no key.
+9. Embeddings can also come through OpenRouter, the same model as D10 chose (bge-m3, 1024 numbers), so that one key serves the chat's model and its search. D10's DeepInfra stays. Which one production uses is the owner's choice.
+
+Waiting on the owner: the OpenRouter key (issue 5); which embeddings key (one OpenRouter key, or a DeepInfra key as well); which model, from a comparison on the test set; three new Tagalog source labels; and the word to switch it on.
+
+Consequences: the chat cannot answer what its sources do not hold, and today they hold one novel and one page about his life. It will say it does not know about El Filibusterismo's story, his letters and his essays until those are added with their rights recorded (plan 018). Production needs a one-time run that loads the notes and embeds every passage, which writes to the passages table only. The plan is docs/plans/033-piso-answers.md.
+

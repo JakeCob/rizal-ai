@@ -299,3 +299,53 @@ async def test_with_no_store_folder_set_bootstrap_audio_serves_the_content_direc
     assert "clips: 0 copied to the audio store" in lines
     assert await audio_urls(engine) == {ref: f"{BASE}/{keys[ref]}" for ref in REFS}
     assert clips_in(tmp_path / "store") is None
+
+
+# `rizalai talk-sources` (plan 033): the notes on Rizal's life become passages, and
+# with --embed every passage that has no vector gets one. It touches nothing else.
+
+
+def _life_file(content_dir: Path, *notes: tuple[str, str, str]) -> None:
+    import json
+
+    (content_dir / "sources").mkdir(exist_ok=True)
+    data = {"notes": [{"key": key, "en": en, "tl": tl} for key, en, tl in notes]}
+    (content_dir / "sources" / "life.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+async def _life_rows(engine: AsyncEngine) -> list[tuple[str, str, bool]]:
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            select(SourcePassage.language, SourcePassage.text, SourcePassage.embedding.is_not(None))
+            .where(SourcePassage.work == "life")
+            .order_by(SourcePassage.language, SourcePassage.paragraph_index)
+        )
+        return [tuple(r) for r in rows]
+
+
+async def test_talk_sources_loads_the_notes_and_embeds_on_request(
+    engine: AsyncEngine, content: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _life_file(
+        content, ("born", "Born: June 19, 1861, in Calamba.", "Ipinanganak: Hunyo 19, 1861, sa Calamba.")
+    )
+    assert await run("talk-sources", "--content-dir", str(content)) == 0
+    assert await _life_rows(engine) == [
+        ("en", "Born: June 19, 1861, in Calamba.", False),
+        ("tl", "Ipinanganak: Hunyo 19, 1861, sa Calamba.", False),
+    ]
+    out = capsys.readouterr().out
+    assert "2 notes on Rizal's life" in out and "embedded 0" in out and "2 passages have no vector" in out
+
+    assert await run("talk-sources", "--content-dir", str(content), "--embed") == 0
+    assert [embedded for _, _, embedded in await _life_rows(engine)] == [True, True]
+    assert "embedded 2" in capsys.readouterr().out
+    async with engine.connect() as conn:
+        assert await conn.scalar(text("select count(*) from units")) == 0
+
+
+async def test_talk_sources_says_so_when_the_file_is_missing(
+    content: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await run("talk-sources", "--content-dir", str(content)) == 1
+    assert "life.json" in capsys.readouterr().out

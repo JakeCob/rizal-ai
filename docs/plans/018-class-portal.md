@@ -260,9 +260,9 @@ All four implement one protocol (question and history in; answer, passages used 
 
 - [x] The decision entry superseding D43, and SPEC.md 4.2 rewritten, both approved by the owner (D50, approved 2026-12-29: "yes, approve both")
 - [ ] Sources added, with provenance; the test set written and reviewed by the owner
-- [ ] Contracts first: chat request and answer (answer, quotes, passages used)
-- [ ] The retrieval protocol and its fake; the quote check reused from the voice card
-- [ ] Limits: 10 a day per learner, 1,000 a day for the app, the monthly budget, and the length caps, tested with the fake; a test starts a new session and is still limited
+- [x] Contracts first: chat request and answer (answer, quotes, passages used) (plan 033)
+- [ ] The retrieval protocol and its fake; the quote check reused from the voice card (plan 033 built the first variant and a stricter quote check, D59; the protocol comes with the second variant)
+- [x] Limits: 10 a day per learner, 1,000 a day for the app, the monthly budget, and the length caps, tested with the fake; a test starts a new session and is still limited (plan 033)
 - [ ] Plain RAG, then long context, then agentic retrieval, then GraphRAG, each test first
 - [ ] The comparison run and its write-up; the default chosen
 - [ ] The Talk page and the lesson's button at 375px and on a PC; strings in en.ts and tl.ts; keyboard and screen reader checks

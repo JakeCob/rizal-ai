@@ -39,10 +39,25 @@ class LLMClient(Protocol):
     async def generate(self, system: str, user: str, schema: type[T]) -> T: ...
 
 
+async def generate_with_cost[S: BaseModel](
+    llm: LLMClient, system: str, user: str, schema: type[S]
+) -> tuple[S, float | None]:
+    """generate(), and what the call cost in US dollars when the client can
+    say. None means unknown, and the caller counts its own estimate. The
+    chat's budget is kept from this (plan 033)."""
+    costed = getattr(llm, "generate_costed", None)
+    if costed is not None:
+        result: tuple[S, float | None] = await costed(system, user, schema)
+        return result
+    return await llm.generate(system, user, schema), None
+
+
 class FakeLLMClient:
     model = "fake"
 
     def __init__(self) -> None:
+        # What generate_costed reports for a call. None: no cost is known.
+        self.cost: float | None = None
         self._queue: deque[dict[str, Any]] = deque()
         self.calls = 0
         self.last_system_prompt = ""
@@ -58,6 +73,9 @@ class FakeLLMClient:
         if not self._queue:
             raise LLMError("FakeLLMClient has no queued draft")
         return schema.model_validate(self._queue.popleft())
+
+    async def generate_costed(self, system: str, user: str, schema: type[T]) -> tuple[T, float | None]:
+        return await self.generate(system, user, schema), self.cost
 
 
 def strict_json_schema(schema: type[BaseModel]) -> dict[str, Any]:
@@ -96,6 +114,11 @@ class OpenRouterLLMClient:
         }
 
     async def generate(self, system: str, user: str, schema: type[T]) -> T:
+        return (await self.generate_costed(system, user, schema))[0]
+
+    async def generate_costed(self, system: str, user: str, schema: type[T]) -> tuple[T, float | None]:
+        """The reply, and the call's cost. OpenRouter reports usage.cost on
+        every completion, in credits, and one credit is one US dollar."""
         body = {
             "model": self.model,
             "max_tokens": self._max_tokens,
@@ -117,9 +140,15 @@ class OpenRouterLLMClient:
             raise LLMError(f"openrouter returned {response.status_code}: {response.text[:200]}")
 
         try:
-            choice = response.json()["choices"][0]
-        except (KeyError, IndexError, ValueError) as exc:
+            payload = response.json()
+            choice = payload["choices"][0]
+        except (KeyError, IndexError, ValueError, TypeError) as exc:
             raise LLMError("openrouter response had no choices") from exc
+        usage = payload.get("usage") if isinstance(payload, dict) else None
+        reported = usage.get("cost") if isinstance(usage, dict) else None
+        cost = (
+            float(reported) if isinstance(reported, int | float) and not isinstance(reported, bool) else None
+        )
         if choice.get("finish_reason") == "content_filter":
             raise LLMError("model refused the request")
         message = choice.get("message") or {}
@@ -129,7 +158,7 @@ class OpenRouterLLMClient:
 
         text = _FENCE.sub("", content.strip())
         try:
-            return schema.model_validate(json.loads(text))
+            return schema.model_validate(json.loads(text)), cost
         except (json.JSONDecodeError, ValidationError) as exc:
             raise LLMError(f"model output did not match {schema.__name__}: {exc}") from exc
 
@@ -162,7 +191,7 @@ class AnthropicLLMClient:
         return parsed
 
 
-def build_llm_client(settings: Settings, model: str | None = None) -> LLMClient:
+def build_llm_client(settings: Settings, model: str | None = None, max_tokens: int = 4096) -> LLMClient:
     chosen = model or settings.llm_model
     if settings.llm_provider == "fake":
         return FakeLLMClient()
@@ -170,11 +199,15 @@ def build_llm_client(settings: Settings, model: str | None = None) -> LLMClient:
         if not settings.openrouter_api_key:
             raise ValueError("OPENROUTER_API_KEY is required for the openrouter provider")
         return OpenRouterLLMClient(
-            api_key=settings.openrouter_api_key, model=chosen or OPENROUTER_DEFAULT_MODEL
+            api_key=settings.openrouter_api_key,
+            model=chosen or OPENROUTER_DEFAULT_MODEL,
+            max_tokens=max_tokens,
         )
     if not settings.anthropic_api_key:
         raise ValueError("ANTHROPIC_API_KEY is required for the anthropic provider")
-    return AnthropicLLMClient(api_key=settings.anthropic_api_key, model=chosen or ANTHROPIC_DEFAULT_MODEL)
+    return AnthropicLLMClient(
+        api_key=settings.anthropic_api_key, model=chosen or ANTHROPIC_DEFAULT_MODEL, max_tokens=max_tokens
+    )
 
 
 @lru_cache

@@ -155,13 +155,40 @@ export type Reps = number;
 export type State1 = string;
 export type Items = ReviewItemOut[];
 export type Id3 = string;
+export type Language1 = "es" | "tl" | "en";
+export type Source = string;
+export type Text2 = string;
+export type Passages1 = TalkPassage[];
+export type PassageId1 = string;
+export type Text3 = string;
+export type Quotes = TalkQuote[];
+export type Text4 = string;
+export type Answer = string;
+export type Question1 = string;
+export type AllowSpoilers = boolean;
+/**
+ * @maxItems 6
+ */
+export type History =
+  | []
+  | [TalkExchange]
+  | [TalkExchange, TalkExchange]
+  | [TalkExchange, TalkExchange, TalkExchange]
+  | [TalkExchange, TalkExchange, TalkExchange, TalkExchange]
+  | [TalkExchange, TalkExchange, TalkExchange, TalkExchange, TalkExchange]
+  | [TalkExchange, TalkExchange, TalkExchange, TalkExchange, TalkExchange, TalkExchange];
+export type Lang = "en" | "tl";
+export type Question2 = string;
+export type Opens = ("tomorrow" | "next_month") | null;
+export type Status1 = "answered" | "spoiler_warning" | "resting";
+export type Id4 = string;
 export type Chapters = number[];
 export type EstimatedMinutes1 = number;
-export type Id4 = string;
+export type Id5 = string;
 export type OrderIndex1 = number;
 export type Published = boolean;
 export type Slug1 = string;
-export type Status1 = "locked" | "active" | "done";
+export type Status2 = "locked" | "active" | "done";
 export type Title1 = string;
 export type TitleTl = string | null;
 export type XpReward = number;
@@ -172,7 +199,7 @@ export type Title2 = string;
 export type TitleTl1 = string | null;
 export type Units = TreeUnit[];
 export type Hearts3 = number;
-export type Id5 = string;
+export type Id6 = string;
 export type LastActivityDate = string | null;
 export type StreakCount2 = number;
 export type Timezone = string;
@@ -437,6 +464,72 @@ export interface ReviewItemOut {
 }
 /**
  * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "TalkAnswer".
+ */
+export interface TalkAnswer {
+  passages: Passages1;
+  quotes: Quotes;
+  text: Text4;
+}
+/**
+ * One stored passage that an answer was written from.
+ *
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "TalkPassage".
+ */
+export interface TalkPassage {
+  id: Id3;
+  language: Language1;
+  source: Source;
+  text: Text2;
+}
+/**
+ * Words of the answer that are Rizal's own. The API sends one only
+ * after finding it word for word in the passage it names, and the web
+ * checks it again before marking it (D03, D50).
+ *
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "TalkQuote".
+ */
+export interface TalkQuote {
+  passage_id: PassageId1;
+  text: Text3;
+}
+/**
+ * An earlier question and the answer it got, as the browser kept them.
+ *
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "TalkExchange".
+ */
+export interface TalkExchange {
+  answer: Answer;
+  question: Question1;
+}
+/**
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "TalkIn".
+ */
+export interface TalkIn {
+  allow_spoilers: AllowSpoilers;
+  history: History;
+  lang: Lang;
+  question: Question2;
+}
+/**
+ * answered: the answer is there. spoiler_warning: no answer was written;
+ * the same question with allow_spoilers true gets one. resting: a limit was
+ * reached, and opens says when the chat opens again.
+ *
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
+ * via the `definition` "TalkOut".
+ */
+export interface TalkOut {
+  answer: TalkAnswer | null;
+  opens: Opens;
+  status: Status1;
+}
+/**
+ * This interface was referenced by `RizalAIAPIContracts`'s JSON-Schema
  * via the `definition` "Tree".
  */
 export interface Tree {
@@ -447,7 +540,7 @@ export interface Tree {
  * via the `definition` "TreeUnit".
  */
 export interface TreeUnit {
-  id: Id3;
+  id: Id4;
   lessons: Lessons;
   order_index: OrderIndex2;
   slug: Slug2;
@@ -461,11 +554,11 @@ export interface TreeUnit {
 export interface TreeLesson {
   chapters: Chapters;
   estimated_minutes: EstimatedMinutes1;
-  id: Id4;
+  id: Id5;
   order_index: OrderIndex1;
   published: Published;
   slug: Slug1;
-  status: Status1;
+  status: Status2;
   title: Title1;
   title_tl: TitleTl;
   xp_reward: XpReward;
@@ -476,7 +569,7 @@ export interface TreeLesson {
  */
 export interface UserOut {
   hearts: Hearts3;
-  id: Id5;
+  id: Id6;
   last_activity_date: LastActivityDate;
   streak_count: StreakCount2;
   timezone: Timezone;

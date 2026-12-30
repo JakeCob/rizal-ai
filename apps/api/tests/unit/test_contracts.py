@@ -128,7 +128,16 @@ def test_export_is_deterministic_and_names_api_types(tmp_path):
     export_schema(out)
     assert out.read_bytes() == first
     schema = json.loads(first)
-    for name in ("LessonOut", "Tree", "UserOut", "SentenceAssembly", "ComprehensionMC"):
+    for name in (
+        "LessonOut",
+        "Tree",
+        "UserOut",
+        "SentenceAssembly",
+        "ComprehensionMC",
+        "TalkIn",
+        "TalkOut",
+        "TalkAnswer",
+    ):
         assert name in schema["$defs"], name
 
 

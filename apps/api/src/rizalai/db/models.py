@@ -10,6 +10,7 @@ from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Date,
     DateTime,
@@ -114,7 +115,7 @@ class SourcePassage(Base):
     __tablename__ = "source_passages"
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    work: Mapped[str] = mapped_column(String(20), nullable=False)  # noli | fili | essay | letter
+    work: Mapped[str] = mapped_column(String(20), nullable=False)  # noli | fili | essay | letter | life
     language: Mapped[str] = mapped_column(String(8), nullable=False)  # es | tl | en
     translator: Mapped[str | None] = mapped_column(String(40))
     chapter: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -209,3 +210,21 @@ class GeneratedContentCache(Base):
     model: Mapped[str] = mapped_column(String(80), nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime] = _created_at()
+
+
+class TalkUsage(Base):
+    """Counts for the chat's limits (plan 033, SPEC.md 4.2). Nothing of a
+    message is here: only how many were answered, and what they cost.
+
+    scope and key say whose count it is: "user" and a learner's id, "addr"
+    and a keyed hash of a network address, "app" and "all" for every
+    message of a day, "spend" and "all" for a month's cost in millionths of
+    a US dollar. period is the day, or the first day of the month, in
+    Manila."""
+
+    __tablename__ = "talk_usage"
+
+    period: Mapped[date] = mapped_column(Date, primary_key=True)
+    scope: Mapped[str] = mapped_column(String(8), primary_key=True)  # user | addr | app | spend
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    amount: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)

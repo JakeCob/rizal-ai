@@ -66,6 +66,34 @@ async def _seed(content_dir: Path) -> int:
     return 0
 
 
+async def _talk_sources(content_dir: Path, embed: bool) -> int:
+    """Load the notes on Rizal's life into source_passages and, on request,
+    embed every passage that has no vector. It writes to that table only:
+    lessons, audio and learners are not touched, so it is safe where a seed
+    or a bootstrap is not (docs/deploy.md)."""
+    from sqlalchemy import func, select
+
+    from rizalai.db.models import SourcePassage
+    from rizalai.talk.sources import embed_pending, load_life_notes, upsert_life_notes
+
+    path = content_dir / "sources" / "life.json"
+    if not path.is_file():
+        print(f"problem: {path} is missing")
+        return 1
+    notes = load_life_notes(path)
+    embedder = embedder_from_settings(get_settings()) if embed else None
+    async with get_session_factory()() as session:
+        rows = await upsert_life_notes(session, notes)
+        embedded = await embed_pending(session, embedder) if embedder is not None else 0
+        pending = await session.scalar(
+            select(func.count()).select_from(SourcePassage).where(SourcePassage.embedding.is_(None))
+        )
+    await dispose_engine()
+    print(f"{rows} notes on Rizal's life are stored ({len(notes)} in each of 2 languages)")
+    print(f"embedded {embedded} passages; {pending} passages have no vector")
+    return 0
+
+
 async def _ingest(key: str, file: Path | None, embed: bool, download: bool) -> None:
     spec = EDITIONS[key]
     try:
@@ -326,6 +354,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     ingest.add_argument("--no-embed", action="store_true", help="skip the embedding step")
 
+    sources = sub.add_parser(
+        "talk-sources", help="load the notes on Rizal's life for the chat, and embed passages on request"
+    )
+    sources.add_argument("--content-dir", type=Path, default=None)
+    sources.add_argument("--embed", action="store_true", help="embed every passage that has no vector")
+
     render = sub.add_parser("render-audio", help="render every cast line that has no clip yet into a folder")
     render.add_argument(
         "--out", type=Path, default=None, help="default: the audio folder of the content directory"
@@ -405,6 +439,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "export-contracts":
         export_schema(args.path)
         print(f"wrote {args.path}")
+    elif args.command == "talk-sources":
+        return asyncio.run(_talk_sources(args.content_dir or get_settings().content_dir, args.embed))
     elif args.command == "ingest":
         asyncio.run(_ingest(args.edition, args.file, embed=not args.no_embed, download=args.download))
     elif args.command == "reflections":

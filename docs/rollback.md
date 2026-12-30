@@ -76,6 +76,14 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
 
+### Plan 033 (Piso's first real answers)
+
+The switch is the way back. API: unset TALK_ENABLED on Railway (or set it to false) and redeploy; POST /talk answers 404 again and no model or embeddings service is called. Web: unset NEXT_PUBLIC_TALK_LIVE on Vercel and redeploy; the chat talks to its stand-in again and says each answer is a sample. Either one alone is enough to stop real answers: the web falls back to "no answer arrived" if only the API is off, so turn the web's off as well.
+
+The migration b4e6d2a81f37 adds one table, talk_usage, which only the chat reads. It can stay when the code is reverted. To remove it: `uv run alembic downgrade 9d3f0a71c5e2`.
+
+`rizalai talk-sources --embed` writes to source_passages only: rows with work "life", and the embedding columns of every row. Nothing reads either while the chat is off. To take the notes out: `delete from source_passages where work = 'life'`. The vectors can stay.
+
 ### Plan 032 (the coin on the first screen, the keyboard, the credit's place)
 
 Web only. Three commits, one per part, so one part can be reverted alone: the keyboard setting (apps/web/app/layout.tsx), the front page's rule (components/talk/TalkButton.tsx), and the credit's place (components/landing/sections.tsx and components/talk/Conversation.tsx). To go back on all three, revert the merge commit of the pull request and let Vercel deploy. If the credit's move is reverted alone, public/piso/SOURCE.md goes back with it, so the record matches the site. Nothing is stored, and the API, the database, the service worker and the layout baselines need no change.

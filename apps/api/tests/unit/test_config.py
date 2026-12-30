@@ -332,3 +332,62 @@ def test_create_app_refuses_to_start_in_production_without_a_secret(monkeypatch)
 def test_the_supabase_secret_setting_is_gone():
     """Tech debt 16: the SUPABASE_JWT_SECRET fallback was removed after the first deploy."""
     assert "supabase_jwt_secret" not in Settings.model_fields
+
+
+# The chat (plan 033): off by default, and when on in production it needs a real model and real embeddings.
+
+
+def test_the_chat_is_off_by_default_with_the_specs_limits(monkeypatch):
+    settings = _env(monkeypatch)
+    assert settings.talk_enabled is False
+    assert (settings.talk_daily_per_learner, settings.talk_daily_app, settings.talk_monthly_budget_usd) == (
+        10,
+        1000,
+        10.0,
+    )
+    settings.validate_for_production()
+
+
+def test_the_chat_on_in_production_needs_its_model_and_embeddings(monkeypatch):
+    with pytest.raises(ProductionConfigError) as refused:
+        _env(monkeypatch, TALK_ENABLED="true").validate_for_production()
+    assert "TALK_MODEL" in str(refused.value) and "EMBEDDINGS_PROVIDER" in str(refused.value)
+
+    with pytest.raises(ProductionConfigError, match="EMBEDDINGS_API_KEY"):
+        _env(
+            monkeypatch, TALK_ENABLED="true", TALK_MODEL="some/model", EMBEDDINGS_PROVIDER="deepinfra"
+        ).validate_for_production()
+
+    _env(
+        monkeypatch, TALK_ENABLED="true", TALK_MODEL="some/model", EMBEDDINGS_PROVIDER="openrouter"
+    ).validate_for_production()
+    _env(
+        monkeypatch,
+        TALK_ENABLED="true",
+        TALK_MODEL="some/model",
+        EMBEDDINGS_PROVIDER="deepinfra",
+        EMBEDDINGS_API_KEY="k",
+    ).validate_for_production()
+
+
+def test_the_chat_on_in_production_refuses_the_fake_model(monkeypatch):
+    with pytest.raises(ProductionConfigError, match="LLM_PROVIDER"):
+        _env(
+            monkeypatch,
+            TALK_ENABLED="true",
+            TALK_MODEL="m",
+            EMBEDDINGS_PROVIDER="openrouter",
+            LLM_PROVIDER="fake",
+        ).validate_for_production()
+
+
+def test_the_chats_clients_are_made_only_when_it_is_on(monkeypatch):
+    from rizalai.talk.router import build_talk_deps
+
+    off = build_talk_deps(_env(monkeypatch))
+    assert off.enabled is False and off.embedder is None and off.llm is None
+    on = build_talk_deps(
+        _env(monkeypatch, TALK_ENABLED="true", TALK_MODEL="some/model", EMBEDDINGS_PROVIDER="openrouter")
+    )
+    assert on.enabled and on.llm.model == "some/model" and on.embedder.model == "baai/bge-m3"
+    assert on.limits.per_learner == 10 and on.limits.per_address == 50
