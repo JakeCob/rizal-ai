@@ -186,6 +186,34 @@ test.describe("a visitor who never opened a link with talk in it (plan 027, D53)
     }
   });
 
+  test("is invited to the chat by the front page's Talk band, whose button leads to the chat on the Talk page (plan 031)", async ({ page }) => {
+    await page.goto("/");
+    const band = page.getByRole("region", { name: "Talk to Piso" });
+    const invite = band.getByRole("link", { name: "Talk to me" });
+    await invite.scrollIntoViewIfNeeded();
+    await expect(invite).toBeVisible();
+    await expect(band.getByText("Coming later")).toHaveCount(0);
+    // A button a finger can hit, with Piso's coin in it, loaded.
+    expect((await invite.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect.poll(() => invite.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    // Its words read on the navy band: light on dark.
+    const [ink, ground] = await invite.evaluate((el) => {
+      const light = (color: string) => {
+        const probe = document.createElement("canvas").getContext("2d")!;
+        probe.fillStyle = color;
+        probe.fillRect(0, 0, 1, 1);
+        const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+        return (r + g + b) / 3;
+      };
+      return [light(getComputedStyle(el).color), light(getComputedStyle(el.closest("section")!).backgroundColor)];
+    });
+    expect(ink - ground).toBeGreaterThan(120);
+
+    await invite.tap();
+    await expect(page).toHaveURL(/\/talk$/);
+    await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
+  });
+
   test("can hide the chat on this device with ?talk=off, which stays hidden until ?talk=on", async ({ page }) => {
     await page.goto("/works?talk=off");
     await page.waitForLoadState("networkidle");
@@ -873,6 +901,15 @@ test("the conversation follows a new entry only if the reader was at its end, an
   await roundButton(page).tap();
   await expect(log.locator('[data-says="you"]').last()).toBeInViewport();
   await expect(log.locator('[data-says="you"]').first()).not.toBeInViewport();
+});
+
+test("on a device that hid the chat, the front page's Talk band says Coming later and has no link (plan 031)", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const band = page.getByRole("region", { name: "Talk to Piso" });
+  await band.scrollIntoViewIfNeeded();
+  await expect(band.getByText("Coming later")).toBeVisible();
+  await expect(band.getByRole("link")).toHaveCount(0);
 });
 
 test("the Talk page shows the chat in the page, and Coming later on a device that hid the chat", async ({ page }) => {

@@ -6,6 +6,7 @@ import { Square, Volume2 } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import { RizalName, RizalPlate } from "@/components/life/RizalIntro";
+import { PisoCoin } from "@/components/talk/PisoCoin";
 import { printButton } from "@/components/ui/print-button";
 import { play, playing, stop, subscribe } from "@/lib/audio/player";
 import { useT } from "@/lib/i18n";
@@ -111,8 +112,25 @@ export function LifeSection({ className }: { className?: string }) {
   );
 }
 
-/** Talking to Piso, the AI character of Rizal shown as the one peso coin (D54), in navy again. The chatbot is not built yet (plan 018 holds the draft), so the band says it is coming later; what the round button opens until then is a test version that says so itself (plan 027, D53). The band tells a visitor plainly that Piso is an AI and that its answers are not Rizal's own words. */
-export function TalkSection({ heading: Heading, className }: SectionProps) {
+/**
+ * Talking to Piso, the AI character of Rizal shown as the one peso coin (D54), in navy again.
+ *
+ * With `invites`, the band ends in a button to the Talk page, where the chat
+ * is (plan 031). It wears Piso's coin and Piso's own words, "Talk to me", the
+ * greeting of the round button (plan 029). The front page hands `invites` in
+ * when the chat is on in this browser, which it is for every visitor unless
+ * a device chose ?talk=off (D53).
+ *
+ * Without it the band says the chat is coming later, with no link. That is
+ * the front page on a device that hid the chat, and the Talk page's own use
+ * of this band: what it shows until the chat's file has arrived, and all it
+ * shows where the chat is hidden (app/talk/page.tsx).
+ *
+ * The server cannot know what a browser has stored, so it always sends
+ * "Coming later", and the button takes its place once the page has come
+ * alive. The band is far below the first screen, so the change is not seen.
+ */
+export function TalkSection({ heading: Heading, className, invites = false }: SectionProps & { invites?: boolean }) {
   const t = useT();
   return (
     <Band id="talk" labelledBy="landing-talk" className={cn("brand-bar", className)}>
@@ -120,8 +138,16 @@ export function TalkSection({ heading: Heading, className }: SectionProps) {
         <Heading id="landing-talk" className="font-script text-5xl leading-none text-gold lg:text-6xl">
           {t.talkTitle}
         </Heading>
-        <p className="mt-4 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">{t.comingLater}</p>
+        {!invites && <p className="mt-4 inline-block rounded-[2px] border border-foreground px-2 py-0.5 text-xs font-bold">{t.comingLater}</p>}
         <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-balance">{t.talkAbout}</p>
+        {invites && (
+          // The plain tone: a line in the band's own light color, which reads on navy in both schemes. The filled
+          // button is navy itself in the light scheme and would vanish here.
+          <Link href="/talk" className={printButton({ tone: "plain", className: "mt-6 w-full gap-3 sm:w-80" })}>
+            <PisoCoin mark={false} className="size-7 shrink-0" />
+            {t.talkGreeting}
+          </Link>
+        )}
       </Reveal>
     </Band>
   );

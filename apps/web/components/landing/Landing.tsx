@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SitePage } from "@/components/SitePage";
 import { useT } from "@/lib/i18n";
+import { useTalkOn } from "@/lib/talk/switch";
 import { Band, ContactSection, LifeSection, NovelsSection, TalkSection } from "./sections";
 import { StartLink } from "./StartLink";
 
@@ -31,6 +32,8 @@ import { StartLink } from "./StartLink";
  */
 export function Landing() {
   const t = useT();
+  // True in a browser that shows the chat (every one, unless a device chose ?talk=off): the Talk band then invites to it.
+  const talkOn = useTalkOn();
   return (
     // The logo goes to the top of this page; the id is what "#top" points at.
     <SitePage id="top" data-landing home="#top">
@@ -67,7 +70,7 @@ export function Landing() {
 
       <NovelsSection heading="h2" />
       <LifeSection />
-      <TalkSection heading="h2" />
+      <TalkSection heading="h2" invites={talkOn} />
       <ContactSection heading="h2" />
     </SitePage>
   );
