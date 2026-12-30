@@ -98,6 +98,27 @@ describe("the menu button of the bar", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("puts the focus on the button when the entry pressed is the page being read, since no page comes to take it", async () => {
+    nav.pathname = "/life";
+    render(<SiteMenu />);
+    const { user, button } = await open();
+    const life = entries()[2];
+    life.addEventListener("click", (event) => event.preventDefault());
+    await user.click(life);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("points to its list only while the list is there", async () => {
+    render(<SiteMenu />);
+    const button = screen.getByRole("button", { name: "Menu" });
+    expect(button).not.toHaveAttribute("aria-controls");
+    const { user } = await open();
+    expect(button).toHaveAttribute("aria-controls");
+    await user.click(button);
+    expect(button).not.toHaveAttribute("aria-controls");
+  });
+
   it("closes on Escape with the focus back on the button, and marks the Escape as used", async () => {
     render(<SiteMenu />);
     const { button } = await open();

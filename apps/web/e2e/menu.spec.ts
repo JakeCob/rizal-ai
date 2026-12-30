@@ -6,6 +6,7 @@
  * - 9: at 320 and 375px, in both languages, the bar's parts keep apart and inside the bar, the open list is
  *   inside the window, and the page has no sideways scroll
  * - 10: a lesson has no bar and no menu button
+ * - from the review: in a window too short for six entries the list stays in the window and scrolls
  */
 import { expect, test, type Page } from "@playwright/test";
 import { BAR_PAGES, menuButton, menuList } from "./menu";
@@ -135,6 +136,8 @@ for (const [width, height] of [
         const list = menuList(page);
         await expect(list, where).toBeVisible();
         await expect(list.getByRole("link"), where).toHaveCount(6);
+        // The language took: the first entry is in it.
+        await expect(list.getByRole("link").first(), where).toHaveText(lang === "tl" ? "Unang pahina" : "Home");
         const box = (await list.boundingBox())!;
         expect(box.x, where).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, where).toBeLessThanOrEqual(width);
@@ -143,6 +146,28 @@ for (const [width, height] of [
       }
     });
   }
+}
+
+for (const [width, height] of [
+  [568, 260],
+  [900, 300],
+] as const) {
+  test(`${width} by ${height}: in a window too short for six entries (a phone on its side), the list stays in the window and scrolls to its last entry`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/works");
+    await menuButton(page).click();
+    const list = menuList(page);
+    await expect(list).toBeVisible();
+    const box = (await list.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    const contact = list.getByRole("link", { name: "Contact" });
+    await expect(contact).not.toBeInViewport({ ratio: 1 });
+    await contact.scrollIntoViewIfNeeded();
+    await expect(contact).toBeInViewport({ ratio: 1 });
+    // The list scrolled, not the page: it is still open, and the page is where it was.
+    await expect(list).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
 }
 
 test("a lesson has no bar and no menu button", async ({ page }) => {

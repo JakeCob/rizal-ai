@@ -31,9 +31,10 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * - "page-tokens" gives the list the page's colors. Without it the list
  *   would take the bar's (gold on navy).
  * - The entries are next/link links, as in the other menus, so a press
- *   changes pages without loading the site again. The bar is the same
- *   component on the next page and keeps its state, which is why each entry
- *   closes the list itself.
+ *   changes pages without loading the site again. Each page draws its own
+ *   bar, so the next page starts with the list closed. An entry still closes
+ *   the list itself, for the one press that changes no page: the entry of
+ *   the page being read. There the focus goes back to the button.
  */
 export function SiteMenu({ className }: { className?: string }) {
   const t = useT();
@@ -82,14 +83,20 @@ export function SiteMenu({ className }: { className?: string }) {
         <nav
           id={list}
           aria-label={t.navLabel}
-          className="page-tokens absolute top-full right-0 z-40 w-56 max-w-[calc(100vw-2rem)] rounded-[2px] border border-foreground bg-popover p-1 text-popover-foreground"
+          // max-h: in a window too short for six entries (a phone on its side) the list scrolls inside itself.
+          // The bar is 3.5rem tall, and from 768px it starts a little below the window's top.
+          className="page-tokens absolute top-full right-0 z-40 max-h-[calc(100dvh-3.5rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-[2px] border border-foreground bg-popover p-1 text-popover-foreground md:max-h-[calc(100dvh-6.5rem)]"
         >
           {links.map(({ href, text }) => (
             <Link
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                // The entry of the page being read changes nothing, so no new page takes the focus: the button does.
+                if (pathname === href) button.current?.focus();
+              }}
               className={cn(
                 "flex min-h-11 w-full items-center px-3 font-serif text-lg hover:bg-muted aria-[current]:font-bold aria-[current]:underline aria-[current]:decoration-gold aria-[current]:decoration-2 aria-[current]:underline-offset-8",
                 FOCUS,
