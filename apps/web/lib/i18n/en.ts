@@ -150,6 +150,8 @@ export const en = {
   quizEmpty: "No quizzes yet. More chapters are being written.",
   backToQuizzes: "Back to quizzes",
   talkTitle: "Talk to Piso",
+  // The greeting beside the round button, as if Piso said it (plan 029).
+  talkGreeting: "Talk to me",
   talkAbout: "Piso is an AI character of José Rizal, on the one peso coin that carries his face. Ask him about his life and his books. The answers are written by AI in his voice. They are not Rizal's own words, apart from quotes marked as his.",
   // The chat with Piso, an AI character that speaks as Rizal, shown as the one peso coin: the round button, the window and the conversation (plans 023, 026 and 028; D50, D51, D54).
   // talkTitle above is also the round button's name and the window's title.

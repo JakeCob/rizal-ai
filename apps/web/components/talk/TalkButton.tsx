@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TALK_BUTTON_ID, talkHandle } from "./handle";
 import { useTalkOpen, useTalkPlace, useTalkReady } from "./marks";
+import { Greeting } from "./Greeting";
 import { PisoCoin } from "./PisoCoin";
 import { TalkBoundary } from "./TalkBoundary";
 import type { TalkSpotProps } from "./TalkSpot";
@@ -100,6 +101,8 @@ function Spot({ where, stick }: Required<Pick<TalkSpotProps, "where">> & Pick<Ta
         {!away && (
           <Dialog.Trigger handle={talkHandle} id={TALK_BUTTON_ID} aria-label={t.talkTitle} className={BUTTON}>
             <PisoCoin className="size-full" />
+            {/* "Talk to me", for a few seconds, beside the coin and inside the button (Greeting.tsx, plan 029). */}
+            <Greeting />
           </Dialog.Trigger>
         )}
       </div>

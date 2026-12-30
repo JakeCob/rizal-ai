@@ -155,6 +155,49 @@ describe("the conversation before the first message", () => {
 });
 
 describe("a question and its answer", () => {
+  it("shows Piso's coin beside each of Piso's entries, rocking only while an answer is being written (plan 029)", async () => {
+    const { client, asked } = byHand();
+    act(() => resetThread({ client }));
+    const user = userEvent.setup();
+    render(<Chat />);
+    await ask(user, "Who was Capitan Tiago?");
+    const [mine, writing] = [...log().children];
+    // The reader's own entry has no coin.
+    expect(mine.querySelector("[data-piso]")).toBeNull();
+    const coin = writing.querySelector("[data-piso]")!;
+    expect(coin).toHaveAttribute("aria-hidden", "true");
+    expect(coin.querySelector("img")).toHaveAttribute("alt", "");
+    // Beside the speaker's name, with no speech mark of its own at this size.
+    expect(coin.parentElement).toHaveTextContent("Piso, AI as Rizal");
+    expect(coin.querySelector("svg")).toBeNull();
+    expect(coin).toHaveAttribute("data-piso-talks");
+    // Three dots after "Writing an answer", for the eye only.
+    const dots = writing.querySelector("[data-talk-dots]")!;
+    expect(dots).toHaveAttribute("aria-hidden", "true");
+    expect(dots.children).toHaveLength(3);
+    expect(dots.textContent).toBe("");
+
+    await reply(() => asked[0].answer(answered()));
+    const answer = log().children[1];
+    // The answer has just come in: its coin rocks a few times more and stops, as if Piso said it.
+    expect(answer.querySelector("[data-piso]")).toHaveAttribute("data-piso-talks", "once");
+    expect(answer.querySelector("[data-talk-dots]")).toBeNull();
+  });
+
+  it("does not rock the coin of an answer that was already there when the chat is put up (plan 029)", async () => {
+    const { client, asked } = byHand();
+    act(() => resetThread({ client }));
+    const user = userEvent.setup();
+    const first = render(<Chat />);
+    await ask(user, "Who was Capitan Tiago?");
+    await reply(() => asked[0].answer(answered()));
+    first.unmount();
+    render(<Chat />);
+    const coin = log().children[1].querySelector("[data-piso]");
+    expect(coin).not.toBeNull();
+    expect(coin).not.toHaveAttribute("data-piso-talks");
+  });
+
   it("shows the question at once, then that an answer is being written, then the answer whole", async () => {
     const { client, asked } = byHand();
     act(() => resetThread({ client }));

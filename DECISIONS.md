@@ -543,3 +543,18 @@ Context: with Piso live, the owner asked for two things about the button. A flip
 Decision: a press on the round button flips the coin once, in 360ms, and the window opens when the flip has ended. A reader who asked their device for reduced motion gets no flip and no wait, and closing never waits. The small speech mark on the button's corner stays, at the owner's word. The button keeps the photograph of D52, with its credit and license line, until the owner has permission for the other picture from whoever owns it. That picture is not in the repository and not on the site. The work that puts it on the button (the render, the credit line, the record of its source) is done and kept on the machine it was built on, as the branch hold/piso-numista-picture.
 
 Consequences: the picture on the site stays the one whose terms are known and met. The owner can ask the picture's owner through Numista; with a yes, the swap is a small pull request, and the credit should then name that person as they ask to be named. If the kept branch is lost, the work is about an hour to do again from the owner's file. The wait before the window is a third of a second for everyone who has not asked for reduced motion: without it a phone's sheet would cover the coin at once and the flip would not be seen.
+
+## D56. Piso is seen inside the chat, and greets beside its button
+
+Status: accepted, 2026-12-30. D50 to D55 stand
+
+Context: with Piso live and speaking as Rizal, the owner asked: "can the piso image be in the chat window and seem like the one responding or has an animation of it speaking. Also can we add a chat bubble on the chat icon like talk to me, kausapin mo ako. something like that". Until now the coin was only on the round button; inside the window an answer had a name beside it and no face.
+
+Decision: the coin is drawn small (28px) beside the window's title and beside the name on each of Piso's entries. While an answer is being written the coin beside it rocks from side to side and three dots rise in turn after "Writing an answer"; as the answer comes in the coin rocks a few times more and comes to rest. An answer that was already there when the chat is put up does not move. The reader's own entries have no picture. Beside the round button a small bubble says "Talk to me" ("Kausapin mo ako"), the owner's words in both languages. It comes 1.2 seconds after the button, stays 8 seconds, shows once per load of the site, and never again on a device that has opened the chat. A press on it is a press on the button.
+
+Why the motion is a rocking coin and not a moving mouth: the picture is a photograph of a real coin under CC BY-SA 4.0 (D52). Rocking the whole coin changes nothing in the picture. A mouth that opens would be an edit of Rizal's portrait, which is a larger thing to do to a national hero's likeness and to a licensed photograph, and it would be the owner's call.
+
+Why the greeting is rare: it lies over the page for as long as it shows, and the page is where the reading happens. A greeting on every page, or one that never leaves, would be in the way of the thing the site is for.
+
+Consequences: none of the motion runs for a reader who asked for reduced motion; the dots are then still and the greeting appears without sliding. The greeting is for the eye only: the button already has its name, "Talk to Piso", and a screen reader is not told the greeting as well. The small coins are the three files the button has already fetched. One more mark is kept on the device, rizalai.talk.met, set when the chat is first opened; it holds nothing about the visitor. The label on every chat screen is unchanged: a coin that seems to speak makes it more important, not less, that the first line says AI wrote the answers.
+

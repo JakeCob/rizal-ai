@@ -424,6 +424,26 @@ describe("from 768 by 480px, the small window", () => {
   });
 });
 
+describe("Piso's coin in the window (plan 029)", () => {
+  it.each([
+    ["the sheet", PHONE],
+    ["the small window", LAPTOP],
+  ] as const)("is beside the title of %s, as a picture a screen reader passes over, and the title is still the window's name", async (_, [width, height]) => {
+    stubMedia(width, height);
+    const user = userEvent.setup();
+    render(<Page />);
+    await user.click(roundButton());
+    const window = await dialog();
+    const title = within(window).getByRole("heading", { name: "Talk to Piso" });
+    const coin = title.parentElement!.querySelector("[data-piso]")!;
+    expect(coin).not.toBeNull();
+    expect(coin).toHaveAttribute("aria-hidden", "true");
+    expect(coin.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(coin.querySelector("svg")).toBeNull();
+    expect(window).toHaveAccessibleName("Talk to Piso");
+  });
+});
+
 describe("the coin's flip on a press (plan 028)", () => {
   /** Gives the coin an animate() that ends only when told, and counts the flips. */
   function stubFlip() {

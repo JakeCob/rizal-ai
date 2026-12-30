@@ -1,12 +1,13 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Quoted } from "@/components/card/Quoted";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { printButton } from "@/components/ui/print-button";
 import { useT } from "@/lib/i18n";
 import { readThread, retry, showAnswer, skipAnswer, subscribeThread, useTurns, type Turn } from "@/lib/talk/thread";
+import { PisoCoin } from "./PisoCoin";
 
 /** The reader counts as "at the end" of the conversation within this many px of it: a finger rarely stops on the last pixel. */
 /** The coin's photograph on Wikimedia Commons and the license it is under (public/piso/SOURCE.md, D52). */
@@ -169,6 +170,12 @@ type EntryProps = {
 const Entries = memo(function Entries({ turn, waiting, toBox }: EntryProps) {
   const t = useT();
   const question = `talk-question-${turn.id}`;
+  // True once this turn has been seen being written, here, by this reader. Its answer then comes in "said" by
+  // the coin. An answer that was already there when the chat was put up is not said again. (Setting state while
+  // drawing is React's way to follow an input without drawing the stale state first.)
+  const [heard, setHeard] = useState(turn.state === "writing");
+  if (turn.state === "writing" && !heard) setHeard(true);
+  const talking = turn.state === "writing" || (turn.state === "answered" && heard && "once");
   return (
     <>
       <div data-turn={turn.id} data-says="you" className="flex max-w-[85%] shrink-0 flex-col self-end rounded-[2px] border border-border bg-muted px-3 py-2">
@@ -180,7 +187,13 @@ const Entries = memo(function Entries({ turn, waiting, toBox }: EntryProps) {
       </div>
       {/* The key holds the state: when it changes, this entry is replaced by a new one and not edited (see above). */}
       <div key={turn.state} data-turn={turn.id} data-says="piso" data-state={turn.state} className="flex shrink-0 flex-col gap-1">
-        <p className={SPEAKER}>{t.talkPiso}</p>
+        {/* Piso's coin beside its name (plan 029), so the answer is seen to come from Piso. It rocks while the
+            answer is being written, and a few times more as the answer comes in. The reader's own entry above
+            has no picture. */}
+        <p className={`${SPEAKER} flex items-center gap-2`}>
+          <PisoCoin mark={false} talking={talking} className="size-7 shrink-0" />
+          {t.talkPiso}
+        </p>
         <Said turn={turn} waiting={waiting} toBox={toBox} question={question} />
       </div>
     </>
@@ -192,7 +205,17 @@ function Said({ turn, waiting, toBox, question }: EntryProps & { question: strin
   const t = useT();
   switch (turn.state) {
     case "writing":
-      return <p className="text-muted-foreground">{t.talkWriting}</p>;
+      return (
+        <p className="text-muted-foreground">
+          {t.talkWriting}
+          {/* Three dots that rise in turn (app/globals.css), for the eye only: the words already say it. */}
+          <span data-talk-dots="" aria-hidden="true" className="talk-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+        </p>
+      );
     case "answered":
       return <Answer turn={turn} />;
     case "warning":

@@ -9,6 +9,7 @@ import { Chat, TALK_BOX_ID, TALK_LABEL_ID } from "./Chat";
 import { flipCoin } from "./flip";
 import { TALK_BUTTON_ID, talkHandle } from "./handle";
 import { setTalkInPage, setTalkOpen, setTalkReady, useTalkPlaces } from "./marks";
+import { PisoCoin } from "./PisoCoin";
 import { TalkBoundary } from "./TalkBoundary";
 import { ROOM_FOR_WINDOW, useMedia } from "./useMedia";
 
@@ -151,7 +152,11 @@ function Header({ Title, Close }: { Title: React.ElementType; Close: React.Eleme
   const t = useT();
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 pr-1 pl-4">
-      <Title className="font-serif text-lg leading-tight font-bold">{t.talkTitle}</Title>
+      {/* Piso's coin beside the title (plan 029): the one the reader is talking to. No taller than the close button, so the header keeps its height. */}
+      <div className="flex min-w-0 items-center gap-2">
+        <PisoCoin mark={false} className="size-7 shrink-0" />
+        <Title className="font-serif text-lg leading-tight font-bold">{t.talkTitle}</Title>
+      </div>
       <Close
         aria-label={t.talkClose}
         className="flex size-11 shrink-0 items-center justify-center rounded-[2px] text-foreground focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"

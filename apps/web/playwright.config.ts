@@ -17,7 +17,20 @@ const BASE = "http://localhost:3000";
 // themselves, and the layout baselines, measure a page that does not change under them. The specs
 // of the chat turn it on through an address with ?talk=on (e2e/talk.ts), and the tests of what a
 // new visitor gets start from an empty browser (e2e/talk.spec.ts).
-export const CHAT_HIDDEN = (origin: string) => ({ cookies: [], origins: [{ origin, localStorage: [{ name: "rizalai.talk", value: "off" }] }] });
+// The same device has also opened the chat before ("met"), so the greeting beside the round button
+// (plan 029) does not come up over what a test is measuring. Its own test starts from an empty browser.
+export const CHAT_HIDDEN = (origin: string) => ({
+  cookies: [],
+  origins: [
+    {
+      origin,
+      localStorage: [
+        { name: "rizalai.talk", value: "off" },
+        { name: "rizalai.talk.met", value: "1" },
+      ],
+    },
+  ],
+});
 
 export default defineConfig({
   testDir: "./e2e",

@@ -41,8 +41,8 @@ rizal-ai/
       components/
         runner/             one component per exercise type, state machine
         tree/
-        talk/               the chat with Piso, an AI character that speaks as Rizal, shown as the one peso coin (plans 023, 026, 027 and 028: shown to every visitor as a test version; the
-                            coin's photograph and its source are in public/piso, rendered by scripts/render-piso.cjs; flip.ts turns the coin on a press):
+        talk/               the chat with Piso, an AI character that speaks as Rizal, shown as the one peso coin (plans 023, 026, 027, 028 and 029: shown to every visitor as a test version; the
+                            coin's photograph and its source are in public/piso, rendered by scripts/render-piso.cjs; flip.ts turns the coin on a press; Greeting.tsx is the "Talk to me" bubble beside the button, and PisoCoin is also drawn inside the window, plan 029):
                             TalkHost reads the switch at the root, TalkSpot marks the
                             round button's place in a page, TalkWindow is the sheet or
                             corner window, Chat is the conversation and its text box.

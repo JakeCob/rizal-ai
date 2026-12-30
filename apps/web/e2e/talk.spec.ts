@@ -117,6 +117,75 @@ test.describe("a visitor who never opened a link with talk in it (plan 027, D53)
     await expect(page.locator("[data-talk], #talk-button")).toHaveCount(0);
   });
 
+  for (const [lang, words] of [
+    ["en", "Talk to me"],
+    ["tl", "Kausapin mo ako"],
+  ] as const) {
+    test(`${lang}: is greeted beside the round button, on a screen 320 wide, and the greeting covers no part of the coin and does not widen the page (plan 029)`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.addInitScript((chosen) => localStorage.setItem("rizalai.lang", chosen), lang);
+      await page.goto("/works");
+      const greeting = page.locator("[data-talk-greets]");
+      await expect(greeting).toBeVisible();
+      await expect(greeting).toHaveText(words);
+      // Let it slide to its place before it is measured.
+      await expect.poll(() => greeting.evaluate((el) => el.getAnimations().length)).toBe(0);
+      const [said, coin] = [await greeting.boundingBox(), await roundButton(page).boundingBox()];
+      expect(said!.x).toBeGreaterThanOrEqual(8);
+      expect(said!.x + said!.width).toBeLessThanOrEqual(coin!.x);
+      expect(said!.y).toBeGreaterThanOrEqual(coin!.y);
+      expect(said!.y + said!.height).toBeLessThanOrEqual(coin!.y + coin!.height);
+      // The button is still the coin's 56px, with its own name, and the page is no wider than the screen.
+      expect([coin!.width, coin!.height]).toEqual([56, 56]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    });
+  }
+
+  test("a tap on the greeting opens the chat, and the greeting does not come again on this device (plan 029)", async ({ page }) => {
+    await page.goto("/works");
+    const greeting = page.locator("[data-talk-greets]");
+    await expect(greeting).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("rizalai.talk.met"))).toBeNull();
+    await greeting.tap();
+    await expect(sheet(page)).toBeVisible();
+    await expect(greeting).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("rizalai.talk.met"))).toBe("1");
+
+    await sheet(page).getByRole("button", { name: "Close the chat" }).tap();
+    await page.reload();
+    await expect(roundButton(page)).toBeVisible();
+    // Longer than the greeting waits before it comes (1.2s).
+    await page.waitForTimeout(1800);
+    await expect(greeting).toHaveCount(0);
+  });
+
+  test("Piso's coin is beside the window's title and beside its answer, and moves while it answers; with reduced motion it is still (plan 029)", async ({ page }) => {
+    const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth;
+    const moves = (el: Element) => getComputedStyle(el).animationName;
+    for (const reduced of [false, true]) {
+      await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
+      await page.goto("/works");
+      await roundButton(page).tap();
+      await expect(sheet(page)).toBeVisible();
+      const atTitle = sheet(page).getByRole("heading", { name: "Talk to Piso" }).locator("xpath=preceding-sibling::*[@data-piso]");
+      await expect(atTitle).toBeVisible();
+      await expect.poll(() => atTitle.locator("img").evaluate(loaded)).toBeGreaterThan(0);
+      expect((await atTitle.boundingBox())!.width).toBe(28);
+
+      await sheet(page).getByRole("textbox", { name: "Your question" }).fill("Who was Capitan Tiago?");
+      await sheet(page).getByRole("button", { name: "Send" }).tap();
+      const writing = sheet(page).locator('[data-says="piso"][data-state="writing"] [data-piso]');
+      await expect(writing).toBeVisible();
+      expect(await writing.evaluate(moves)).toBe(reduced ? "none" : "piso-talks");
+      const answered = sheet(page).locator('[data-says="piso"][data-state="answered"] [data-piso]');
+      await expect(answered).toBeVisible();
+      expect(await answered.evaluate(moves)).toBe(reduced ? "none" : "piso-says");
+      await expect.poll(() => answered.locator("img").evaluate(loaded)).toBeGreaterThan(0);
+      // The reader's own entry has no coin.
+      await expect(sheet(page).locator('[data-says="you"] [data-piso]')).toHaveCount(0);
+    }
+  });
+
   test("can hide the chat on this device with ?talk=off, which stays hidden until ?talk=on", async ({ page }) => {
     await page.goto("/works?talk=off");
     await page.waitForLoadState("networkidle");
