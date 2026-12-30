@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rizalai.contracts.talk import TalkIn
 from rizalai.corpus.embeddings import Embedder
 from rizalai.generation.llm import LLMClient
+from rizalai.talk.chapter import chapter_named
 from rizalai.talk.prompt import PROMPT_VERSION
 from rizalai.talk.search import search
 from rizalai.talk.service import write
@@ -108,7 +109,7 @@ def _score(question: Question, got: str, text: str, quotes: int) -> list[str]:
 async def ask(session: AsyncSession, embedder: Embedder, llm: LLMClient, question: Question) -> Result:
     started = time.monotonic()
     vector = (await asyncio.to_thread(embedder.embed, [question.text]))[0].dense
-    found = await search(session, vector, question.lang)
+    found = await search(session, vector, question.lang, chapter=chapter_named(question.text))
     request = TalkIn(question=question.text, lang=question.lang, allow_spoilers=True, history=[])
     written = await write(llm, request, found, cost_fallback_usd=COST_FALLBACK_USD)
     got = written.kind or "failed"

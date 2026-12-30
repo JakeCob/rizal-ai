@@ -153,6 +153,21 @@ async def test_search_draws_from_rizals_text_the_readers_translation_and_the_not
     # Every note comes along (30 a language, a line or two each), so a fact of his life is never missed.
     assert [(f.passage.work, f.passage.language) for f in long_only].count(("life", "tl")) == 2
 
+    # A chapter the question names is searched too, whatever else is nearer (plan 033, the second round).
+    def chapters(results, language):
+        return {
+            f.passage.chapter for f in results if (f.passage.work, f.passage.language) == ("noli", language)
+        }
+
+    assert chapters(few, "es") == {1} and chapters(few, "tl") == {1}
+    named = await search(db, vector, "tl", novel_per_pool=1, notes=1, min_novel_chars=60, chapter=2)
+    assert chapters(named, "es") == {1, 2} and chapters(named, "tl") == {1, 2}
+    assert len({f.passage.id for f in named}) == len(named) == 5
+    assert [f.distance for f in named] == sorted(f.distance for f in named)
+    # Naming the chapter the nearest passages are in adds nothing twice.
+    same = await search(db, vector, "tl", novel_per_pool=1, notes=1, min_novel_chars=60, chapter=1)
+    assert len({f.passage.id for f in same}) == len(same)
+
     english = await search(db, embedder.embed(["Saturnina"])[0].dense, "en")
     assert english[0].passage.work == "life" and english[0].passage.language == "en"
     assert ("noli", "tl") not in [(f.passage.work, f.passage.language) for f in english]

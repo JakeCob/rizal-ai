@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     # the address's limit is several learners' worth.
     talk_enabled: bool = False
     talk_model: str = ""
+    # The chat's own provider. Empty: the same as LLM_PROVIDER. It has its own
+    # so that opening the chat does not change who writes the lesson
+    # reflections, which read LLM_PROVIDER and stay on the fake in production.
+    talk_provider: Literal["", "fake", "openrouter", "anthropic"] = ""
     # Room for the answer and a little reasoning. With 700 and no effort set,
     # two of three models tried spent it all on reasoning (plan 033, D60).
     talk_max_answer_tokens: int = 1000
@@ -124,6 +128,11 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
+    @property
+    def talk_llm_provider(self) -> Literal["fake", "openrouter", "anthropic"]:
+        """Who writes the chat's answers: TALK_PROVIDER, or LLM_PROVIDER when it is not set."""
+        return self.talk_provider or self.llm_provider
+
     def validate_for_production(self) -> None:
         """Refuse to start in production without the settings the API needs,
         naming each one. A local default counts as missing: an origin list
@@ -169,8 +178,12 @@ class Settings(BaseSettings):
         if self.talk_enabled:
             # The chat calls a model and an embeddings service on every message:
             # a fake of either answers nothing a reader can use.
-            if self.llm_provider == "fake":
-                missing.append("LLM_PROVIDER (TALK_ENABLED needs a real one)")
+            chat_key = {"openrouter": "OPENROUTER_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+            chat_keys = {"openrouter": self.openrouter_api_key, "anthropic": self.anthropic_api_key}
+            if self.talk_llm_provider == "fake":
+                missing.append("TALK_PROVIDER or LLM_PROVIDER (TALK_ENABLED needs a real one)")
+            elif not chat_keys[self.talk_llm_provider].strip():
+                missing.append(chat_key[self.talk_llm_provider])
             if not self.talk_model.strip():
                 missing.append("TALK_MODEL")
             if self.embeddings_provider == "fake":
@@ -179,6 +192,7 @@ class Settings(BaseSettings):
                 missing.append("EMBEDDINGS_API_KEY")
             elif self.embeddings_provider == "openrouter" and not self.openrouter_api_key.strip():
                 missing.append("OPENROUTER_API_KEY")
+        missing = list(dict.fromkeys(missing))
         if missing:
             raise ProductionConfigError(
                 f"ENV=production but these settings are unset, blank or local: {', '.join(missing)}"

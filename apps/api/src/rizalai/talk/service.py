@@ -26,6 +26,7 @@ from rizalai.corpus.embeddings import Embedder
 from rizalai.db.models import Lesson, SourcePassage, UserProgress
 from rizalai.generation.llm import LLMClient, LLMError, generate_with_cost
 from rizalai.talk import limits as limiting
+from rizalai.talk.chapter import chapter_named
 from rizalai.talk.check import Source, check_answer
 from rizalai.talk.limits import Limits
 from rizalai.talk.prompt import SYSTEM, PromptSource, TalkDraft, build_prompt
@@ -256,11 +257,13 @@ async def answer(
     except Exception as exc:
         log.warning("talk: the embeddings service failed (%s)", type(exc).__name__)
         raise TalkUnavailableError from exc
-    found = await search(session, vector, ask.lang)
+    chapter = chapter_named(ask.question)
+    found = await search(session, vector, ask.lang, chapter=chapter)
 
     if not ask.allow_spoilers and found:
         reached = await chapters_reached(session, user_id)
-        if _ahead(found[0], reached):
+        # A chapter asked for by its number is where the answer would come from, whatever is nearest.
+        if _ahead(found[0], reached) or (chapter is not None and chapter > reached + 1):
             return TalkOut(status="spoiler_warning")
         found = [f for f in found if not _ahead(f, reached)]
 

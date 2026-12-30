@@ -403,3 +403,50 @@ def test_the_chats_clients_are_made_only_when_it_is_on(monkeypatch):
         )
     )
     assert other.llm._reasoning_effort is None
+
+
+# The chat's own provider (plan 033, the second round): LLM_PROVIDER is also the
+# lesson reflections', which stay on the fake in production. Opening the chat
+# must not start writing reflections with a real model.
+
+
+def test_the_chat_takes_its_own_provider_and_leaves_the_reflections_alone(monkeypatch):
+    from rizalai.generation.llm import FakeLLMClient, OpenRouterLLMClient, build_llm_client
+    from rizalai.talk.router import build_talk_deps
+
+    settings = _env(
+        monkeypatch,
+        LLM_PROVIDER="fake",
+        TALK_PROVIDER="openrouter",
+        TALK_ENABLED="true",
+        TALK_MODEL="some/model",
+        EMBEDDINGS_PROVIDER="openrouter",
+    )
+    settings.validate_for_production()
+    assert settings.talk_llm_provider == "openrouter"
+    assert isinstance(build_talk_deps(settings).llm, OpenRouterLLMClient)
+    assert isinstance(build_llm_client(settings), FakeLLMClient)
+
+
+def test_with_no_provider_of_its_own_the_chat_follows_the_reflections(monkeypatch):
+    assert _env(monkeypatch).talk_llm_provider == "openrouter"
+    assert _env(monkeypatch, LLM_PROVIDER="fake").talk_llm_provider == "fake"
+
+
+def test_the_chats_own_provider_needs_its_key_and_may_not_be_the_fake(monkeypatch):
+    chat = {"TALK_ENABLED": "true", "TALK_MODEL": "m", "EMBEDDINGS_PROVIDER": "openrouter"}
+    with pytest.raises(ProductionConfigError, match="ANTHROPIC_API_KEY"):
+        _env(monkeypatch, TALK_PROVIDER="anthropic", **chat).validate_for_production()
+    with pytest.raises(ProductionConfigError, match="TALK_PROVIDER"):
+        _env(monkeypatch, TALK_PROVIDER="fake", **chat).validate_for_production()
+    with pytest.raises(ProductionConfigError, match="OPENROUTER_API_KEY"):
+        _env(
+            monkeypatch,
+            drop=("OPENROUTER_API_KEY",),
+            LLM_PROVIDER="fake",
+            TALK_PROVIDER="openrouter",
+            TALK_ENABLED="true",
+            TALK_MODEL="m",
+            EMBEDDINGS_PROVIDER="deepinfra",
+            EMBEDDINGS_API_KEY="k",
+        ).validate_for_production()

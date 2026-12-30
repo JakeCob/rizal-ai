@@ -53,7 +53,11 @@ async def search(
     novel_per_pool: int = NOVEL_PER_POOL,
     notes: int = MAX_NOTES,
     min_novel_chars: int = MIN_NOVEL_CHARS,
+    chapter: int | None = None,
 ) -> list[Found]:
+    """chapter: a chapter the question names (rizalai.talk.chapter). Its
+    nearest passages are added to the rest, so a reader who says where to
+    look is not answered from wherever the words happened to be nearer."""
     distance = SourcePassage.embedding.cosine_distance(vector)
     novel: list[Any] = [
         SourcePassage.work.in_(RIZALS_WORKS),
@@ -65,7 +69,10 @@ async def search(
         (novel_per_pool, [*novel, SourcePassage.translator.is_not(None), SourcePassage.language == lang]),
         (notes, [SourcePassage.work == LIFE, SourcePassage.language == lang]),
     ]
-    found: list[Found] = []
+    if chapter is not None:
+        named = SourcePassage.chapter == chapter
+        pools += [(per_pool, [*where, named]) for per_pool, where in pools[:2]]
+    found: dict[Any, Found] = {}
     for per_pool, where in pools:
         stmt = (
             select(SourcePassage, distance.label("distance"))
@@ -73,5 +80,7 @@ async def search(
             .order_by(distance, SourcePassage.chapter, SourcePassage.paragraph_index)
             .limit(per_pool)
         )
-        found += [Found(passage=p, distance=float(d)) for p, d in (await session.execute(stmt)).all()]
-    return sorted(found, key=lambda f: f.distance)
+        for passage, d in (await session.execute(stmt)).all():
+            # A passage of the chapter named may be one of the nearest already.
+            found.setdefault(passage.id, Found(passage=passage, distance=float(d)))
+    return sorted(found.values(), key=lambda f: f.distance)

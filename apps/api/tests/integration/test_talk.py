@@ -276,6 +276,21 @@ async def test_a_chapter_not_reached_gets_a_warning_first(client, db, talk):
     assert (await _usage(db))[("user", str(uid))] == 1
 
 
+async def test_a_question_that_names_a_chapter_not_reached_gets_the_warning_too(client, db, talk):
+    # The words are nearest to chapter 1, which a new reader may see, but the question asks for chapter 2.
+    _, headers = _auth()
+    question = "Ano ang ginawa ni don Santiago sa ikalawang kabanata?"
+    r = await client.post("/talk", json=_ask(question), headers=headers)
+    assert r.json()["status"] == "spoiler_warning" and talk.llm.calls == 0
+
+    talk.llm.queue(_draft())
+    r = await client.post("/talk", json=_ask(question, allow_spoilers=True), headers=headers)
+    assert r.json()["status"] == "answered"
+    # Passages of the chapter named were shown to the model, beside the nearest ones.
+    # (The model reads its sources' labels in English, whatever the reader's language.)
+    assert "chapter 2," in talk.llm.last_user_prompt and "chapter 1," in talk.llm.last_user_prompt
+
+
 async def test_a_learner_who_has_read_the_chapter_before_gets_no_warning(client, db, talk):
     uid, headers = _auth()
     db.add(User(id=uid))

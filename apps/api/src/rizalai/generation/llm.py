@@ -217,11 +217,15 @@ def build_llm_client(
     model: str | None = None,
     max_tokens: int = 4096,
     reasoning_effort: str | None = None,
+    provider: str | None = None,
 ) -> LLMClient:
+    """provider: whose client to build when it is not LLM_PROVIDER's. The
+    chat passes its own (Settings.talk_llm_provider)."""
     chosen = model or settings.llm_model
-    if settings.llm_provider == "fake":
+    provider = provider or settings.llm_provider
+    if provider == "fake":
         return FakeLLMClient()
-    if settings.llm_provider == "openrouter":
+    if provider == "openrouter":
         if not settings.openrouter_api_key:
             raise ValueError("OPENROUTER_API_KEY is required for the openrouter provider")
         return OpenRouterLLMClient(
