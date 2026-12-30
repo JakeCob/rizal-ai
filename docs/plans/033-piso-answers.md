@@ -61,7 +61,7 @@ Server:
 - [x] The test set: 50 questions in English and Tagalog, written before any model was tried (evals/talk/questions.yaml)
 - [x] Failing tests (one file could not be loaded, then the command was unknown), then `rizalai talk-eval`: each question through the same search, prompt and checks as a visitor's, scored, with a report to read
 - [x] Failing tests (the page's file could not be loaded; 7 failed), then a /privacy page in English and Tagalog that says what is kept and where a question to Piso goes (plan 018, behavior 10)
-- [ ] The owner: the privacy page's Tagalog
+- [x] The owner: the privacy page's Tagalog, approved as written on 2026-12-30
 - [ ] The browser suite with the switch on, against a local API
 - [x] The owner: the embeddings choice (one OpenRouter key) and the five Tagalog strings (approved), 2026-12-30
 - [ ] The owner: the key in the Railway dashboard, the model (from the test set's reports), the test set read, the word to open it

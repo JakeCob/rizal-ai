@@ -276,7 +276,7 @@ export const tl: Messages = {
   lifeLast3: "Nilitis siya ng hukumang militar noong Disyembre 26 sa mga paratang na rebelyon, sedisyon at ilegal na samahan, at hinatulan ng kamatayan. Binaril siya sa Bagumbayan noong umaga ng Disyembre 30, 1896.",
   lifeAtAGlance: "Ang buhay niya sa limang petsa",
   lifeCorrections: "Batay ang mga pahinang ito sa mga kilalang talambuhay. Kung may makita kang mali, pakisabi sa amin.",
-  // Ang pahina ng privacy (plan 033). Naghihintay ng pagsang-ayon ng may-ari.
+  // Ang pahina ng privacy (plan 033). Sinang-ayunan ng may-ari noong 2026-12-30.
   privacyTitle: "Privacy",
   privacyAbout: "Kung ano ang alam ng RizalAI tungkol sa iyo, sa simpleng salita. Sa madaling sabi: walang account, walang pangalan, walang email, walang ad, at walang sumusubaybay sa iyo.",
   privacyAccountTitle: "Walang account",
