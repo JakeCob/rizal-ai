@@ -572,3 +572,19 @@ Why the address is written down and not read from the host: the picture's addres
 
 Consequences: the words of a preview are English, as everything the server sends is (item 63). A preview built before this change stays as the other site stored it until that site reads the page again; each has its own way to ask for that. A lesson's preview says "RizalAI" and not the lesson's name. If the owner buys a name for the site, one environment variable moves every tag.
 
+## D58. Three changes from the owner's phone: the coin on the first screen, the keyboard, and where the photograph is credited
+
+Status: accepted, 2026-12-30. Changes one rule of SPEC.md 4.2 and how D52's license terms are met. D52 itself stands
+
+Context: on the day the site was shared the owner used it on an Android phone in Chrome and reported three things. "in the landing page why do I need to scroll down to show the chat bubble?" (asked a second time). "when I try to type in my phone through the chat, my keyboard is cobering the input box" (in the coin's sheet, the owner said when asked). And "remnove the credits of the image of the piso coin".
+
+Decision, in three parts.
+
+1. The coin is on the front page from the first screen on. It stays away only while it would lie on the first screen's start button or the link under it, or within 8px of one. The old rule, "away while the start button is on screen at all", was written for one case, a short phone where the coin would cover the button's right end, and it hid the coin and its greeting from the first screen of every phone. Measured on nine screen sizes in both languages, the coin's place is clear on all but one (320 by 568 in Tagalog), and there it comes after about 140px of scrolling.
+
+2. The page asks the browser to shrink the page above an on-screen keyboard (interactive-widget=resizes-content in the viewport tag). Chrome on Android otherwise lays its keyboard over the page and leaves the page's size alone, and the sheet's text box, at the foot of the page, was behind it. The sheet is sized from the page, so with this setting it ends above the keyboard with no script of ours. The library that draws the sheet measures the keyboard by comparing two heights the browser reports; that works in Safari on an iPhone and, by this report, did not on the owner's phone. The chat's text box is the site's only text field, so nothing else changes.
+
+3. The credit for the coin's photograph leaves the chat and joins the small print of the contact band, which is at the foot of the front page and on the Contact page. The owner asked for it gone from the chat. It is not removed from the site: the photograph is used under CC BY-SA 4.0, which asks for the photographer's name, a link to the picture and to the license, and a note of the changes, and lets them be given in any reasonable manner. A credits line that every page's menu leads to is one. Removing the credit altogether would end the terms the picture is used under.
+
+Consequences: the empty chat has one line of hint and nothing else, and no links before the text box. The first screen shows the coin and, once per load, its greeting. The keyboard part cannot be shown in a test here: no browser on the dev machine or the GitHub runner has a phone's keyboard. What is tested is that the tag is sent and that the sheet keeps its text box in view in windows the size a phone has left. Whether it is right on the owner's phone is for the owner to say after the deploy.
+

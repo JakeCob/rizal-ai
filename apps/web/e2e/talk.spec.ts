@@ -7,7 +7,8 @@
  * - 8: at every scroll stop of the six pages, in English and Tagalog, at 320x568, 375x667, 375x500
  *   and 320x460, the button never meets the start bar or the foot menu, stays 16px inside the
  *   screen, and at the page's end covers no link and no button
- * - 6: on the front page it is absent while the first screen's start button is on screen
+ * - 6 (changed by plan 032): on the front page it is there from the first screen on, and absent only
+ *   while it would lie on the start button or the link under it (a short phone in Tagalog)
  * - 8: with a phone's safe area of 34px it keeps clear of the home indicator and rides on the taller bar
  * - 9: a link that lies beside the button at the foot of the screen can be pressed
  * - 13: a tap opens the sheet: focus on the sheet and not in the text box, the page behind does
@@ -105,16 +106,64 @@ test.describe("a visitor who never opened a link with talk in it (plan 027, D53)
     await expect(page.getByText("Test version: every answer here is a sample.")).toBeVisible();
   });
 
-  test("gets no button inside a lesson, and none on the front page until its start button has left the screen", async ({ page }) => {
+  test("has the round button on the front page's first screen, beside the start button and not on it, and none inside a lesson (plan 032)", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator('[data-talk="strip"]')).toBeAttached();
-    await expect(page.locator("#talk-button")).toHaveCount(0);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+    const start = page.getByRole("link", { name: "Start reading" }).first();
     await expect(roundButton(page)).toBeVisible();
+    await expect(start).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const [coin, link] = [await roundButton(page).boundingBox(), await start.boundingBox()];
+    const meets = coin!.x < link!.x + link!.width && link!.x < coin!.x + coin!.width && coin!.y < link!.y + link!.height && link!.y < coin!.y + coin!.height;
+    expect(meets).toBe(false);
+    // The greeting comes on the first screen too, and lies on no link or button but its own.
+    const greeting = page.locator("[data-talk-greets]");
+    await expect(greeting).toBeVisible();
+    await expect.poll(() => greeting.evaluate((el) => el.getAnimations().length)).toBe(0);
+    const covered = await greeting.evaluate((el) => {
+      const g = el.getBoundingClientRect();
+      const button = document.getElementById("talk-button")!;
+      return [...document.querySelectorAll("a, button")]
+        .filter((other) => other !== button && !button.contains(other))
+        .filter((other) => {
+          const b = other.getBoundingClientRect();
+          return b.width > 0 && b.left < g.right && g.left < b.right && b.top < g.bottom && g.top < b.bottom;
+        })
+        .map((other) => (other.textContent ?? "").trim());
+    });
+    expect(covered).toEqual([]);
 
     await page.goto("/practice");
     await page.waitForLoadState("networkidle");
     await expect(page.locator("[data-talk], #talk-button")).toHaveCount(0);
+  });
+
+  test("on a short phone in Tagalog, where the coin would lie on the start button, it waits until the page has been scrolled past it (plan 032)", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript(() => {
+      localStorage.setItem("rizalai.lang", "tl");
+      localStorage.setItem("rizalai.talk.met", "1");
+    });
+    await page.goto("/");
+    await expect(page.locator('[data-talk="place"]')).toBeAttached();
+    const start = page.getByRole("link", { name: "Simulan ang pagbasa" }).first();
+    await expect(start).toBeInViewport();
+    // Where the coin would rest is on the start button here.
+    const lies = () =>
+      page.evaluate(() => {
+        const at = document.querySelector('[data-talk="place"]')!.getBoundingClientRect();
+        return [...document.querySelectorAll("[data-talk-waits]")].some((el) => {
+          const b = el.getBoundingClientRect();
+          return b.left < at.right && at.left < b.right && b.top < at.bottom && at.top < b.bottom;
+        });
+      });
+    expect(await lies()).toBe(true);
+    await expect(page.locator("#talk-button")).toHaveCount(0);
+    // A little way down, with the start button still on screen, the place is clear and the coin is there.
+    await page.evaluate(() => window.scrollTo(0, 140));
+    await expect(roundButton(page)).toBeVisible();
+    expect(await lies()).toBe(false);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator("#talk-button")).toHaveCount(0);
   });
 
   for (const [lang, words] of [
@@ -346,12 +395,9 @@ for (const [width, height] of SIZES) {
         const where = `${lang} ${path} at ${width}x${height}`;
         expect(wrong, where).toEqual([]);
         expect(seen.withButton, where).toBeGreaterThan(0);
-        if (path === "/") {
-          // The first stop is the first screen: the start button is on it and the round button is not.
-          expect(seen.withoutButton, where).toBeGreaterThan(0);
-        } else {
-          expect(seen.withoutButton, where).toBe(0);
-        }
+        // Off the front page the button is at every stop. On the front page it is away only where it would lie
+        // on a link of the first screen, which the walk has checked both ways at every stop.
+        if (path !== "/") expect(seen.withoutButton, where).toBe(0);
         // At the page's end the button rests exactly 16px above what is under it.
         if (path === "/chapters") expect(Math.min(...seen.barGap), where).toBe(16);
         else expect(Math.min(...seen.footGap), where).toBe(16);
@@ -960,6 +1006,53 @@ test("the Talk page shows the chat in the page, and Coming later on a device tha
   await page.goto("/talk?talk=off");
   await expect(page.getByText("Coming later")).toBeVisible();
   await expect(page.getByRole("log")).toHaveCount(0);
+});
+
+test("the page asks a phone's browser to shrink the page above its keyboard, and still lets a reader zoom (plan 032)", async ({ page }) => {
+  await page.goto("/works");
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(viewport).toContain("interactive-widget=resizes-content");
+  expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
+});
+
+// With that setting, an Android phone's keyboard makes the page this much shorter. A real keyboard cannot be shown
+// here, so the test gives the sheet the window a phone has left: a small and a large phone, in both languages.
+for (const [width, height] of [
+  [360, 330],
+  [412, 480],
+] as const) {
+  for (const lang of ["en", "tl"] as const) {
+    test(`${lang}: in a window ${width} by ${height}, what an Android phone leaves above its keyboard, the sheet's text box and Send are in view above the window's foot (plan 032)`, async ({ page }) => {
+      await openSheet(page, width, height, lang);
+      const dialog = page.locator('[data-talk="window"]');
+      await dialog.locator("textarea").fill("Sino si Kapitan Tiago?");
+      const seen = await parts(page);
+      expect(seen).toMatchObject({ close: true, label: true, box: true, send: true, sideways: 0 });
+      for (const part of [dialog.locator("textarea"), dialog.locator('button[type="submit"]')]) {
+        const at = (await part.boundingBox())!;
+        expect(at.y).toBeGreaterThanOrEqual(0);
+        expect(at.y + at.height).toBeLessThanOrEqual(height);
+      }
+    });
+  }
+}
+
+test("the coin's photograph is credited in the small print of the Contact page and the front page, and no longer in the chat (plan 032)", async ({ page }) => {
+  await turnOn(page, "/contact");
+  for (const path of ["/contact", "/"]) {
+    await page.goto(path);
+    const contact = page.getByRole("region", { name: "Contact" });
+    const photo = contact.getByRole("link", { name: "Photo of the coin by John Alan Elson, cropped and brightened (opens in a new tab)" });
+    await photo.scrollIntoViewIfNeeded();
+    await expect(photo).toBeVisible();
+    await expect(photo).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Philngc1pisoobv.jpg");
+    await expect(contact.getByRole("link", { name: "CC BY-SA 4.0 (opens in a new tab)" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+  }
+  await page.goto("/works");
+  await roundButton(page).tap();
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page).getByText(/John Alan Elson/)).toHaveCount(0);
+  await expect(sheet(page).getByRole("link")).toHaveCount(0);
 });
 
 for (const lang of ["en", "tl"] as const) {
