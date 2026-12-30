@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- a CommonJS script run directly by node, not app code */
 /**
- * Cuts every icon and the header mark from the owner's logo
+ * Cuts every icon, the header mark and the picture a shared link shows from the owner's logo
  * (brand/logo-source.jpeg, see brand/SOURCE.md), plan 016, D46.
  * Run from apps/web: `node scripts/render-logo.cjs`. Do not hand-edit the
  * outputs; change the crops here and re-run.
@@ -58,6 +58,29 @@ async function cut(region, s, shape) {
 const rounded = (s, share) => `<rect width="${s}" height="${s}" rx="${Math.round(s * share)}"/>`;
 const circle = (s) => `<circle cx="${s / 2}" cy="${s / 2}" r="${s / 2}"/>`;
 
+/**
+ * The picture a shared link shows (plan 030, D57): 1200 x 630, the size the
+ * sites that build link previews ask for. The whole source, scaled to the
+ * card's height, in the middle of a ground of the source's own edge color.
+ * The source's ground is a little darker at its corners than at its sides,
+ * so the square's left and right edges fade into the ground over 48px and no
+ * seam shows. A JPEG, not a PNG: a preview's picture has to be small (some
+ * apps skip one over 300 kB), and nothing in it needs clear corners.
+ */
+const SHARE = { width: 1200, height: 630, fade: 48, ground: { r: 13, g: 21, b: 40 } };
+
+async function shareCard() {
+  const s = SHARE.height;
+  const edge = (SHARE.fade / s) * 100;
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}"><defs><linearGradient id="g"><stop offset="0" stop-opacity="0"/><stop offset="${edge}%" stop-opacity="1"/><stop offset="${100 - edge}%" stop-opacity="1"/><stop offset="100%" stop-opacity="0"/></linearGradient></defs><rect width="${s}" height="${s}" fill="url(#g)"/></svg>`,
+  );
+  const logo = await sharp(SOURCE).resize(s, s, { kernel: "lanczos3" }).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+  return sharp({ create: { width: SHARE.width, height: SHARE.height, channels: 3, background: SHARE.ground } })
+    .composite([{ input: logo, left: (SHARE.width - s) / 2, top: 0 }])
+    .jpeg({ quality: 88, mozjpeg: true });
+}
+
 const OUTPUTS = [
   ["app/icon.png", () => cut(SUN, 96, rounded(96, 0.22))],
   ["app/apple-icon.png", () => cut(TILE, 180)],
@@ -66,13 +89,17 @@ const OUTPUTS = [
   ["public/icon-maskable-512.png", () => cut(FULL, 512)],
   ["public/logo/mark-64.png", () => cut(FACE, 64, circle(64))],
   ["public/logo/mark-128.png", () => cut(FACE, 128, circle(128))],
+  ["public/share/rizalai.jpg", shareCard],
 ];
 
 async function main() {
   const sums = [];
   for (const [file, render] of OUTPUTS) {
     const img = await render();
-    await sharp(await img.toBuffer()).png({ compressionLevel: 9 }).toFile(path.join(WEB, file));
+    fs.mkdirSync(path.dirname(path.join(WEB, file)), { recursive: true });
+    // The share picture is a JPEG and is written as rendered; every other output is a PNG, packed as small as it goes.
+    if (file.endsWith(".jpg")) await img.toFile(path.join(WEB, file));
+    else await sharp(await img.toBuffer()).png({ compressionLevel: 9 }).toFile(path.join(WEB, file));
     const { width, height } = await sharp(path.join(WEB, file)).metadata();
     const md5 = crypto.createHash("md5").update(fs.readFileSync(path.join(WEB, file))).digest("hex");
     sums.push(`- \`${md5}\` ${file}`);

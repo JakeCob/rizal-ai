@@ -558,3 +558,17 @@ Why the greeting is rare: it lies over the page for as long as it shows, and the
 
 Consequences: none of the motion runs for a reader who asked for reduced motion; the dots are then still and the greeting appears without sliding. The greeting is for the eye only: the button already has its name, "Talk to Piso", and a screen reader is not told the greeting as well. The small coins are the three files the button has already fetched. One more mark is kept on the device, rizalai.talk.met, set when the chat is first opened; it holds nothing about the visitor. The label on every chat screen is unchanged: a coin that seems to speak makes it more important, not less, that the first line says AI wrote the answers.
 
+## D57. A shared link shows the logo, the page's title and a line about it
+
+Status: accepted, 2026-12-30
+
+Context: the owner shares the site on Rizal Day by posting its address ("I will just pitch it on my profile"). A pasted address showed nothing but itself: the pages sent no preview tags (docs/tech-debt.md, item 67), so a post had no picture and no words. The owner asked for the preview on the day of the launch.
+
+Decision: every page sends the preview tags (Open Graph and the X card): the site's name, a title, a description, the page's own address and one picture. The picture is the owner's logo in the middle of a navy ground, 1200 by 630, a JPEG of about 50 kB, cut by scripts/render-logo.cjs like every other use of the logo. Each page of the menu, and the contents page, has a description of its own; a lesson and practice keep the site's. The Talk page's description says that AI writes the answers and that they are not Rizal's own words. The site's address is written in one place, lib/site/share.ts, as https://rizal-ai.vercel.app, and NEXT_PUBLIC_SITE_URL replaces it if the site moves.
+
+Why one picture for every page: a picture per page needs words set in a font inside a picture, in two languages, and a decision on each. One picture that is the logo is true for every page and was ready today.
+
+Why the address is written down and not read from the host: the picture's address in a preview must be the public one. On a preview deployment the host's own address is a private one that a reader of the preview cannot open.
+
+Consequences: the words of a preview are English, as everything the server sends is (item 63). A preview built before this change stays as the other site stored it until that site reads the page again; each has its own way to ask for that. A lesson's preview says "RizalAI" and not the lesson's name. If the owner buys a name for the site, one environment variable moves every tag.
+
