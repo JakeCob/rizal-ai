@@ -78,6 +78,8 @@ Web only. A visitor sees none of it, so for a visitor there is nothing to take b
 
 ### Plan 026 (the chat's character is Piso)
 
+To go back from the photograph of the coin to the drawn coin only (D52 to D51): revert the commit "feat: Piso's picture is a photograph of the real one peso coin" and let Vercel deploy. The files in apps/web/public/piso go with it, and nothing else depends on them.
+
 Web only. Revert the plan's commits (or the merge commit of the pull request, which takes the hidden chat of plan 023 with it) and let Vercel deploy. The front page's and the Talk page's "Talk to Piso" and the line under it say "Talk to Rizal" again, and the tab title with them. The API, the database, the service worker and the layout baselines need no change.
 
 ### Plan 024 (page titles)

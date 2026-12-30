@@ -145,6 +145,8 @@ describe("the messages", () => {
     "lifeTravel1When", "lifeTravel3When", "lifeTravel4When", "lifeTravel7When",
     "lifeLove1Name", "lifeLove2Name", "lifeLove3Name", "lifeLove4Name",
     "navMenu",
+    // A license's name is the same in every language (D52).
+    "talkCoinLicense",
   ]);
 
   it("are all translated", () => {
@@ -178,6 +180,11 @@ describe("the messages", () => {
       expect(line).toMatch(/Sariling salita ni Piso/);
       expect(line).not.toMatch(/niyang salita|sagot niya/);
     }
+    // The coin's photograph is credited by name in both languages, with what was changed (D52).
+    expect(en.talkCoinCredit).toBe("Photo of the coin by John Alan Elson, cropped and brightened");
+    expect(tl.talkCoinCredit).toMatch(/John Alan Elson/);
+    expect(en.talkCoinLicense).toBe("CC BY-SA 4.0");
+    expect(tl.talkCoinLicense).toBe("CC BY-SA 4.0");
     // One word order for "AI guide" in Tagalog.
     for (const line of [tl.talkPiso, tl.talkLabel, tl.talkAbout]) expect(line).toMatch(/[Gg]abay na AI/);
   });

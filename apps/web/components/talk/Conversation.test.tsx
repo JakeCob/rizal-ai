@@ -106,13 +106,41 @@ describe("the conversation before the first message", () => {
     expect(hint.compareDocumentPosition(log()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("loses the hint with the first question", async () => {
+  it("credits the coin's photograph under the hint: whose it is, what was changed, and its license (D52)", () => {
+    render(<Chat />);
+    // The license asks for the photographer's name, a way to the picture and to the license, and the changes named.
+    const photo = screen.getByRole("link", { name: "Photo of the coin by John Alan Elson, cropped and brightened (opens in a new tab)" });
+    expect(photo).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Philngc1pisoobv.jpg");
+    const license = screen.getByRole("link", { name: "CC BY-SA 4.0 (opens in a new tab)" });
+    expect(license).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+    for (const link of [photo, license]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      // The hint lets a press through to the conversation under it; the links take theirs.
+      expect(link).toHaveClass("pointer-events-auto");
+    }
+    // What is seen is the words alone; "(opens in a new tab)" is in the name a screen reader says.
+    expect(photo).toHaveTextContent(/^Photo of the coin by John Alan Elson, cropped and brightened$/);
+    expect(license).toHaveTextContent(/^CC BY-SA 4.0$/);
+    // One fine line, after the hint and before the conversation, and none of it under the label, which a small
+    // phone with its keyboard up needs every line for.
+    const line = photo.closest("p")!;
+    expect(line).toBe(license.closest("p"));
+    expect(screen.getByText(en.talkEmpty).compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(log()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.getElementById("talk-label")!.parentElement).not.toContainElement(line);
+    // In a window too short for the hint the line is gone, not merely unseen: a hidden link would still take the focus.
+    expect(line.className).toMatch(/max-height:24rem\)\]:hidden/);
+  });
+
+  it("loses the hint and the credit with the first question", async () => {
     const { client } = byHand();
     act(() => resetThread({ client }));
     const user = userEvent.setup();
     render(<Chat />);
     await ask(user, "Who was Maria Clara?");
     expect(screen.queryByText(en.talkEmpty)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("says the answers are samples only while the stand-in answers", () => {

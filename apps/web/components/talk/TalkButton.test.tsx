@@ -95,20 +95,33 @@ describe("the round button", () => {
     expect(button()).toBeInTheDocument();
   });
 
-  it("shows Piso, a drawn coin, as a picture that a screen reader passes over (plan 026)", () => {
+  it("shows Piso, the photograph of the one peso coin, as a picture that a screen reader passes over (D52)", () => {
     render(<TalkButton />);
-    const coin = button()!.querySelector("svg[data-piso]");
+    const coin = button()!.querySelector("[data-piso]");
     expect(coin).not.toBeNull();
     expect(coin).toHaveAttribute("aria-hidden", "true");
-    // One picture, and it fills the round button: no icon beside it.
-    expect(button()!.querySelectorAll("svg")).toHaveLength(1);
     expect(coin).toHaveClass("size-full");
-    // It is drawn, not empty: the coin's face and rim, the portrait's skin, hair and collar, and the speech mark
-    // in the bar's navy and gold, each from its token.
-    for (const token of ["coin", "coin-rim", "coin-skin", "coin-hair", "coin-collar", "bar", "bar-gold"]) {
-      expect(coin!.querySelector(`[fill="var(--${token})"]`), token).not.toBeNull();
-    }
-    expect(coin!.querySelector("text")).toBeNull();
+    // The photograph: one file per screen density, prerendered at the button's 56px, with no words of its own.
+    const photo = coin!.querySelector("img");
+    expect(photo).toHaveAttribute("src", "/piso/coin-112.webp");
+    expect(photo).toHaveAttribute("srcset", "/piso/coin-56.webp 1x, /piso/coin-112.webp 2x, /piso/coin-168.webp 3x");
+    expect(photo).toHaveAttribute("alt", "");
+    expect(photo).toHaveAttribute("width", "56");
+    expect(photo).toHaveAttribute("height", "56");
+    // A press goes to the button, and a long press or a drag does not pick the picture up.
+    expect(photo).toHaveAttribute("draggable", "false");
+    expect(photo).toHaveClass("pointer-events-none", "rounded-full");
+    // Its edge on paper is a line in the rim's color, which contrast.test.ts holds to 3 to 1.
+    expect(photo).toHaveClass("border", "border-(--coin-rim)");
+    // This coin talks: one small speech mark at the button's corner, in the bar's navy and gold, off the portrait.
+    const marks = button()!.querySelectorAll("svg");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveAttribute("data-piso-speaks", "");
+    expect(marks[0].querySelector('[fill="var(--bar)"]')).not.toBeNull();
+    expect(marks[0].querySelector('[fill="var(--bar-gold)"]')).not.toBeNull();
+    expect(marks[0]).toHaveClass("absolute", "-top-1", "-right-1");
+    // The drawn portrait of plan 026's first build is gone.
+    expect(button()!.querySelector('[fill="var(--coin-skin)"]')).toBeNull();
   });
 
   it("is a round button of 56px named Talk to Piso, with the id every page's button carries", () => {
@@ -120,8 +133,9 @@ describe("the round button", () => {
     expect(b).toHaveAttribute("aria-haspopup", "dialog");
     expect(b).toHaveAttribute("aria-expanded", "false");
     expect(b).toHaveClass("size-14", "rounded-full");
-    // The mark inside is drawn, not text: a screen reader hears the name once.
-    expect(b.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    // What is inside is a picture, not text: a screen reader hears the name once.
+    expect(b.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(b.children).toHaveLength(1);
     expect(b).toHaveTextContent("");
   });
 

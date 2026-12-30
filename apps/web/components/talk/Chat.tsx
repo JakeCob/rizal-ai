@@ -39,7 +39,8 @@ function useSample(): boolean {
  *
  * From the top: the line that says Piso is an AI guide and not Rizal, and that its answers are not Rizal's
  * own words (SPEC.md 4.2), the stand-in's note while the answers are samples,
- * the conversation, and the text box with Send. No title and no close button:
+ * the conversation (with the credit for the coin's photograph while it is
+ * still empty), and the text box with Send. No title and no close button:
  * the window and the Talk page each have their own.
  *
  * Frontend notes for a reader who knows Python better:

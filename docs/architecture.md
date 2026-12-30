@@ -41,7 +41,8 @@ rizal-ai/
       components/
         runner/             one component per exercise type, state machine
         tree/
-        talk/               the chat with Piso, an AI guide drawn as a talking one peso coin (plans 023 and 026, hidden):
+        talk/               the chat with Piso, an AI guide shown as a talking one peso coin (plans 023 and 026, hidden; the
+                            coin's photograph and its source are in public/piso, rendered by scripts/render-piso.cjs):
                             TalkHost reads the switch at the root, TalkSpot marks the
                             round button's place in a page, TalkWindow is the sheet or
                             corner window, Chat is the conversation and its text box.

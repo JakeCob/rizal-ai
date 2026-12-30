@@ -1,6 +1,6 @@
 # Plan 026: the chat's character is Piso, a talking one peso coin
 
-Status: in build, 2026-12-30. Decision D51. Built on the branch of plan 023 (pull request 37), before the chat was merged or shown to anyone.
+Status: in build, 2026-12-30. Decisions D51 and D52 (the picture became a photograph of the real coin the same day: see "The photograph" at the end). Built on the branch of plan 023 (pull request 37), before the chat was merged or shown to anyone.
 
 ## Phase 0: Setup
 
@@ -99,3 +99,44 @@ Left, in tech debt 82: the speech mark by the portrait's mouth (the owner's call
 
 Not checked by anyone: a real phone, a screen reader heard by a person, a native speaker's ear, and the law.
 
+## The photograph (D52, 2026-12-30)
+
+The owner, on seeing the drawn coin in the pull request: "I want the actual picture of the 1 peso coin". This part replaces the drawing. Everything else in the plan stands.
+
+### Behaviors
+
+8. Given the chat on, then the round button shows a photograph of the real one peso coin's front, sharp on 1x, 2x and 3x screens, hidden from screen readers, and the button is still named "Talk to Piso". A small speech mark of our own is on the button's corner, off the portrait.
+9. Given the chat off, then no file of the photograph is asked for.
+10. Given the chat open and empty, then a line credits the photographer by name, says the picture was cropped and brightened, and links to the picture's page and to its license, each in a new tab. With the first question the line goes, with the hint above it.
+11. Given a small phone with its keyboard up, then the line that says Piso is an AI guide is still whole: the credit takes no room from it.
+12. Given either theme, then the coin is told from what is behind it at 3 to 1 or more, and the color that is tested is the photograph's own average, measured by the script.
+13. Given the repository, then the photograph's source, photographer, license and changes are recorded, the downloaded file is kept, and a render that was edited by hand or is stale fails a test.
+
+### The picture
+
+- Wikimedia Commons, "Philngc1pisoobv.jpg": the New Generation Currency one peso, dated 2017, scanned by John Alan Elson in 2018, CC BY-SA 4.0. Of the photographs of this coin on Commons it is the sharpest of the current design. An older coin with Rizal in profile is there too (in the public domain, small and yellowed); the current coin is the one in a student's pocket. The record is apps/web/public/piso/SOURCE.md.
+- CC BY-SA 4.0 asks for three things. A credit with a way to the picture and the license: behavior 10. The changes named: "cropped and brightened". Share alike: the three rendered files are under the same license (the picture files only, not the app).
+- apps/web/scripts/render-piso.cjs trims the scan to the coin, brings it to a square (the scan is 1.5 percent wider than tall and the coin is round), brightens it (the scan is darker than the coin is in the hand), cuts it round and writes 56, 112 and 168px WebP files: 1.3, 3.8 and 7.4 kilobytes. Nothing is redrawn.
+- The central bank's rule and the law on works of the government are in D52, with what is not known. They are the owner's risk to take, and the owner took it knowing the drawing was the cautious choice.
+
+### Red first
+
+Eight unit tests failed before any of it existed: the five of the new lib/theme/piso.test.ts (no source record, no script, no renders, no checksums), the button's picture, the credit line, and the two new strings.
+
+Then the first place I put the credit was wrong, and the browser tests said so. Under the chat's label it failed three of 131: on a 375 by 667 phone in Tagalog with the keyboard up, the label "Piso is an AI guide" was pushed partly out of view, which plan 023 forbids; and the keyboard's order had two new stops. The credit moved to the chat's opening screen, under the hint, where there is room and where it leaves with the first question.
+
+### Green
+
+78 files, 915 unit tests pass (coverage 97.01, 93.35, 96.59, 98.01); typecheck and lint clean. The whole browser suite on the Turbopack dev server: 131 passed, 79 skipped, none failed. A browser test now also checks that the photograph arrives and fills the button's 56px, that only one file is fetched, and that with the chat off none is.
+
+I looked at it at 390 by 844 with touch and at 1280 by 800, in English light and Tagalog dark, on paper and over a navy band, and close up at 3x in Chromium and WebKit: both fetch the 168px file, the coin is sharp, "1 PISO" and the portrait can be made out, and there is no error in the console.
+
+### As built
+
+- components/talk/PisoCoin.tsx is now an img with three sources and a small SVG speech mark at the button's corner. The drawn portrait is gone, and with it five of the seven --coin color tokens. --coin is now the photograph's average silver; lib/theme/piso.test.ts fails if the token and the file part ways.
+- components/talk/Conversation.tsx: the credit line, in the opening screen. Two new strings, talkCoinCredit and talkCoinLicense (the license's name is the same in every language).
+- The speech mark answers the first review's question about the mark by the portrait's mouth: it is on the rim now.
+
+### Not done, not checked
+
+No independent review of this part. Not checked: a real phone, a screen reader heard by a person, the Tagalog of the credit by a native speaker, and the two rules in D52 by a lawyer. The credit is seen only while the conversation is empty, and not in a window under 24rem tall: a credits page that is always there would be the fuller answer (tech debt 82).

@@ -494,3 +494,18 @@ Everything else in D50 stands: the round button and where it shows, the window, 
 
 Consequences: this returns to what D43 and the first SPEC.md 4.2 said, "a guide, never Rizal", with a character and a name of its own. Non-negotiable 1 is easier to keep in the chat: there is no generated sentence in Rizal's voice there to mistake for his. (The "In Rizal's voice" card of D03 still writes in his voice, labeled as generated.) Plan 018 (phase E) still describes "a character that answers as Rizal" in its text; its persona, its prompts and its test set are to be written for Piso when that phase is built. SPEC.md 4.2 is updated to match. The Tagalog for the renamed strings needs the owner's approval, and two of them ("Talk to Piso" and the line under it) are seen by every visitor on the front page and the Talk page as soon as this is merged. The plan is docs/plans/026-piso.md.
 
+## D52. Piso's picture is a photograph of the real one peso coin
+
+Status: accepted, 2026-12-30, supersedes the two sentences of D51's decision that begin "The button's picture is an original drawing" and "It is not a photograph or a copy"
+
+Context: D51 put an original drawing of a coin on the chat's round button, the cautious choice of the two that were offered. The owner saw the drawing in the pull request the same day and asked for the other: "I want the actual picture of the 1 peso coin".
+
+Decision: the round button shows a photograph of the front of the current one peso coin (New Generation Currency series, dated 2017), the side with Rizal's portrait. The photograph is John Alan Elson's scan from Wikimedia Commons, under CC BY-SA 4.0. It is cropped to the coin, brightened and cut round by a committed script, and nothing in it is redrawn. The license's terms are met in the app: a line in the chat's opening screen credits the photographer, says what was changed, and links to the picture's page and to the license; the three rendered files are under the same license. A small speech mark of our own sits on the button's corner, on the coin's rim and away from the portrait. Everything else in D51 stands: Piso speaks as itself and never as Rizal, and the names.
+
+Consequences, and what is not settled:
+
+- The photographer's license covers the photograph. The coin's design is the central bank's, and two rules bear on showing it. Neither was checked with a lawyer, and the owner decided with both in front of them.
+- BSP Circular 829 (2014), sections 10 and 11, as read on numismatics.ph for D51: it forbids making or using "any object whatsoever bearing the likeness or similitude as to design, color or the inscription thereon of any legal tender Philippine currency coin or any part thereof, in metal form" without the Governor's authority, and allows authority "strictly for numismatic, educational, historical and other purposes". A picture on a screen is not in metal form, and the text does not say whether a picture counts. With a photograph the likeness is exact, where the drawing's was loose.
+- Intellectual Property Code (RA 8293), section 176.1, as read on lawphil.net on 2026-12-30: "No copyright shall subsist in any work of the Government of the Philippines", and prior approval of the agency where the work was created is needed to exploit such a work for profit. RizalAI is free and earns nothing. If it ever earns money, this is to be looked at again before that.
+- If either rule turns out to apply, the drawing of D51 is in the branch's history (commit 57c8eef) and can come back in one revert.
+- Every visitor with the chat on downloads one more file, the photograph at the size of their screen (1.3 to 7.4 kilobytes). A visitor with the chat off downloads nothing new. The plan is docs/plans/026-piso.md, "The photograph".

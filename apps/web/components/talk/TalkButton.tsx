@@ -15,8 +15,8 @@ import { FROM_LG, useMedia } from "./useMedia";
 // the screen keeps the button 1rem above the edge, or as far as a phone's safe area (the home indicator) reaches.
 const AT_THE_FOOT = "bottom-[max(0px,calc(env(safe-area-inset-bottom)-1rem))]";
 
-// 56px and round, and the whole of it is Piso the coin (PisoCoin.tsx, plan 026): the coin's own rim is the button's
-// edge, so the button has no border, background or shadow of its own. The focus ring has two tones, a gold line
+// 56px and round, and the whole of it is Piso the coin (PisoCoin.tsx, plan 026): the photograph, with a line around
+// it, is the button's edge, so the button has no border, background or shadow of its own. The focus ring has two tones, a gold line
 // and navy around it: one tone alone vanishes on either the navy bands or the paper. The gold is a real outline,
 // since forced-colors modes keep outlines and drop shadows. The last four classes are for a finger: a long press
 // selects nothing and opens no menu, a double tap does not zoom, and there is no grey flash on a tap.

@@ -100,8 +100,10 @@ test("the test link turns the chat on, it stays on, and ?talk=off ends it", asyn
 
 test("off, a page holds nothing of the chat and asks for none of its files; on, it asks for them", async ({ page }) => {
   const asked: string[] = [];
+  const coins: string[] = [];
   page.on("request", (request) => {
     if (CHAT_FILE.test(request.url())) asked.push(request.url());
+    if (new URL(request.url()).pathname.startsWith("/piso/")) coins.push(new URL(request.url()).pathname);
   });
   for (const path of [...PAGES, "/talk", "/practice"]) {
     await page.goto(path);
@@ -109,9 +111,17 @@ test("off, a page holds nothing of the chat and asks for none of its files; on, 
     expect(await page.locator("[data-talk], #talk-button, [role=dialog]").count(), path).toBe(0);
   }
   expect(await chatParts(page, asked)).toEqual([]);
+  // Nor for the coin's photograph (D52).
+  expect(coins).toEqual([]);
 
   await page.goto("/works?talk=on");
   await expect(roundButton(page)).toBeVisible();
+  // The photograph arrives and is drawn: one file, the one for this screen's density, and the button is filled by it.
+  const photo = roundButton(page).locator("img");
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  expect([...new Set(coins)]).toHaveLength(1);
+  expect(coins[0]).toMatch(/^\/piso\/coin-(56|112|168)\.webp$/);
+  expect(await photo.evaluate((img) => [img.getBoundingClientRect().width, img.getBoundingClientRect().height])).toEqual([56, 56]);
   // The Talk page's chat is a file of its own, asked for only on that page.
   await expect.poll(() => chatParts(page, asked)).toEqual(["TalkButton", "TalkWindow"]);
   await page.goto("/talk");

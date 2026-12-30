@@ -173,6 +173,9 @@ export const tl: Messages = {
   talkClose: "Isara ang usapan",
   talkLabel: "Gabay na AI si Piso, hindi si Rizal. Sariling salita ni Piso ang mga sagot. Ang siping may marka lamang ang kay Rizal, at katabi nito kung saan ito galing.",
   talkSampleNote: "Bersiyong pansubok: halimbawa lamang ang bawat sagot dito.",
+  // Draft (D52): waiting for the owner's approval. The license's name is the same in every language.
+  talkCoinCredit: "Larawan ng barya, kuha ni John Alan Elson, ginupit at pinaliwanag",
+  talkCoinLicense: "CC BY-SA 4.0",
   talkLog: "Usapan",
   talkEmpty: "Tanungin si Piso tungkol sa buhay ni Rizal, sa mga paglalakbay niya, o sa dalawa niyang nobela.",
   talkBox: "Ang tanong mo",

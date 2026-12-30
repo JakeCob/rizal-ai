@@ -158,6 +158,9 @@ export const en = {
   talkLabel: "Piso is an AI guide, not Rizal. Its answers are its own words. Only a marked quote is Rizal's, with its source beside it.",
   /** Shown only while the chat answers from the stand-in. */
   talkSampleNote: "Test version: every answer here is a sample.",
+  // The credit the photograph's license asks for (public/piso/SOURCE.md, D52). The license's name is a link of its own.
+  talkCoinCredit: "Photo of the coin by John Alan Elson, cropped and brightened",
+  talkCoinLicense: "CC BY-SA 4.0",
   talkLog: "Conversation",
   talkEmpty: "Ask Piso about Rizal's life, his travels or his two novels.",
   talkBox: "Your question",

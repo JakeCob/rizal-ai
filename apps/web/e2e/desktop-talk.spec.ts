@@ -329,7 +329,7 @@ test("with the window open, Tab goes: the round button, the foot menu, the windo
   await page.keyboard.press("Enter");
   await expect(box(page)).toBeFocused();
   await button.focus();
-  expect(await tab(11)).toEqual([
+  expect(await tab(13)).toEqual([
     "foot: Home",
     "foot: Works",
     "foot: Life",
@@ -337,6 +337,9 @@ test("with the window open, Tab goes: the round button, the foot menu, the windo
     "foot: Quiz",
     "foot: Contact",
     "window: Close the chat",
+    // While the conversation is empty, the two links of the credit for the coin's photograph (D52).
+    "window: Photo of the coin by John Alan Elson, cropped and brightened (opens in a new tab)",
+    "window: CC BY-SA 4.0 (opens in a new tab)",
     "window: Conversation",
     "window: Your question",
     "window: Send",
