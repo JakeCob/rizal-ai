@@ -25,7 +25,8 @@ rizal-ai/
         talk/               the chat with Piso (plan 033, D59): router.py (POST /talk and its switch),
                             service.py (one question, start to end), search.py (retrieval by meaning),
                             prompt.py, check.py (the quote check), limits.py (the counts),
-                            sources.py (the Life page's notes, and embedding what has no vector)
+                            sources.py (the Life page's notes, and embedding what has no vector),
+                            evaluate.py (scores a model on evals/talk/questions.yaml)
         audio/              casting, TTS engines, encoder, rendering, publishing,
                             the audio store, GET /audio/{key} (plan 015)
         providers/          LLMClient, EmbeddingsClient protocols plus one

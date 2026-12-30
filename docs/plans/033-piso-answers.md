@@ -57,9 +57,12 @@ Server:
 - [x] Failing tests, then code: the OpenRouter embeddings option, the chat's settings and their production check, `rizalai talk-sources` (7 failed first)
 - [x] The cost of a call read from the provider's reply. These tests were written after the code, not before
 - [x] Contracts exported, web types regenerated
-- [ ] Web: the client, the switch, the "next month" line, the privacy page
-- [ ] The test set and the command that runs it
-- [ ] The owner: key, model, Tagalog labels, the word to open it
+- [x] Web: failing tests (4 failed, one file could not be loaded), then the client that asks the API, the build switch, the "next month" line, and one line in the chat that says where the questions go
+- [x] The test set: 50 questions in English and Tagalog, written before any model was tried (evals/talk/questions.yaml)
+- [x] Failing tests (one file could not be loaded, then the command was unknown), then `rizalai talk-eval`: each question through the same search, prompt and checks as a visitor's, scored, with a report to read
+- [ ] A /privacy page that says messages go to a model provider (plan 018, behavior 10). Until it exists the chat's own line says so, and the chat stays closed
+- [ ] The browser suite with the switch on, against a local API
+- [ ] The owner: the key, the embeddings choice, the model (from the test set's reports), five Tagalog strings, the test set read, the word to open it
 
 ## Phase 3: Implement
 
@@ -72,6 +75,9 @@ For a reader who knows Python better than the web: this slice is almost all Pyth
 - `talk/check.py`: the rules code can hold, applied to that reply.
 - `talk/service.py`: the steps in order. Each step that can refuse does so before the next one costs anything.
 - `talk/router.py`: the endpoint and its switch. Tests replace its dependencies with fakes, so no test calls the network.
+- `talk/evaluate.py` and `evals/talk/questions.yaml`: the test set and its scoring. A question is scored on what a script can hold (did it answer or decline as expected, is a named fact there, did every quote pass). The report also prints every answer, because whether the Tagalog reads as Tagalog is for a person.
+
+On the web the change is one new file, `lib/talk/live.ts`. The conversation was built to talk to "whatever answers" (an interface with one method, `ask`), so the API's client is a second thing that fits it, chosen by a build variable. A Python reader can think of it as a second class implementing the same Protocol.
 
 Two things outside the chat changed. The model client can now report what a call cost (`generate_with_cost`), which the reflection does not use. The coverage tool is told that the database driver runs in greenlets and that the embedding call runs in a thread; without that it reported lines after such calls as never run, and the true figure for the suite was four points higher than the one it showed.
 
@@ -85,9 +91,10 @@ Self review:
 
 ## Phase 4: Review
 
-- Tests so far: the API suite passes with the chat's modules at 100 percent of lines except one branch of the dash rule, and the suite at 97 percent. Ruff and mypy are clean.
+- Tests so far: the API suite passes, with coverage at 97.4 percent and the chat's modules at 98 to 100; ruff and mypy are clean. The web's 985 unit tests pass (coverage 97.08, 93.5, 96.82, 98.17), with typecheck and lint clean.
 - Not done: no model has answered a single question. Everything above was tested with fakes. How well a real model keeps the prompt's rules is unknown until the test set is run with the owner's key.
 - The switch: TALK_ENABLED on the API, NEXT_PUBLIC_TALK_LIVE on the web. Both off.
+- Tagalog waiting for the owner: three source labels the API writes ("sa salin sa Tagalog ni Pascual Poblete (1909)", "sa salin sa Ingles ni Charles Derbyshire (1912)", "Mga tala ng RizalAI tungkol sa buhay ni Rizal") and two strings of the chat (talkRestingMonth, talkLiveNote). The test set's Tagalog questions are also the owner's to read.
 - No independent review yet.
 - Knowledge share: a first-person character makes quotation marks dangerous, so the check treats any quoted run of four words or more as a claim that must be proven.
 

@@ -14,6 +14,7 @@ its type is logged.
 import asyncio
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -175,6 +176,62 @@ def _reply(
     )
 
 
+@dataclass
+class Written:
+    """What asking the model came to: an answer or none, and what it took."""
+
+    answer: TalkAnswer | None
+    # The kind of the reply that was accepted: answer, unknown or declined. None when none was.
+    kind: str | None
+    attempts: int
+    cost_usd: float
+    # Why replies were thrown away, in the checks' own words.
+    errors: list[str]
+
+
+async def write(
+    llm: LLMClient,
+    ask: TalkIn,
+    found: list[Found],
+    *,
+    cost_fallback_usd: float,
+    spent: Callable[[float], Awaitable[None]] | None = None,
+) -> Written:
+    """Ask the model for an answer from these passages, at most twice, and
+    check each reply. spent is told the cost of each call as it is made, so
+    the budget counts a call even when what follows it fails. The test set
+    is scored through this same function (rizalai.talk.evaluate)."""
+    labelled = {f"S{i}": f.passage for i, f in enumerate(found, start=1)}
+    sources = [_prompt_source(label, passage) for label, passage in labelled.items()]
+    history = [(turn.question, turn.answer) for turn in ask.history]
+    written = Written(answer=None, kind=None, attempts=0, cost_usd=0.0, errors=[])
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        written.attempts = attempt
+        user = build_prompt(
+            question=ask.question, lang=ask.lang, history=history, sources=sources, failed=attempt > 1
+        )
+        try:
+            draft, reported = await generate_with_cost(llm, SYSTEM, user, TalkDraft)
+        except LLMError as exc:
+            # The text of the error can hold the model's output: log its type only.
+            log.warning("talk: the model gave no usable reply (attempt %d, %s)", attempt, type(exc).__name__)
+            draft, reported = None, None
+        cost = cost_fallback_usd if reported is None else reported
+        written.cost_usd += cost
+        if spent is not None:
+            await spent(cost)
+        if draft is None:
+            written.errors.append("the model gave no usable reply")
+            continue
+        reply, errors = _reply(draft, labelled, ask.lang)
+        if reply is not None:
+            written.answer, written.kind = reply, draft.kind
+            return written
+        written.errors += errors
+        log.warning("talk: a reply failed its checks (attempt %d): %s", attempt, "; ".join(errors))
+    return written
+
+
 async def answer(
     session: AsyncSession,
     *,
@@ -211,25 +268,11 @@ async def answer(
     if opens:
         return TalkOut(status="resting", opens=opens)
 
-    labelled = {f"S{i}": f.passage for i, f in enumerate(found, start=1)}
-    sources = [_prompt_source(label, passage) for label, passage in labelled.items()]
-    history = [(turn.question, turn.answer) for turn in ask.history]
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        user = build_prompt(
-            question=ask.question, lang=ask.lang, history=history, sources=sources, failed=attempt > 1
-        )
-        try:
-            draft, cost = await generate_with_cost(deps.llm, SYSTEM, user, TalkDraft)
-        except LLMError as exc:
-            # The text of the error can hold the model's output: log its type only.
-            log.warning("talk: the model gave no usable reply (attempt %d, %s)", attempt, type(exc).__name__)
-            await limiting.add_cost(session, now, deps.cost_fallback_usd)
-            await session.commit()
-            continue
-        await limiting.add_cost(session, now, deps.cost_fallback_usd if cost is None else cost)
+    async def spent(usd: float) -> None:
+        await limiting.add_cost(session, now, usd)
         await session.commit()
-        reply, errors = _reply(draft, labelled, ask.lang)
-        if reply is not None:
-            return TalkOut(status="answered", answer=reply)
-        log.warning("talk: a reply failed its checks (attempt %d): %s", attempt, "; ".join(errors))
-    raise TalkUnavailableError
+
+    written = await write(deps.llm, ask, found, cost_fallback_usd=deps.cost_fallback_usd, spent=spent)
+    if written.answer is None:
+        raise TalkUnavailableError
+    return TalkOut(status="answered", answer=written.answer)
