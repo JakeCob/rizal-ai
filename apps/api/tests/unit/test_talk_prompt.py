@@ -75,7 +75,16 @@ def test_words_put_in_his_mouth_are_not_to_be_repeated():
     # a model refused and repeated the words while denying them.
     text = " ".join(SYSTEM.split())
     assert "do not repeat those words, not even to deny them" in text
-    assert PROMPT_VERSION == "talk-v3"
+
+
+def test_a_reader_who_asks_for_his_words_gets_them_quoted():
+    # The three runs (plan 033): asked to quote the house of chapter 1, a model once listed a
+    # quotation that was not in its answer, then described the passage and quoted nothing.
+    text = " ".join(SYSTEM.split())
+    assert "If the reader asks for your own words" in text
+    assert "quote from it and do not only describe it" in text
+    assert "Every quotation you list must stand in your text" in text
+    assert PROMPT_VERSION == "talk-v4"
     assert "\u2014" not in SYSTEM
 
 
