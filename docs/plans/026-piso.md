@@ -47,7 +47,7 @@ DECISIONS.md D51. SPEC.md 4.2 (the first item and the first rule). Plan 018: a l
 - [x] The coin, in the files fetched with the chat
 - [x] The whole suite on the Turbopack dev server
 - [x] A look at it in both themes and both languages
-- [ ] An independent review
+- [x] An independent review, and its fixes (Phase 4)
 - [ ] The owner approves the Tagalog
 - [ ] The owner looks at Piso on the phone
 
@@ -78,3 +78,24 @@ One thing more than planned: the color tokens, because the project's rule requir
 ### An obstacle worth knowing
 
 The dev server stopped starting in the middle of this ("EMFILE: too many open files, watch"): other work on the same machine had used up the system's file watchers. Starting it with WATCHPACK_POLLING=true, which watches by polling, worked.
+
+## Phase 4: Review
+
+Self review: no file under apps/web, and neither SPEC.md nor README.md, still describes the chat as Rizal speaking (searched); the history in DECISIONS.md and the older plans is left as written.
+
+An independent review, 2026-12-30: one AI reader who had not seen the build, given the two commits. It read the strings in both languages and rendered the coin by itself in Chromium and WebKit at 56, 44 and 240px, on paper, desk, navy and dark, and with forced colors. Verdict: no blocker.
+
+Found right: no English string says or implies the reader talks to Rizal; the stand-in's answer is in the third person; the coin is the same in both engines, reads as a coin with a man's profile at 56px, keeps every fill in forced colors, has no text, seal or date, and is "a sober flat portrait, not a caricature"; the focus ring is navy, gold, navy; the new tests fail if the speaker is renamed to Rizal or the coin is removed.
+
+Fixed, tests first:
+- Tagalog: "hindi si Rizal. Sarili niyang salita ang mga sagot niya" could be read as "the answers are Rizal's own words", since "niya" is "its" and "his" alike. Both lines now name Piso: "Sariling salita ni Piso ang mga sagot". The i18n test failed before the change.
+- The line every visitor reads said Piso's answers are "never Rizal's", which is not exact, since an answer can hold a marked quote. It now ends "apart from quotes it marks as his" ("maliban sa mga siping may marka").
+- Tagalog used three orders for "AI guide"; it is "gabay na AI" everywhere, and "mga akda" in both places.
+- D51: two sentences said more than is true (that a drawing "keeps clear of the question", and that no generated sentence in Rizal's voice exists, which holds for the chat only). Corrected in place before any merge: the decision itself did not change.
+- The coin had no test of what it draws: the button's test now asks for each part by its token, and for no text in it.
+- Two labels in a browser test and one comment still said "rizal".
+
+Left, in tech debt 82: the speech mark by the portrait's mouth (the owner's call), two contrasts inside the portrait under 3 to 1, the coin being on the button only, plan 018's wording, and that no native speaker has read the Tagalog.
+
+Not checked by anyone: a real phone, a screen reader heard by a person, a native speaker's ear, and the law.
+

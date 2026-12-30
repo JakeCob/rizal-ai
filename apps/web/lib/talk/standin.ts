@@ -56,7 +56,7 @@ const MESSAGES: Record<TalkRequest["lang"], Messages> = { en, tl };
 function sampleAnswer(lang: TalkRequest["lang"]): TalkAnswer {
   const t = MESSAGES[lang];
   return {
-    // The character's own sentences around his words. The full stop after the quote closes the source line that the chat puts there.
+    // Piso's own sentences around Rizal's words. The full stop after the quote closes the source line that the chat puts there.
     text: `${t.talkSampleLead} ${SAMPLE_QUOTE}. ${t.talkSampleTail}`,
     quotes: [{ text: SAMPLE_QUOTE, passage_id: SAMPLE_PASSAGE_ID }],
     passages: [{ id: SAMPLE_PASSAGE_ID, text: SAMPLE_PASSAGE_TEXT, source: t.talkSampleSource, language: "es" }],

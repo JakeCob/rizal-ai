@@ -168,15 +168,15 @@ export const tl: Messages = {
   backToQuizzes: "Bumalik sa mga pagsusulit",
   // Drafts (plan 026, D51): Piso in place of the Rizal character. Waiting for the owner's approval.
   talkTitle: "Kausapin si Piso",
-  talkAbout: "Si Piso ang gabay nating AI: isang pisong barya na nagsasalita, ang baryang may mukha ni Rizal. Tanungin siya tungkol sa buhay at mga akda ni Rizal. Sarili niyang salita ang mga sagot niya, hindi kay Rizal kailanman.",
+  talkAbout: "Gabay na AI si Piso: isang pisong barya na nagsasalita, ang baryang may mukha ni Rizal. Tanungin siya tungkol sa buhay at mga akda ni Rizal. Sariling salita ni Piso ang mga sagot, hindi kay Rizal kailanman, maliban sa mga siping may marka.",
   // The chat with Piso, the AI guide (plans 023 and 026, D50, D51). Drafts: waiting for the owner's approval.
   talkClose: "Isara ang usapan",
-  talkLabel: "AI na gabay si Piso, hindi si Rizal. Sarili niyang salita ang mga sagot niya. Ang siping may marka lamang ang kay Rizal, at katabi nito kung saan ito galing.",
+  talkLabel: "Gabay na AI si Piso, hindi si Rizal. Sariling salita ni Piso ang mga sagot. Ang siping may marka lamang ang kay Rizal, at katabi nito kung saan ito galing.",
   talkSampleNote: "Bersiyong pansubok: halimbawa lamang ang bawat sagot dito.",
   talkLog: "Usapan",
   talkEmpty: "Tanungin si Piso tungkol sa buhay ni Rizal, sa mga paglalakbay niya, o sa dalawa niyang nobela.",
   talkBox: "Ang tanong mo",
-  talkBoxHint: "Magtanong tungkol sa buhay o mga aklat ni Rizal",
+  talkBoxHint: "Magtanong tungkol sa buhay o mga akda ni Rizal",
   talkSend: "Ipadala",
   talkYou: "Ikaw",
   talkPiso: "Piso, gabay na AI",

@@ -103,6 +103,12 @@ describe("the round button", () => {
     // One picture, and it fills the round button: no icon beside it.
     expect(button()!.querySelectorAll("svg")).toHaveLength(1);
     expect(coin).toHaveClass("size-full");
+    // It is drawn, not empty: the coin's face and rim, the portrait's skin, hair and collar, and the speech mark
+    // in the bar's navy and gold, each from its token.
+    for (const token of ["coin", "coin-rim", "coin-skin", "coin-hair", "coin-collar", "bar", "bar-gold"]) {
+      expect(coin!.querySelector(`[fill="var(--${token})"]`), token).not.toBeNull();
+    }
+    expect(coin!.querySelector("text")).toBeNull();
   });
 
   it("is a round button of 56px named Talk to Piso, with the id every page's button carries", () => {
@@ -184,7 +190,7 @@ describe("the round button", () => {
     expect(classes).toContain("focus-visible:outline-(--bar-gold)");
     expect(classes).toMatch(/focus-visible:shadow-\[[^\]]*0_0_0_6px_var\(--bar\)\]/);
     // The coin is the whole button (plan 026): no border, background or inner lines of the button's own.
-    expect(classes).not.toMatch(/(^|\s)(border|bg-|shadow-\[inset)/);
+    expect(classes).not.toMatch(/(^|\s)(border|bg-)|shadow-\[[^\]]*inset/);
     expect(classes).not.toMatch(/(^|\s)shadow-(sm|md|lg|xl)/);
   });
 });

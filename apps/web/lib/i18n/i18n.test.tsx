@@ -169,6 +169,17 @@ describe("the messages", () => {
     expect(tl.talkLabel).toMatch(/hindi si Rizal/);
     expect(en.talkAbout).toMatch(/never Rizal's/);
     expect(tl.talkAbout).toMatch(/hindi kay Rizal/);
+    // An answer can hold a marked quote of Rizal's, so the line that every visitor reads says so.
+    expect(en.talkAbout).toMatch(/apart from quotes it marks as his/);
+    expect(tl.talkAbout).toMatch(/maliban sa mga siping may marka/);
+    // Tagalog "niya" is "its" and "his" alike. Right after "Rizal" it would say the answers are Rizal's own words,
+    // so the Tagalog names Piso as the one whose words they are.
+    for (const line of [tl.talkLabel, tl.talkAbout]) {
+      expect(line).toMatch(/Sariling salita ni Piso/);
+      expect(line).not.toMatch(/niyang salita|sagot niya/);
+    }
+    // One word order for "AI guide" in Tagalog.
+    for (const line of [tl.talkPiso, tl.talkLabel, tl.talkAbout]) expect(line).toMatch(/[Gg]abay na AI/);
   });
 
   it("say that the voices are AI-generated", () => {

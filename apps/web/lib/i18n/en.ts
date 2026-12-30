@@ -150,7 +150,7 @@ export const en = {
   quizEmpty: "No quizzes yet. More chapters are being written.",
   backToQuizzes: "Back to quizzes",
   talkTitle: "Talk to Piso",
-  talkAbout: "Piso is our AI guide: a talking one peso coin, the coin with Rizal's face on it. Ask it about Rizal's life and his books. Its answers are its own words, never Rizal's.",
+  talkAbout: "Piso is our AI guide: a talking one peso coin, the coin with Rizal's face on it. Ask it about Rizal's life and his books. Its answers are its own words, never Rizal's, apart from quotes it marks as his.",
   // The chat with Piso, an AI guide drawn as a talking one peso coin: the round button, the window and the conversation (plans 023 and 026, D50, D51).
   // talkTitle above is also the round button's name and the window's title.
   talkClose: "Close the chat",

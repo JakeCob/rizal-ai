@@ -517,7 +517,7 @@ async function watchEntries(page: Page) {
       for (const change of changes) {
         for (const node of change.addedNodes) {
           if (!(node instanceof HTMLElement) || node.parentElement !== log) continue;
-          seen.push(node.dataset.says === "you" ? `you: ${node.lastElementChild!.textContent}` : `rizal: ${node.dataset.state}`);
+          seen.push(node.dataset.says === "you" ? `you: ${node.lastElementChild!.textContent}` : `piso: ${node.dataset.state}`);
         }
       }
     }).observe(log, { childList: true });
@@ -561,7 +561,7 @@ test("in the sheet, a question sent with Send shows at once, then Writing an ans
   const answer = log.locator('[data-says="piso"][data-state="answered"]');
   await expect(answer).toBeVisible();
   await expect(log.getByText("Writing an answer")).toHaveCount(0);
-  expect(await seen()).toEqual(["you: Who was Capitan Tiago?", "rizal: writing", "rizal: answered"]);
+  expect(await seen()).toEqual(["you: Who was Capitan Tiago?", "piso: writing", "piso: answered"]);
   await expect(answer.locator("p").first()).toHaveText("Piso, AI guide");
   await expect(answer).toContainText("This is a sample answer, written to try out the chat.");
 
