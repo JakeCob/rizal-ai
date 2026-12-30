@@ -97,6 +97,16 @@ describe("the conversation at the start", () => {
     expect(readThread()).toEqual({ turns: [], draft: "", waiting: false, sample: true });
   });
 
+  it("asks the API and not the stand-in when the build says the chat is live (plan 033)", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_MODE", "");
+    vi.stubEnv("NEXT_PUBLIC_TALK_LIVE", "on");
+    resetThread();
+    expect(readThread().sample).toBe(false);
+    vi.unstubAllEnvs();
+    resetThread();
+    expect(readThread().sample).toBe(true);
+  });
+
   it("says its answers are samples only while the client says so", () => {
     resetThread();
     expect(readThread().sample).toBe(true);
@@ -849,6 +859,18 @@ describe("resting", () => {
     expect(retry(1)).toBe(false);
     expect(say("And another")).toBe("sent");
     expect(asked).toHaveLength(2);
+  });
+
+  it("keeps when the chat opens again, for the line that says so (plan 033)", async () => {
+    const { client, asked } = byHand();
+    resetThread({ client });
+    say("At the day's limit");
+    asked[0].answer({ status: "resting", opens: "tomorrow" });
+    await settled();
+    say("At the month's budget");
+    asked[1].answer({ status: "resting", opens: "next_month" });
+    await settled();
+    expect(readThread().turns.map((t) => (t.state === "resting" ? t.opens : null))).toEqual(["tomorrow", "next_month"]);
   });
 });
 

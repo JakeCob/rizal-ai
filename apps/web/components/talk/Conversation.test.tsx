@@ -131,6 +131,10 @@ describe("the conversation before the first message", () => {
     act(() => resetThread({ client: byHand().client }));
     render(<Chat />);
     expect(screen.queryByText(en.talkSampleNote)).toBeNull();
+    // In its place: where the questions go (plan 033).
+    expect(screen.getByText(en.talkLiveNote)).toBeInTheDocument();
+    act(() => resetThread());
+    expect(screen.queryByText(en.talkLiveNote)).toBeNull();
     expect(document.getElementById("talk-label")).toHaveTextContent(en.talkLabel);
   });
 });
@@ -482,6 +486,22 @@ describe("a warning before a chapter not yet read", () => {
     await user.click(screen.getByRole("button", { name: "Do not show it" }));
     expect(readThread().turns.map((turn) => turn.state)).toEqual(["skipped", "writing"]);
     expect(box()).toHaveFocus();
+  });
+});
+
+describe("a chat that is resting", () => {
+  it("says it opens tomorrow at a day's limit, and next month when the month's budget is spent (plan 033)", async () => {
+    const { client, asked } = byHand();
+    act(() => resetThread({ client }));
+    const user = userEvent.setup();
+    render(<Chat />);
+    await ask(user, "One");
+    await reply(() => asked[0].answer({ status: "resting", opens: "tomorrow" }));
+    expect(screen.getByText(en.talkResting)).toBeInTheDocument();
+    await ask(user, "Two");
+    await reply(() => asked[1].answer({ status: "resting", opens: "next_month" }));
+    expect(screen.getByText(en.talkRestingMonth)).toBeInTheDocument();
+    expect(screen.getAllByText(en.talkResting)).toHaveLength(1);
   });
 });
 
