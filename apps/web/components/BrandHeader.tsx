@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
  * theme button (plan 016, D46). Each page that has the bar draws it through SiteHeader
  * (components/SitePage.tsx, plan 022), which passes the padding that lines the
  * logo and the buttons up with the page's column. Children go between the
- * wordmark and the language picker: the menu goes there.
+ * wordmark and the language picker: the top menu goes there. `end` goes after
+ * the theme button: the menu button of a narrow window (plan 025).
  *
  * The wordmark is a link to the front page (`home`: "/" from the
  * contents, "#top" on the front page itself). The logo mark before it is a
@@ -17,11 +18,14 @@ import { cn } from "@/lib/utils";
 export function BrandHeader({
   className,
   children,
+  end,
   home = "/",
   wordmark: Wordmark = "h1",
 }: {
   className?: string;
   children?: React.ReactNode;
+  /** What closes the bar, after the theme button: the menu button of a narrow window (plan 025). */
+  end?: React.ReactNode;
   home?: string;
   /** The wordmark's element: the page's h1, except on the front page, whose h1 is its title. */
   wordmark?: "h1" | "p";
@@ -52,8 +56,9 @@ export function BrandHeader({
       </Wordmark>
       {children}
       <LanguagePicker className="ml-2" />
-      {/* The theme button (plan 013): the header's right end on every width. */}
+      {/* The theme button (plan 013): the header's right end from 1024px; below that the menu button follows it. */}
       <ThemeToggle className="sm:ml-1" />
+      {end}
     </header>
   );
 }

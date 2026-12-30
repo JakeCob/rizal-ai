@@ -3,13 +3,15 @@
 import { useEffect } from "react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteMenu } from "@/components/SiteMenu";
 import { SiteNav } from "@/components/SiteNav";
 import { stop } from "@/lib/audio/player";
 import { cn } from "@/lib/utils";
 
 /**
  * The navy bar as every page has it: the logo, the menu, the language picker
- * and the theme button, in the same place on each page (plan 022). The root
+ * and the theme button, in the same place on each page (plan 022), and below
+ * 1024px, where the menu does not fit, a button that opens it (plan 025). The root
  * around it must cross the body's gutters from 1280px (xl:-mx-6), as SitePage
  * and the contents page do.
  */
@@ -19,6 +21,7 @@ export function SiteHeader({ home = "/", wordmark = "p" }: { home?: string; word
       wordmark={wordmark}
       home={home}
       className="px-4 md:rounded-t-3xl md:px-10 xl:sticky xl:top-0 xl:z-30 xl:rounded-none xl:px-[max(2.5rem,calc((100%-72rem)/2))]"
+      end={<SiteMenu className="sm:ml-1" />}
     >
       <SiteNav />
     </BrandHeader>

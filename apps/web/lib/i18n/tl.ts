@@ -151,6 +151,8 @@ export const tl: Messages = {
   life1892: "Dinakip sa Maynila at ipinatapon sa Dapitan, sa Mindanao. Apat na taon siya roon.",
   navLabel: "Mga pahina ng site",
   footerNavLabel: "Menu ng site",
+  // A draft (plan 025): waiting for the owner's approval.
+  navMenu: "Menu",
   navHome: "Unang pahina",
   navWorks: "Mga akda",
   navLife: "Buhay",

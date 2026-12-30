@@ -24,8 +24,9 @@ const LINK =
  * five ordinary links, the same on every page. The entry for the page being
  * read is underlined and announced as the current page.
  *
- * Hidden below 1024px, where the bar has no room for five entries. The menu
- * at the foot of the page (SiteFooter) is there at every width.
+ * Hidden below 1024px, where the bar has no room for five entries: there the
+ * bar has a button that opens the same pages as a list (SiteMenu, plan 025).
+ * The menu at the foot of the page (SiteFooter) is there at every width.
  */
 export function SiteNav() {
   const t = useT();
