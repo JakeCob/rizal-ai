@@ -606,7 +606,9 @@ Decision:
 8. The server has one switch, TALK_ENABLED, off by default. With it off the endpoint answers 404 and needs no key.
 9. Embeddings can also come through OpenRouter, the same model as D10 chose (bge-m3, 1024 numbers), so that one key serves the chat's model and its search. D10's DeepInfra stays. Which one production uses is the owner's choice.
 
-Waiting on the owner: the OpenRouter key (issue 5); which embeddings key (one OpenRouter key, or a DeepInfra key as well); which model, from a comparison on the test set; three new Tagalog source labels; and the word to switch it on.
+Settled by the owner on 2026-12-30, asked before the branch was pushed: production's embeddings come through OpenRouter, on the one key ("One OpenRouter key"); and the five new Tagalog lines are approved as written (the month's resting line, the line that says where questions go, and the three source labels).
+
+Still waiting on the owner: the OpenRouter key itself, set in the Railway dashboard (issue 5); which model, from the test set's reports; and the word to switch it on.
 
 Consequences: the chat cannot answer what its sources do not hold, and today they hold one novel and one page about his life. It will say it does not know about El Filibusterismo's story, his letters and his essays until those are added with their rights recorded (plan 018). Production needs a one-time run that loads the notes and embeds every passage, which writes to the passages table only. The plan is docs/plans/033-piso-answers.md.
 

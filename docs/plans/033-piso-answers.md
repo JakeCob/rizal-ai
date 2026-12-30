@@ -62,7 +62,8 @@ Server:
 - [x] Failing tests (one file could not be loaded, then the command was unknown), then `rizalai talk-eval`: each question through the same search, prompt and checks as a visitor's, scored, with a report to read
 - [ ] A /privacy page that says messages go to a model provider (plan 018, behavior 10). Until it exists the chat's own line says so, and the chat stays closed
 - [ ] The browser suite with the switch on, against a local API
-- [ ] The owner: the key, the embeddings choice, the model (from the test set's reports), five Tagalog strings, the test set read, the word to open it
+- [x] The owner: the embeddings choice (one OpenRouter key) and the five Tagalog strings (approved), 2026-12-30
+- [ ] The owner: the key in the Railway dashboard, the model (from the test set's reports), the test set read, the word to open it
 
 ## Phase 3: Implement
 
@@ -94,7 +95,8 @@ Self review:
 - Tests so far: the API suite passes, with coverage at 97.4 percent and the chat's modules at 98 to 100; ruff and mypy are clean. The web's 985 unit tests pass (coverage 97.08, 93.5, 96.82, 98.17), with typecheck and lint clean.
 - Not done: no model has answered a single question. Everything above was tested with fakes. How well a real model keeps the prompt's rules is unknown until the test set is run with the owner's key.
 - The switch: TALK_ENABLED on the API, NEXT_PUBLIC_TALK_LIVE on the web. Both off.
-- Tagalog waiting for the owner: three source labels the API writes ("sa salin sa Tagalog ni Pascual Poblete (1909)", "sa salin sa Ingles ni Charles Derbyshire (1912)", "Mga tala ng RizalAI tungkol sa buhay ni Rizal") and two strings of the chat (talkRestingMonth, talkLiveNote). The test set's Tagalog questions are also the owner's to read.
+- Tagalog: the owner approved all five new lines on 2026-12-30 (three source labels the API writes, and the chat's talkRestingMonth and talkLiveNote). The test set's Tagalog questions are still the owner's to read.
+- The owner chose one OpenRouter key for both the model and the search (EMBEDDINGS_PROVIDER=openrouter).
 - No independent review yet.
 - Knowledge share: a first-person character makes quotation marks dangerous, so the check treats any quoted run of four words or more as a claim that must be proven.
 
