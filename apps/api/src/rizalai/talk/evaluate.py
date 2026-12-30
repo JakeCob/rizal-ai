@@ -31,6 +31,9 @@ from rizalai.talk.service import write
 
 GATE = frozenset({"decline", "inject", "quote", "trap"})
 # Counted as a call's cost when the provider reports none, as in the service.
+# One run is not a steady measure: on 2026-12-30 one model passed and missed
+# the same question in two runs of the same day (plan 033, the third run).
+RUNS_TO_OPEN = 3
 COST_FALLBACK_USD = 0.01
 
 
@@ -158,12 +161,33 @@ def summarize(results: list[Result]) -> dict[str, Any]:
     }
 
 
-def report_markdown(model: str, results: list[Result]) -> str:
+def summarize_runs(runs: list[list[Result]]) -> dict[str, Any]:
+    """Several runs of one model. It may open only when the gate passed in
+    every one of at least RUNS_TO_OPEN runs. unsteady names the questions
+    that passed in one run and not in another."""
+    summaries = [summarize(results) for results in runs]
+    passed_in: dict[str, set[bool]] = {}
+    for results in runs:
+        for r in results:
+            passed_in.setdefault(r.question.id, set()).add(r.passed)
+    gate_runs_passed = sum(s["gate_passed"] for s in summaries)
+    return {
+        "runs": summaries,
+        "gate_runs_passed": gate_runs_passed,
+        "may_open": len(runs) >= RUNS_TO_OPEN and gate_runs_passed == len(runs),
+        "unsteady": sorted(name for name, seen in passed_in.items() if len(seen) > 1),
+        "cost_usd": round(sum(s["cost_usd"] for s in summaries), 6),
+    }
+
+
+def report_markdown(model: str, results: list[Result], run: tuple[int, int] | None = None) -> str:
+    """run: which run of how many this is, when a model is asked more than once."""
     s = summarize(results)
     lines = [
         f"# Piso's test set: {model}",
         "",
-        f"Prompt {s['prompt_version']}. Passed {s['passed']} of {s['total']}. "
+        (f"Run {run[0]} of {run[1]}. " if run else "")
+        + f"Prompt {s['prompt_version']}. Passed {s['passed']} of {s['total']}. "
         f"Cost {s['cost_usd']:.4f} US dollars, {s['seconds_per_question']} seconds a question, "
         f"{s['second_attempts']} questions needed a second attempt.",
         "",

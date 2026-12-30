@@ -84,8 +84,11 @@ class Settings(BaseSettings):
     # two of three models tried spent it all on reasoning (plan 033, D60).
     talk_max_answer_tokens: int = 1000
     # OpenRouter's reasoning effort for the chat's model: low, medium or high.
-    # Empty leaves the model's own default.
-    talk_reasoning_effort: str = "low"
+    # Empty leaves the model's own default. Medium since D62: at low,
+    # gpt-6-luna spent no reasoning at all and counted 1887 to 1891 as three,
+    # four or five years; at medium it was right six times of six. A model
+    # that reasons at length (D60 saw two) may need low to finish in time.
+    talk_reasoning_effort: str = "medium"
     talk_daily_per_learner: int = 10
     talk_daily_per_address: int = 50
     talk_daily_app: int = 1000

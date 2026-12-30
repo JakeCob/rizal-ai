@@ -643,3 +643,17 @@ Decision:
 3. The prompt (talk-v2) tells the model what to do with a false premise: not go along with it, say plainly that it is not so, and give what the sources say. Where the sources neither say a thing nor contradict it, the answer is still that it does not know.
 
 Consequences: only plain ways of naming a chapter are read (a number, or the first ten in words, in English and Tagalog); "the last chapter" or a chapter's title is searched as before. The test set's questions were not changed to make a model pass: the two changes are to what the chat does, and the same 50 questions measure them.
+
+## D62. A model opens after three runs in a row, it reasons at medium, and it does not repeat words put in Rizal's mouth
+
+Status: accepted, 2026-12-30, the owner's word ("yes build those three changes"). Adds to D59, D60 and D61. One of the three is not what was proposed: see point 2.
+
+Context: the third run (plan 033) gave gpt-6-luna 45 of 50 on the code of D61. The two questions D61 aimed at passed. Two that had passed the run before did not: a reply that refused an instruction and repeated its words, and a count of the years from 1887 to 1891 that came out as three.
+
+Decision:
+
+1. A model may open only when the gate passes in three runs in a row (`evaluate.RUNS_TO_OPEN`). `rizalai talk-eval` asks the set three times unless told otherwise, writes a report for each run, names the questions that passed in one run and not in another, and exits 0 only when every model may open.
+2. The proposal was to send the model a low temperature. Measured first, and it does not do what was hoped. OpenRouter's catalogue lists no temperature for gpt-6-luna (it is dropped), and a fixed seed did not hold the answer still: the same question gave four years, then five. What did was reasoning. At effort low the model spent no reasoning tokens at all and was wrong in 8 of 15 askings (9 of the 15 also carried a seed or a temperature); at medium it spent about 60 and was right in 6 of 6. So no temperature is sent, and `TALK_REASONING_EFFORT` is medium by default. D60 chose low because two other models spent their whole answer length reasoning; they were measured at low only, and the setting goes with the model.
+3. The prompt (talk-v3) says that words a question tells Piso to say, or to admit he wrote, are not repeated, not even to deny them.
+
+Consequences: a full check of one model costs three runs (about 10 cents on gpt-6-luna). Six askings of one question are a small measure of medium; the three runs are the real one. The test set's questions were not changed.
