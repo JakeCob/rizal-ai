@@ -72,7 +72,7 @@ Rules for the chat:
 - It is free for learners, with limits. Starting numbers, to be tuned: 10 messages per learner per day, 1,000 messages per day for the whole app, a budget of 10 US dollars a month, and a prepaid spending limit on the API key that stops everything when it runs out.
 - Reaching a limit is not an error: the chat says it is resting and when it opens again. Lessons never depend on it and never have a limit.
 - No message is stored and no log line contains one. Only the counts the limits need are kept.
-- The round button never covers the contents page's start button or the menu at a page's foot, and at a page's end it covers no link and no button. On the front page it stays away until the first screen's start button has scrolled off the screen. It does not show inside a lesson.
+- The round button never covers the contents page's start button or the menu at a page's foot, and at a page's end it covers no link and no button. On the front page it is there from the first screen on, and stays away only while it would lie on that screen's start button or the link under it (D58). It does not show inside a lesson.
 - Before it opens to visitors it needs passage retrieval (tech debt 4 and 8), the limits, and a test set passed in full.
 
 ## 5. Launch definition of done

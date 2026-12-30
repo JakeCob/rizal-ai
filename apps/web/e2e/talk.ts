@@ -15,7 +15,7 @@ export async function turnOn(page: Page, path = "/works") {
 
 /**
  * Scrolls a page from top to end in steps of a quarter screen, with the last 160px in finer steps,
- * and measures the round button at each stop against the start bar, the foot menu, the bar at the
+ * and measures the round button at each stop against the front page's marked links, the start bar, the foot menu, the bar at the
  * top, the page's own width (the framed card from 768 to 1279px) and the screen. Returns what went wrong, in words, and what
  * was seen, so a test can show that it measured something.
  */
@@ -34,25 +34,27 @@ export async function walk(page: Page) {
 
     const wrong: string[] = [];
     const seen = { stops: 0, withButton: 0, withoutButton: 0, barGap: [] as number[], footGap: [] as number[], fromRight: [] as number[], fromFoot: [] as number[], fromBand: [] as number[], underTop: [] as number[] };
-    const start = document.querySelector("[data-talk-waits]");
+    // The front page's rule (plan 032): the button is away only while it would lie on a marked link, or within 8px of one.
+    const marked = [...document.querySelectorAll("[data-talk-waits]")];
+    const place = document.querySelector('[data-talk="place"]');
 
     for (const y of [...stops].sort((a, b) => a - b)) {
       window.scrollTo(0, y);
       await frame();
-      // The front page's rule is settled by an observer a frame or two after the scroll: wait for it.
       let button = document.getElementById("talk-button");
-      if (start) {
-        const startBox = box(start);
-        const clear = startBox.bottom < -2 || startBox.top > window.innerHeight + 2;
-        const onScreen = startBox.bottom > 2 && startBox.top < window.innerHeight - 2;
-        if (clear || onScreen) {
-          for (let tries = 0; tries < 40 && Boolean(button) !== clear; tries++) {
-            await frame();
-            button = document.getElementById("talk-button");
-          }
-          if (onScreen && button) wrong.push(`at ${y}: the button shows while the first screen's start button is on screen`);
-          if (clear && !button) wrong.push(`at ${y}: no button though the first screen's start button has left the screen`);
+      if (marked.length > 0 && place) {
+        const at = box(place);
+        const near = (b: DOMRect) => b.left < at.right + 8 && at.left - 8 < b.right && b.top < at.bottom + 8 && at.top - 8 < b.bottom;
+        const under = marked.filter(shown).some((el) => near(box(el)));
+        // The rule is settled a frame after the scroll: wait for it.
+        for (let tries = 0; tries < 40 && Boolean(button) === under; tries++) {
+          await frame();
+          button = document.getElementById("talk-button");
         }
+        if (under && button) wrong.push(`at ${y}: the button shows though it lies on a link of the first screen`);
+        if (!under && !button) wrong.push(`at ${y}: no button though no link of the first screen is where it rests`);
+        // Measured from the button itself as well, not from its marker.
+        if (button && marked.filter(shown).some((el) => meets(box(button!), box(el)))) wrong.push(`at ${y}: the button covers a link of the first screen`);
       }
       seen.stops += 1;
       if (!button) {

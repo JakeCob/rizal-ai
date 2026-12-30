@@ -76,6 +76,10 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
 
+### Plan 032 (the coin on the first screen, the keyboard, the credit's place)
+
+Web only. Three commits, one per part, so one part can be reverted alone: the keyboard setting (apps/web/app/layout.tsx), the front page's rule (components/talk/TalkButton.tsx), and the credit's place (components/landing/sections.tsx and components/talk/Conversation.tsx). To go back on all three, revert the merge commit of the pull request and let Vercel deploy. If the credit's move is reverted alone, public/piso/SOURCE.md goes back with it, so the record matches the site. Nothing is stored, and the API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 031 (the front page's Talk band invites to the chat)
 
 Web only. Revert the merge commit of the pull request and let Vercel deploy. The band says "Coming later" again for everyone. Nothing is stored, and the API, the database, the service worker and the layout baselines need no change.

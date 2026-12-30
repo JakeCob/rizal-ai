@@ -11,8 +11,8 @@
  * - 15, 16: after a move to another page of the menu the window is still open with what was half
  *   typed, the new page's button says so, one press on it closes the window, and the close
  *   button and Escape return the focus to it
- * - 6: on the front page the button is away while the first screen's start button is on screen,
- *   except when the reader arrives with the window open
+ * - 6 (changed by plan 032): on the front page the button is there from the first screen on,
+ *   and it stays when the reader arrives with the window open
  * - 16: entering a lesson closes the window, and so does the Talk page
  * - 17: Escape with the language menu open closes only the menu; a second Escape closes the window
  * - 18: with the window open, Tab goes: the round button, the foot menu, the window, the round button
@@ -215,16 +215,16 @@ test("the window stays open from page to page, the page behind stays usable, and
   await expect(button).toBeFocused();
 });
 
-test("arriving at the front page with the window open keeps the button there, since it is how the window is closed", async ({ page }, testInfo) => {
+test("the front page has the button on its first screen, and arriving there with the window open keeps it, since it is how the window is closed", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "desktop viewport only");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // The front page alone: no button while the first screen's start button is on screen.
+  // On a screen this wide nothing of the first screen is in the coin's corner, so the button is there at once (plan 032).
   await turnOn(page, "/");
   const start = page.getByRole("link", { name: "Start reading" }).first();
   await expect(start).toBeInViewport();
-  await expect(page.locator("#talk-button")).toHaveCount(0);
+  await expect(roundButton(page)).toBeVisible();
 
-  // From another page with the window open: the button is there at once, says the window is open, and closes it.
+  // From another page with the window open: the button is there, says the window is open, and closes it.
   await page.goto("/works");
   const button = roundButton(page);
   await button.click();
@@ -238,16 +238,8 @@ test("arriving at the front page with the window open keeps the button there, si
   expect(await atRest(page)).toMatchObject({ rightEdges: 0, gap: 16, overlap: false });
   await chat(page).getByRole("button", { name: "Close the chat" }).click();
   await expect(chat(page)).toHaveCount(0);
-  // The focus has somewhere to go: the button stays until the first screen has been scrolled away once.
+  // The focus has somewhere to go.
   await expect(button).toBeFocused();
-  await page.evaluate(() => window.scrollTo(0, 1200));
-  // Wait until the browser has seen the first screen leave. Scrolling down and back up within one frame is a
-  // scroll the page never hears of, and the button would rightly stay.
-  await expect(start).not.toBeInViewport();
-  await expect(button).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(start).toBeInViewport();
-  await expect(page.locator("#talk-button")).toHaveCount(0);
 });
 
 test("entering a lesson closes the window, and so does the Talk page", async ({ page }, testInfo) => {
@@ -329,7 +321,7 @@ test("with the window open, Tab goes: the round button, the foot menu, the windo
   await page.keyboard.press("Enter");
   await expect(box(page)).toBeFocused();
   await button.focus();
-  expect(await tab(13)).toEqual([
+  expect(await tab(11)).toEqual([
     "foot: Home",
     "foot: Works",
     "foot: Life",
@@ -337,9 +329,6 @@ test("with the window open, Tab goes: the round button, the foot menu, the windo
     "foot: Quiz",
     "foot: Contact",
     "window: Close the chat",
-    // While the conversation is empty, the two links of the credit for the coin's photograph (D52).
-    "window: Photo of the coin by John Alan Elson, cropped and brightened (opens in a new tab)",
-    "window: CC BY-SA 4.0 (opens in a new tab)",
     "window: Conversation",
     "window: Your question",
     "window: Send",

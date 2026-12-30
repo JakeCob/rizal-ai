@@ -12,6 +12,11 @@ import { play, playing, stop, subscribe } from "@/lib/audio/player";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+// The photograph of Piso's coin, and the license it is used under (public/piso/SOURCE.md).
+const COIN_PHOTO = "https://commons.wikimedia.org/wiki/File:Philngc1pisoobv.jpg";
+const COIN_LICENSE = "https://creativecommons.org/licenses/by-sa/4.0/";
+const CREDIT = "underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
 /**
  * The bands below the front page's title: the novels, Rizal, talking to
  * Rizal and contact. The novels, talk and contact are also pages of their
@@ -168,6 +173,21 @@ export function ContactSection({ heading: Heading, className }: SectionProps) {
         <p className={Heading === "h1" ? "mt-4 text-base" : "mt-2 text-sm"}>{t.contactAbout}</p>
         <FeedbackLink />
         <p className="pt-4 text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
+        {/* The credit that the photograph of Piso's coin is used under (public/piso/SOURCE.md, D52): the
+            photographer, linked to the picture's page, and the license, linked to its text. It was in the chat
+            until plan 032; the owner asked for it out of the chat, and the license asks that it be somewhere a
+            reader can find, so it is with the site's small print, on the front page and on the Contact page.
+            Each link's name adds "(opens in a new tab)" for a screen reader. The links are plain words in the
+            line, so a long credit wraps like a sentence and the comma stays with the words before it. */}
+        <p className="pt-2 text-xs leading-6 text-balance text-muted-foreground">
+          <a href={COIN_PHOTO} target="_blank" rel="noopener noreferrer" aria-label={`${t.talkCoinCredit} ${t.newTab}`} className={CREDIT}>
+            {t.talkCoinCredit}
+          </a>
+          {", "}
+          <a href={COIN_LICENSE} target="_blank" rel="noopener noreferrer" aria-label={`${t.talkCoinLicense} ${t.newTab}`} className={CREDIT}>
+            {t.talkCoinLicense}
+          </a>
+        </p>
       </div>
     </Band>
   );

@@ -12,7 +12,7 @@ File: source.jpg (960 x 945, JPEG), unaltered download of Wikimedia Commons' own
 
 ## What the license asks, and how it is met
 
-- A credit to the photographer, a way to the picture and to the license: the line under the chat's label (components/talk/Chat.tsx, strings talkCoinCredit and talkCoinLicense), which links to the Commons page and to the license. It is shown wherever the chat is, and the picture is shown only where the chat is on.
+- A credit to the photographer, a way to the picture and to the license: a line in the small print of the contact band (components/landing/sections.tsx, strings talkCoinCredit and talkCoinLicense), which links to the Commons page and to the license. The band is at the foot of the front page and on the Contact page, and both are in the menu of every page. Until plan 032 the line was in the chat itself; the owner asked for it out of the chat (2026-12-30). The license lets the credit be given in any reasonable manner for the medium, and a credits line reached from every page is one.
 - The changes named: the renders are cropped to the coin, brought to a square, brightened and cut round (scripts/render-piso.cjs says exactly how). The credit line says "cropped and brightened".
 - Share alike: the three renders in this folder (coin-56.webp, coin-112.webp, coin-168.webp) are adaptations of the photograph and are under CC BY-SA 4.0 themselves. That covers these picture files, not the app's code or text.
 

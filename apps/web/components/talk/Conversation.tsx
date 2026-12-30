@@ -11,11 +11,6 @@ import { PisoCoin } from "./PisoCoin";
 
 /** The reader counts as "at the end" of the conversation within this many px of it: a finger rarely stops on the last pixel. */
 /** The coin's photograph on Wikimedia Commons and the license it is under (public/piso/SOURCE.md, D52). */
-const COIN_PHOTO = "https://commons.wikimedia.org/wiki/File:Philngc1pisoobv.jpg";
-const COIN_LICENSE = "https://creativecommons.org/licenses/by-sa/4.0/";
-// The links take a press though the hint they lie in lets one through to the conversation under it.
-const CREDIT = "pointer-events-auto underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
 const NEAR_END = 24;
 /** Air kept above an entry that is scrolled to the top of the conversation. */
 const ABOVE = 8;
@@ -118,21 +113,6 @@ export function Conversation({ Body = "div", box }: { Body?: React.ElementType; 
         <div className="relative h-0">
           <div className="pointer-events-none absolute inset-x-0 top-px px-4 pt-2 text-sm text-muted-foreground">
             <p className="[@container_talk_(max-height:24rem)]:sr-only">{t.talkEmpty}</p>
-            {/* The credit that the coin's photograph is used under (public/piso/SOURCE.md, D52): the photographer,
-                linked to the picture's page, and the license, linked to its text. It is here and not under the
-                label: on a small phone with the keyboard up the label needs every line there is. In a window
-                too short for the hint it is taken away whole: hidden links would still take the keyboard's focus. */}
-            <p className="mt-2 text-xs [@container_talk_(max-height:24rem)]:hidden">
-              {/* Each link's name adds "(opens in a new tab)" for a screen reader. It is an aria-label and not a
-                  hidden word inside the link, so the comma stays on the line with the words before it. */}
-              <a href={COIN_PHOTO} target="_blank" rel="noopener noreferrer" aria-label={`${t.talkCoinCredit} ${t.newTab}`} className={CREDIT}>
-                {t.talkCoinCredit}
-              </a>
-              {", "}
-              <a href={COIN_LICENSE} target="_blank" rel="noopener noreferrer" aria-label={`${t.talkCoinLicense} ${t.newTab}`} className={CREDIT}>
-                {t.talkCoinLicense}
-              </a>
-            </p>
           </div>
         </div>
       )}

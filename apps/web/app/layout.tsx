@@ -65,6 +65,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // For a phone's on-screen keyboard (plan 032). Chrome on Android lays the keyboard over the page and leaves
+  // the page's size alone, so the foot of the chat's sheet, where the text box is, was behind the keyboard on
+  // the owner's phone. "resizes-content" asks for the keyboard to shrink the page instead: the sheet is sized
+  // from the page, so it ends above the keyboard. The chat's text box is the site's only text field. Safari on
+  // an iPhone does not know this setting; there the sheet measures the keyboard itself (components/talk/TalkWindow.tsx).
+  interactiveWidget: "resizes-content",
   // The logo's navy, the header bar, in light and the navy page in dark (plan 016, D46);
   // the theme button repoints both metas at a stored choice.
   themeColor: [THEME_COLOR.light, THEME_COLOR.dark],
