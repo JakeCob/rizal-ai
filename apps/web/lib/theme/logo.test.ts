@@ -58,7 +58,8 @@ describe("the logo", () => {
   it("matches every render to the checksum the script wrote", () => {
     const sums = readFileSync(path.join(WEB, "brand/CHECKSUMS.md"), "utf8");
     const listed = new Map([...sums.matchAll(/^- `([0-9a-f]{32})` (\S+)$/gm)].map((m) => [m[2], m[1]]));
-    expect([...listed.keys()].sort()).toEqual(ASSETS.map(([f]) => f).sort());
+    // The same script also renders the picture a shared link shows, which lib/site/share.test.ts holds (plan 030).
+    expect([...listed.keys()].sort()).toEqual([...ASSETS.map(([f]) => f), "public/share/rizalai.jpg"].sort());
     for (const [file] of ASSETS) {
       const md5 = createHash("md5").update(readFileSync(path.join(WEB, file))).digest("hex");
       expect(md5, file).toBe(listed.get(file));

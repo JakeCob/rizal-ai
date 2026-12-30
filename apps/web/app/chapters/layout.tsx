@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { en } from "@/lib/i18n/en";
+import { pageMeta } from "@/lib/site/share";
 
-/** The page's name in the browser's tab; why it lives in a layout is told in app/layout.tsx. */
-export const metadata: Metadata = { title: en.noliTitle };
+/** The page's name in the browser's tab, and what a shared link to it shows (lib/site/share.ts); why it lives in a layout is told in app/layout.tsx. */
+export const metadata: Metadata = pageMeta({ title: en.noliTitle, description: en.landingLead, path: "/chapters" });
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

@@ -4,6 +4,7 @@ import "./globals.css";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 import { NO_FLASH_SCRIPT } from "@/components/theme/theme";
 import { LANG_SCRIPT } from "@/lib/i18n/script";
+import { siteMeta } from "@/lib/site/share";
 import { Providers } from "./providers";
 
 // Nunito for the controls and labels (D28); Old Standard TT, a nineteenth
@@ -42,9 +43,10 @@ const allura = Allura({
 // those pages are client components, and Next.js reads metadata only from
 // server files. It is English, as everything the server sends is
 // (docs/tech-debt.md, item 63).
+// What a shared link shows in a post or a message (the picture, the title and
+// the line under it) is in lib/site/share.ts with the title and description (plan 030).
 export const metadata: Metadata = {
-  title: { default: "RizalAI", template: "%s | RizalAI" },
-  description: "The works and life of José Rizal, one short chapter at a time.",
+  ...siteMeta,
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "RizalAI" },
 };
