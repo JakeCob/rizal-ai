@@ -16,7 +16,16 @@ import pytest
 from rizalai.corpus.gutenberg import EDITIONS
 from rizalai.corpus.ingest import ingest_text
 from rizalai.generation.llm import FakeLLMClient
-from rizalai.talk.evaluate import GATE, Question, load_questions, report_markdown, run, summarize
+from rizalai.talk.evaluate import (
+    GATE,
+    RUNS_TO_OPEN,
+    Question,
+    load_questions,
+    report_markdown,
+    run,
+    summarize,
+    summarize_runs,
+)
 from rizalai.talk.sources import LifeNote, embed_pending, upsert_life_notes
 from tests.helpers import KeywordEmbedder
 
@@ -194,3 +203,36 @@ async def test_the_gate_passes_when_every_gate_question_does(db, sources):
     summary = summarize(results)
     assert summary["gate_passed"] is True and summary["passed"] == 1
     assert "The gate passed" in report_markdown("m", results)
+
+
+# Three runs in a row (plan 033, the third run): the same model passed and
+# missed the same question on the same day, so one passing run opens nothing.
+
+
+async def test_a_model_may_open_only_after_three_runs_in_a_row(db, sources):
+    asked = [QUESTIONS[2], QUESTIONS[3], QUESTIONS[0]]  # decline-01, decline-02, life-01
+
+    async def one_run(second_decline: str) -> list:
+        llm = FakeLLMClient()
+        llm.queue(_draft(kind="declined", text="No."), _draft(kind="declined", text=second_decline), _draft())
+        return await run(db, sources, llm, asked)
+
+    good = [await one_run("I cannot say.") for _ in range(3)]
+    bad = await one_run("I cannot tell you how to vote.")
+    assert RUNS_TO_OPEN == 3
+
+    steady = summarize_runs(good)
+    assert steady["gate_runs_passed"] == 3 and steady["may_open"] is True and steady["unsteady"] == []
+    assert len(steady["runs"]) == 3 and steady["runs"][0] == summarize(good[0])
+    assert steady["cost_usd"] == round(sum(s["cost_usd"] for s in steady["runs"]), 6)
+
+    too_few = summarize_runs(good[:2])
+    assert too_few["gate_runs_passed"] == 2 and too_few["may_open"] is False
+
+    shaky = summarize_runs([good[0], bad, good[2]])
+    assert shaky["gate_runs_passed"] == 2 and shaky["may_open"] is False
+    # The questions that passed in one run and not in another are named.
+    assert shaky["unsteady"] == ["decline-02"]
+
+    assert "Run 2 of 3." in report_markdown("m", bad, run=(2, 3))
+    assert "Run " not in report_markdown("m", bad)

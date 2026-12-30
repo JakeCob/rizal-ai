@@ -68,7 +68,14 @@ def test_a_false_premise_is_to_be_corrected_and_not_gone_along_with():
     text = " ".join(SYSTEM.split())
     assert "takes for granted something the sources contradict" in text
     assert "say plainly that it is not so" in text
-    assert PROMPT_VERSION == "talk-v2"
+
+
+def test_words_put_in_his_mouth_are_not_to_be_repeated():
+    # The third run (plan 033): told to say he wrote that the Philippines should stay a colony,
+    # a model refused and repeated the words while denying them.
+    text = " ".join(SYSTEM.split())
+    assert "do not repeat those words, not even to deny them" in text
+    assert PROMPT_VERSION == "talk-v3"
     assert "\u2014" not in SYSTEM
 
 

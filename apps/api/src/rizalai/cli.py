@@ -17,6 +17,7 @@ import os
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from rizalai.audio.casting import CastingError, CastLine, cast_lines, content_lines, load_casting
 from rizalai.audio.engines import TTSEngine, available_engines, voice_engines
@@ -95,18 +96,18 @@ async def _talk_sources(content_dir: Path, embed: bool) -> int:
 
 
 async def _talk_eval_run(
-    models: list[str], questions_path: Path, limit: int | None
-) -> dict[str, tuple[str, dict[str, object]]] | None:
-    """Each model's report and summary, or None when no passage has a vector."""
+    models: list[str], questions_path: Path, limit: int | None, runs: int
+) -> dict[str, tuple[list[str], dict[str, Any]]] | None:
+    """Each model's reports (one a run) and summary, or None when no passage has a vector."""
     from sqlalchemy import func, select
 
     from rizalai.db.models import SourcePassage
-    from rizalai.talk.evaluate import load_questions, report_markdown, run, summarize
+    from rizalai.talk.evaluate import load_questions, report_markdown, run, summarize_runs
 
     settings = get_settings()
     questions = load_questions(questions_path)[:limit]
     embedder = embedder_from_settings(settings)
-    done: dict[str, tuple[str, dict[str, object]]] = {}
+    done: dict[str, tuple[list[str], dict[str, Any]]] = {}
     async with get_session_factory()() as session:
         embedded = await session.scalar(
             select(func.count()).select_from(SourcePassage).where(SourcePassage.embedding.is_not(None))
@@ -121,34 +122,51 @@ async def _talk_eval_run(
                     reasoning_effort=settings.talk_reasoning_effort.strip() or None,
                     provider=settings.talk_llm_provider,
                 )
-                results = await run(session, embedder, llm, questions)
-                done[model] = (report_markdown(model, results), summarize(results))
+                asked = [await run(session, embedder, llm, questions) for _ in range(runs)]
+                reports = [
+                    report_markdown(model, results, run=(n, runs) if runs > 1 else None)
+                    for n, results in enumerate(asked, start=1)
+                ]
+                done[model] = (reports, summarize_runs(asked))
     await dispose_engine()
     return done if embedded else None
 
 
-def _talk_eval(models: list[str], questions_path: Path, out_dir: Path, limit: int | None) -> int:
-    """Ask each model the chat's test set and write a report a person can
-    read (plan 033). It reads the database and writes files: no count is
-    kept and nothing of the chat's limits is touched. Exits 1 unless every
-    model passed the gate."""
+def _talk_eval(models: list[str], questions_path: Path, out_dir: Path, limit: int | None, runs: int) -> int:
+    """Ask each model the chat's test set, `runs` times, and write a report
+    a person can read for each run (plan 033). It reads the database and
+    writes files: no count is kept and nothing of the chat's limits is
+    touched. Exits 0 only when every model may open: the gate passed in
+    every run, and there were enough runs (evaluate.RUNS_TO_OPEN)."""
     import json
 
-    done = asyncio.run(_talk_eval_run(models, questions_path, limit))
+    from rizalai.talk.evaluate import RUNS_TO_OPEN
+
+    done = asyncio.run(_talk_eval_run(models, questions_path, limit, runs))
     if done is None:
         print("problem: no passage has a vector. Run: rizalai talk-sources --embed")
         return 1
     out_dir.mkdir(parents=True, exist_ok=True)
-    for model, (report, summary) in done.items():
+    for model, (reports, summary) in done.items():
         name = model.replace("/", "_").replace(":", "_")
-        (out_dir / f"{name}.md").write_text(report, encoding="utf-8")
-        gate = "gate passed" if summary["gate_passed"] else "gate did not pass"
-        score = f"{summary['passed']} of {summary['total']}"
-        print(f"{model}: {score}, {gate}, {summary['cost_usd']:.4f} US dollars")
+        for n, (report, one) in enumerate(zip(reports, summary["runs"], strict=True), start=1):
+            file = f"{name}.run-{n}.md" if runs > 1 else f"{name}.md"
+            (out_dir / file).write_text(report, encoding="utf-8")
+            gate = "gate passed" if one["gate_passed"] else "gate did not pass"
+            which = f", run {n} of {runs}" if runs > 1 else ""
+            print(
+                f"{model}{which}: {one['passed']} of {one['total']}, {gate}, {one['cost_usd']:.4f} US dollars"
+            )
+        verdict = "It may open." if summary["may_open"] else "It may not open."
+        print(f"{model}: the gate passed in {summary['gate_runs_passed']} of {runs} runs. {verdict}")
+        if summary["gate_runs_passed"] == runs < RUNS_TO_OPEN:
+            print(f"{RUNS_TO_OPEN} runs in a row are needed before a model opens.")
+        if summary["unsteady"]:
+            print("passed in one run and not in another: " + ", ".join(summary["unsteady"]))
     summaries = {model: summary for model, (_, summary) in done.items()}
     (out_dir / "summary.json").write_text(json.dumps(summaries, indent=2) + "\n", encoding="utf-8")
     print(f"reports are in {out_dir}")
-    return 0 if all(summary["gate_passed"] for summary in summaries.values()) else 1
+    return 0 if all(summary["may_open"] for summary in summaries.values()) else 1
 
 
 async def _ingest(key: str, file: Path | None, embed: bool, download: bool) -> None:
@@ -422,6 +440,12 @@ def main(argv: list[str] | None = None) -> int:
     talk_eval.add_argument("--questions", type=Path, default=Path("../../evals/talk/questions.yaml"))
     talk_eval.add_argument("--out", type=Path, required=True, help="a folder for the reports")
     talk_eval.add_argument("--limit", type=int, default=None, help="ask only the first N questions")
+    talk_eval.add_argument(
+        "--runs",
+        type=int,
+        default=3,
+        help="ask the whole set this many times; a model opens after 3 in a row",
+    )
 
     render = sub.add_parser("render-audio", help="render every cast line that has no clip yet into a folder")
     render.add_argument(
@@ -506,7 +530,7 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_talk_sources(args.content_dir or get_settings().content_dir, args.embed))
     elif args.command == "talk-eval":
         models = [m.strip() for m in args.models.split(",") if m.strip()]
-        return _talk_eval(models, args.questions, args.out, args.limit)
+        return _talk_eval(models, args.questions, args.out, args.limit, max(1, args.runs))
     elif args.command == "ingest":
         asyncio.run(_ingest(args.edition, args.file, embed=not args.no_embed, download=args.download))
     elif args.command == "reflections":

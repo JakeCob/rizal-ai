@@ -391,8 +391,9 @@ def test_the_chats_clients_are_made_only_when_it_is_on(monkeypatch):
     )
     assert on.enabled and on.llm.model == "some/model" and on.embedder.model == "baai/bge-m3"
     assert on.limits.per_learner == 10 and on.limits.per_address == 50
-    # Low reasoning and room to finish, unless the owner sets otherwise (plan 033, the first run).
-    assert on.llm._reasoning_effort == "low" and on.llm._max_tokens == 1000
+    # Some reasoning and room to finish, unless the owner sets otherwise. Medium since the
+    # third run: at low, the model recommended did not reason at all and miscounted years (D62).
+    assert on.llm._reasoning_effort == "medium" and on.llm._max_tokens == 1000
     other = build_talk_deps(
         _env(
             monkeypatch,
