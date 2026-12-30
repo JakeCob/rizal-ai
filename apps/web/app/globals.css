@@ -424,6 +424,86 @@ html {
     transform: translate3d(0, 0.75rem, 0);
   }
 }
+/* Piso in the chat (plan 029). The three dots after "Writing an answer" are always drawn; whether
+   they move, whether the coin beside them rocks, and whether the greeting beside the round button
+   slides in, is for a reader who has not asked for reduced motion. */
+.talk-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.talk-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.55;
+}
+@keyframes piso-talks {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+/* The same rocking, a few times and then at rest: an answer has just come in. */
+@keyframes piso-says {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  14%,
+  64% {
+    transform: rotate(-7deg);
+  }
+  39%,
+  86% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes talk-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes talk-greets {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .piso-talks {
+    transform-origin: 50% 90%;
+    animation: piso-talks 480ms ease-in-out infinite alternate;
+  }
+  .piso-says {
+    transform-origin: 50% 90%;
+    animation: piso-says 1900ms ease-in-out;
+  }
+  .talk-dots i {
+    animation: talk-dot 1000ms ease-in-out infinite;
+  }
+  .talk-dots i:nth-child(2) {
+    animation-delay: 150ms;
+  }
+  .talk-dots i:nth-child(3) {
+    animation-delay: 300ms;
+  }
+  .talk-greets {
+    animation: talk-greets 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .landing-rise {
     animation: landing-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--rise-delay, 0ms) backwards;

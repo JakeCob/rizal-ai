@@ -7,6 +7,11 @@ import { cn } from "@/lib/utils";
  * on the button flips the coin (flip.ts), which turns this whole element,
  * the speech mark with it.
  *
+ * The same coin is drawn small inside the chat (plan 029), so that Piso is
+ * seen to be the one who answers: beside the window's title, and beside
+ * every answer, where it rocks while an answer is being written. Those are
+ * the same three files the button has already fetched.
+ *
  * It is a photograph of the real coin's front, at the owner's request (D52):
  * John Alan Elson's scan from Wikimedia Commons, under CC BY-SA 4.0, cropped
  * to the coin and brightened (public/piso/SOURCE.md). The license asks for a
@@ -33,9 +38,26 @@ import { cn } from "@/lib/utils";
  *   lib/theme/contrast.test.ts holds it, and the photograph's own average
  *   silver (--coin), to 3 to 1 against what lies behind the button.
  */
-export function PisoCoin({ className }: { className?: string }) {
+type PisoCoinProps = {
+  className?: string;
+  /** The small speech mark on the corner. On the round button; not on the small coins inside the chat, where its dots would be under a pixel. */
+  mark?: boolean;
+  /**
+   * true: Piso is writing an answer, and the coin rocks until it is in (app/globals.css, .piso-talks).
+   * "once": the answer has just come in, and the coin rocks a few times more and comes to rest (.piso-says).
+   * Neither moves for a reader who asked for reduced motion.
+   */
+  talking?: boolean | "once";
+};
+
+export function PisoCoin({ className, mark = true, talking = false }: PisoCoinProps) {
   return (
-    <span data-piso="" aria-hidden="true" className={cn("relative block", className)}>
+    <span
+      data-piso=""
+      data-piso-talks={talking === "once" ? "once" : talking ? "" : undefined}
+      aria-hidden="true"
+      className={cn("relative block", talking === true && "piso-talks", talking === "once" && "piso-says", className)}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- prerendered 1x, 2x and 3x files; next/image would add a request-time optimizer for nothing */}
       <img
         src="/piso/coin-112.webp"
@@ -47,18 +69,20 @@ export function PisoCoin({ className }: { className?: string }) {
         draggable={false}
         className="pointer-events-none block size-full rounded-full border border-(--coin-rim)"
       />
-      <svg data-piso-speaks="" viewBox="0 0 20 20" className="pointer-events-none absolute -top-1 -right-1 block size-5">
-        <path
-          d="M10 1.5a8 8 0 0 1 6.9 12.05l1.1 4.2-4.25-1.1A8 8 0 1 1 10 1.5Z"
-          fill="var(--bar)"
-          stroke="var(--bar-gold)"
-          strokeWidth="1"
-          strokeLinejoin="round"
-        />
-        <circle cx="6.5" cy="9.5" r="1.15" fill="var(--bar-gold)" />
-        <circle cx="10" cy="9.5" r="1.15" fill="var(--bar-gold)" />
-        <circle cx="13.5" cy="9.5" r="1.15" fill="var(--bar-gold)" />
-      </svg>
+      {mark && (
+        <svg data-piso-speaks="" viewBox="0 0 20 20" className="pointer-events-none absolute -top-1 -right-1 block size-5">
+          <path
+            d="M10 1.5a8 8 0 0 1 6.9 12.05l1.1 4.2-4.25-1.1A8 8 0 1 1 10 1.5Z"
+            fill="var(--bar)"
+            stroke="var(--bar-gold)"
+            strokeWidth="1"
+            strokeLinejoin="round"
+          />
+          <circle cx="6.5" cy="9.5" r="1.15" fill="var(--bar-gold)" />
+          <circle cx="10" cy="9.5" r="1.15" fill="var(--bar-gold)" />
+          <circle cx="13.5" cy="9.5" r="1.15" fill="var(--bar-gold)" />
+        </svg>
+      )}
     </span>
   );
 }

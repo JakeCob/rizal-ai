@@ -63,7 +63,8 @@ Type: Tropikal, a display face by a Filipino designer drawn from 19th-century Ph
 2. The "after launch" rows of the identity table above.
 
 Rules for the chat:
-- Piso is an AI guide, and every chat screen says so in plain words. It speaks as itself, about Rizal, and never as Rizal (D51). Its own sentences are generated text and never carry Rizal's byline. Only a span that code has checked as a verbatim substring of a source_passages row is shown as his words, with its source named (non-negotiable 1).
+- Piso's coin is shown inside the chat beside the title and beside each of its answers, where it moves while it answers. Beside the round button a short greeting, "Talk to me", shows for a few seconds, once per load, until the chat has been opened on that device (D56). None of this moves under reduced motion.
+- Piso is an AI character that speaks as Rizal, and every chat screen says in plain words that AI writes its answers and Rizal did not (D54, which took the place of D51's "never as Rizal"). Its own sentences are generated text and never carry Rizal's byline. Only a span that code has checked as a verbatim substring of a source_passages row is shown as his words, with its source named (non-negotiable 1).
 - It answers from retrieved passages, and the learner can open the passages behind an answer. With no supporting passage, it says it does not know.
 - It warns before revealing a chapter the learner has not read, and answers only if the learner agrees.
 - It declines today's politics, parties, candidates and religious disputes, and harmful or unsuitable requests. Answers suit Grade 9 and 10 students.

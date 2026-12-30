@@ -180,6 +180,9 @@ describe("the messages", () => {
     expect(en.talkAbout).toMatch(/not Rizal's own words, apart from quotes marked as his/);
     expect(tl.talkAbout).toMatch(/gumaganap bilang si José Rizal/);
     expect(tl.talkAbout).toMatch(/Hindi ito mga sariling salita ni Rizal, maliban sa mga siping may marka/);
+    // The greeting beside the round button, in the owner's own words for both (plan 029).
+    expect(en.talkGreeting).toBe("Talk to me");
+    expect(tl.talkGreeting).toBe("Kausapin mo ako");
     // No line may say that the answers are Rizal's own words. In Tagalog "niya" right after "Rizal" would.
     for (const line of [tl.talkLabel, tl.talkAbout]) expect(line).not.toMatch(/Sarili niyang salita|sagot niya/);
     // The sample answer is in the first person, as the character speaks, and still calls itself a sample.

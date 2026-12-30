@@ -168,6 +168,8 @@ export const tl: Messages = {
   backToQuizzes: "Bumalik sa mga pagsusulit",
   // Piso's name (plan 026) and, in talkAbout, Piso speaking as Rizal (plan 028, D54): approved by the owner on 2026-12-30.
   talkTitle: "Kausapin si Piso",
+  // The owner's own words, 2026-12-30 (plan 029).
+  talkGreeting: "Kausapin mo ako",
   talkAbout: "AI si Piso na gumaganap bilang si José Rizal, sa pisong baryang may mukha niya. Tanungin siya tungkol sa buhay at mga akda niya. AI ang sumusulat ng mga sagot, sa tinig ni Rizal. Hindi ito mga sariling salita ni Rizal, maliban sa mga siping may marka.",
   // The chat with Piso (plans 023, 026 and 028; D50, D51, D54). Approved by the owner on 2026-12-30, the lines of plan 028
   // among them: talkLabel, talkPiso and talkSampleLead.
