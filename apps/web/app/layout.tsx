@@ -34,8 +34,16 @@ const allura = Allura({
   display: "swap",
 });
 
+// The title is what a browser's tab, a bookmark, a search result and a screen
+// reader's first words say (plan 024). The front page, a lesson and practice
+// keep the site's name alone. Each page of the menu, and the contents page,
+// names itself in a layout.tsx beside its page.tsx, and the template puts the
+// site's name after it: "Works | RizalAI". The name lives in a layout because
+// those pages are client components, and Next.js reads metadata only from
+// server files. It is English, as everything the server sends is
+// (docs/tech-debt.md, item 63).
 export const metadata: Metadata = {
-  title: "RizalAI",
+  title: { default: "RizalAI", template: "%s | RizalAI" },
   description: "The works and life of José Rizal, one short chapter at a time.",
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "RizalAI" },

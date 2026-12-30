@@ -72,6 +72,10 @@ The clips are files committed under content/audio and named by key; the lessons 
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.
 
+### Plan 024 (page titles)
+
+Web only. Revert the merge commit of the pull request and let Vercel deploy. Every tab says "RizalAI" again. The API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 022 (one bar on every page, Rizal's full story)
 
 Web only. Revert the merge commit of the pull request and let Vercel deploy. The life page goes back to five dates, the front page's Rizal band to its old form (with its second start button), and the contents page to its own bar and its own row of menu links at the foot; the contents layout baselines revert with the commit. A revert also takes back three things that reach past those pages: blocks that slide in start as soon as any part of them is on screen (before, at 8 percent of their own height); a printed page shows every block, and its foot band no longer prints over the last lines; and on a phone a row or the feedback link of the contents page, reached by keyboard, ends above the start button's bar. None of them holds data. No cache name needs a bump: the service worker asks the network first for every page.
