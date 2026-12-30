@@ -88,3 +88,15 @@ The first build of this plan had all three parts, and it passed: 931 unit tests 
 Self review: no string says or implies that a generated sentence is Rizal's own; the speaker label names Piso and AI; the sample still calls itself a sample first; nothing of the held picture is in what is pushed (searched for its address and its file). No independent review was done.
 
 Not checked by anyone: a real phone, a screen reader heard by a person, a native speaker's read of the Tagalog, and the two rules of D52.
+
+## Phase 5: Retrospective
+
+Written before the merge, with GitHub's six checks green on the pull request.
+
+- What went well: asking about the picture's rights before pushing, not after. The repository is public, so a push would have published the file whatever was decided later. Because the question came first, holding the picture cost one rebuild of the branch and nothing had to be taken back.
+- What went well: the three questions were asked together with an example of each voice, so "persona of Rizal" became one clear choice and not a guess.
+- What I got wrong: I built the picture into the same commit as the voice and the flip before knowing whether it could ship. Three parts with three different risks should have been three commits from the start; taking one out by hand was slower than it needed to be.
+- What I got wrong: the first three tries at the browser test of the flip failed for a reason in the test (it watched an element that did not exist yet), and the number it printed looked like a real result. A check that the moment of opening was seen at all is in the test now.
+- What changed direction: D51 said Piso never speaks as Rizal, and the same day D54 says it does. The label, the quote check and the tests were built for the stricter reading first, which is why turning the voice was four strings and not a redesign.
+- Still open, in tech debt 84: the held picture, the third of a second before the window for keyboard and screen reader users, no independent review, no real phone, no native speaker.
+
