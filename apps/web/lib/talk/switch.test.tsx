@@ -1,9 +1,12 @@
 /**
- * Behaviors (plan 023, the switch): whether this browser shows the chat.
- * - 1: off in a browser that never opened the test link, and off in what the server sends
- * - 2: an address with talk=on turns it on, also among other parameters, and it is kept after a
- *   reload; talk=off ends it; any other value changes nothing
- * - 3: a browser that refuses storage has it on until the page is reloaded, and nothing breaks
+ * Behaviors (plan 023, the switch; plan 027, D53: the chat is shown to every visitor):
+ * - 1: on in a browser that never opened a link with talk in it, and nothing is stored for that;
+ *   still off in what the server sends, so the server's page and the first drawing agree
+ * - 2: an address with talk=off hides the chat on this device, also among other parameters, and
+ *   that is kept after a reload; talk=on brings it back; any other value changes nothing
+ * - 3: a browser that refuses storage has it hidden until the page is reloaded, and nothing breaks
+ * - 4: a build made with NEXT_PUBLIC_TALK=off is the hidden build of plan 023: off for a visitor,
+ *   on only through the test link, talk=on
  * - 34: every page loads this file, so it holds the switch and nothing else: it imports nothing
  *   but React, and what the button and the window tell each other is in components/talk/marks.ts
  * - the reset reads the address and the storage again, so one test cannot leak into the next
@@ -34,69 +37,69 @@ afterEach(() => {
 });
 
 describe("the switch", () => {
-  it("is off in a browser that never opened the test link", () => {
-    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+  it("is on in a browser that never opened a link with talk in it, and stores nothing", () => {
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
     expect(localStorage.getItem(TALK_KEY)).toBeNull();
   });
 
-  it("is turned on by talk=on in the address, and remembers it", () => {
-    load("/works?talk=on");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
-    expect(localStorage.getItem(TALK_KEY)).toBe("on");
+  it("is turned off by talk=off in the address, and remembers it", () => {
+    load("/works?talk=off");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+    expect(localStorage.getItem(TALK_KEY)).toBe("off");
   });
 
-  it("reads talk=on among the parameters a chat app adds to a link", () => {
-    load("/?fbclid=IwAR0abc&talk=on&utm_source=messenger#works");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+  it("reads talk=off among the parameters a chat app adds to a link", () => {
+    load("/?fbclid=IwAR0abc&talk=off&utm_source=messenger#works");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
   });
 
-  it("stays on after a reload, and on a page reached without the parameter", () => {
-    load("/works?talk=on");
+  it("stays off after a reload, and on a page reached without the parameter", () => {
+    load("/works?talk=off");
     renderHook(() => useTalkOn());
     load("/life");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
   });
 
-  it("is turned off by talk=off, which forgets the mark", () => {
-    localStorage.setItem(TALK_KEY, "on");
-    load("/quiz?talk=off");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
-    expect(localStorage.getItem(TALK_KEY)).toBeNull();
+  it("is brought back by talk=on, which is remembered too", () => {
+    localStorage.setItem(TALK_KEY, "off");
+    load("/quiz?talk=on");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+    expect(localStorage.getItem(TALK_KEY)).toBe("on");
     load("/quiz");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
   });
 
   it("ignores any other value, in the address and in storage", () => {
-    load("/?talk=yes");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
-    localStorage.setItem(TALK_KEY, "1");
-    load("/?talk=");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
-    localStorage.setItem(TALK_KEY, "on");
-    load("/?talk=maybe&x=1");
+    load("/?talk=no");
     expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+    localStorage.setItem(TALK_KEY, "0");
+    load("/?talk=");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+    localStorage.setItem(TALK_KEY, "off");
+    load("/?talk=maybe&x=1");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
   });
 
   it("reads the address once: a change without a page load is not seen", () => {
-    load("/works?talk=on");
+    load("/works?talk=off");
     const { result, rerender } = renderHook(() => useTalkOn());
-    window.history.replaceState(null, "", "/works?talk=off");
+    window.history.replaceState(null, "", "/works?talk=on");
     rerender();
-    expect(result.current).toBe(true);
-    expect(localStorage.getItem(TALK_KEY)).toBe("on");
+    expect(result.current).toBe(false);
+    expect(localStorage.getItem(TALK_KEY)).toBe("off");
   });
 
-  it("is on until the reload in a browser that refuses storage, and nothing breaks", () => {
+  it("is hidden until the reload in a browser that refuses storage, and nothing breaks", () => {
     const boom = () => {
       throw new Error("blocked");
     };
     vi.stubGlobal("localStorage", { getItem: boom, setItem: boom, removeItem: boom });
-    load("/works?talk=on");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
-    load("/works");
-    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
     load("/works?talk=off");
     expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+    load("/works");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+    load("/works?talk=on");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
   });
 
   it("is off in what the server sends, whatever the browser holds", () => {
@@ -107,15 +110,62 @@ describe("the switch", () => {
 
   it("is read again after the reset, by a page that is already drawn", () => {
     render(<Probe />);
-    expect(screen.getByText("off")).toBeInTheDocument();
-    act(() => load("/works?talk=on"));
     expect(screen.getByText("on")).toBeInTheDocument();
+    act(() => load("/works?talk=off"));
+    expect(screen.getByText("off")).toBeInTheDocument();
     localStorage.clear();
     act(() => load("/works"));
-    expect(screen.getByText("off")).toBeInTheDocument();
+    expect(screen.getByText("on")).toBeInTheDocument();
   });
 
   it("holds the switch and nothing else", () => {
     expect(Object.keys(theSwitch).sort()).toEqual(["TALK_KEY", "resetTalk", "useTalkOn"]);
+  });
+});
+
+describe("a build made with NEXT_PUBLIC_TALK=off (the hidden build of plan 023)", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_TALK", "off");
+    load("/");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is off in a browser that never opened the test link", () => {
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+    expect(localStorage.getItem(TALK_KEY)).toBeNull();
+  });
+
+  it("is turned on by the test link, talk=on, and stays on from page to page", () => {
+    load("/works?talk=on");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+    load("/life");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+  });
+
+  it("is turned off again by talk=off", () => {
+    localStorage.setItem(TALK_KEY, "on");
+    load("/quiz?talk=off");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+    load("/quiz");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+  });
+
+  it("is off in a browser that refuses storage, but for the page the test link opened", () => {
+    const boom = () => {
+      throw new Error("blocked");
+    };
+    vi.stubGlobal("localStorage", { getItem: boom, setItem: boom, removeItem: boom });
+    load("/works");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(false);
+    load("/works?talk=on");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
+  });
+
+  it("is on for any other value of the setting: only the word off hides the chat", () => {
+    vi.stubEnv("NEXT_PUBLIC_TALK", "no");
+    load("/");
+    expect(renderHook(() => useTalkOn()).result.current).toBe(true);
   });
 });

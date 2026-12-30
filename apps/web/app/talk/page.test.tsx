@@ -36,8 +36,8 @@ vi.mock("@/components/talk/Chat", async (original) => {
 });
 
 function turn(on: boolean) {
-  if (on) localStorage.setItem(TALK_KEY, "on");
-  else localStorage.removeItem(TALK_KEY);
+  // Since plan 027 the chat is on unless this device chose ?talk=off, which is kept as "off".
+  localStorage.setItem(TALK_KEY, on ? "on" : "off");
   resetTalk();
 }
 

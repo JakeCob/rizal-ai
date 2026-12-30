@@ -12,7 +12,7 @@ import { TalkBoundary } from "./TalkBoundary";
  *
  * `fallback` is what the page shows in its place if the chat breaks while it
  * draws: the page hands in its "Coming later" band, so a fault here leaves the
- * Talk page as every visitor sees it today, not empty. The error boundary is
+ * Talk page as it was before the chat was shown, not empty. The error boundary is
  * put around the chat in this file, which comes only with the chat, so the
  * page's own code does not carry it (see TalkBoundary.tsx).
  *

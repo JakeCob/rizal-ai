@@ -10,13 +10,23 @@ import { defineConfig, devices } from "@playwright/test";
 // credentials.
 const WIDE_SPECS = /(desktop|tablet|wide).*\.spec\.ts/;
 
+const BASE = "http://localhost:3000";
+
+// The chat's round button is shown to every visitor (plan 027, D53), a moment after a page has
+// arrived. Every test starts as a device that chose ?talk=off, so the specs written for the pages
+// themselves, and the layout baselines, measure a page that does not change under them. The specs
+// of the chat turn it on through an address with ?talk=on (e2e/talk.ts), and the tests of what a
+// new visitor gets start from an empty browser (e2e/talk.spec.ts).
+export const CHAT_HIDDEN = (origin: string) => ({ cookies: [], origins: [{ origin, localStorage: [{ name: "rizalai.talk", value: "off" }] }] });
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: BASE,
+    storageState: CHAT_HIDDEN(BASE),
     trace: "retain-on-failure",
   },
   // iPhone 13 viewport, touch, and user agent, but on Chromium so CI only
@@ -45,7 +55,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm dev",
-    url: "http://localhost:3000",
+    url: BASE,
     reuseExistingServer: !process.env.CI,
     env: { NEXT_PUBLIC_API_MODE: "mock" },
     timeout: 120_000,

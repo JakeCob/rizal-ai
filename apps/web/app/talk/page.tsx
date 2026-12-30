@@ -9,9 +9,11 @@ import { useTalkOn } from "@/lib/talk/switch";
 const usePageChat = part(() => import("@/components/talk/TalkPageChat"));
 
 /**
- * Talk in the menu (plan 021). For every visitor today it says the chat is
- * coming later (plan 018). In a browser that opened the test link (plan 023,
- * D50) it shows the chat itself, in the page, in place of that band.
+ * Talk in the menu (plan 021). Since plan 027 (D53) it shows the chat itself,
+ * in the page, to every visitor: a test version on a stand-in until the
+ * chatbot of plan 018 works. The band that says the chat is coming later is
+ * what the server sends and what shows until the chat's file has arrived,
+ * and it is the whole page on a device that chose ?talk=off.
  *
  * talk={false}: this page has no round chat button, since the chat itself
  * belongs here. The chat window closes itself on this page for the same

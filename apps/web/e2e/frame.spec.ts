@@ -27,6 +27,8 @@ test("on a short phone screen, a link that takes the keyboard's focus is not lef
   await page.goto("/chapters");
   const feedback = page.getByRole("main").getByRole("link", { name: /Send feedback/ });
   await feedback.waitFor();
+  // The chapters push the link down when they arrive: focus it only once the start button, which comes with them, is there.
+  await page.getByRole("link", { name: "Start reading" }).waitFor();
   await feedback.focus();
   // The start button's bar sticks to the foot of the screen; what is focused has to end above the bar itself.
   const bar = page.getByRole("link", { name: "Start reading" }).locator("xpath=..");

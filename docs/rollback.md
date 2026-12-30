@@ -76,6 +76,16 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
 
+### Plan 027 (Piso is shown to every visitor)
+
+Two ways to take the chat away from visitors again, and either is enough.
+
+Without a change to the code: in the Vercel dashboard, add the environment variable NEXT_PUBLIC_TALK with the value off for Production, then redeploy the latest production deployment with the build cache off (the value is written into the files at build time). The site is then the hidden build of plan 023: the chat shows only in a browser that opened an address with ?talk=on. Removing the variable and redeploying shows the chat again.
+
+With a revert: revert the merge commit of the pull request and let Vercel deploy. A device that had opened ?talk=off keeps a stored "off", which the older code reads as no mark, so nothing needs cleaning.
+
+Web only either way. The API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 026 (the chat's character is Piso)
 
 To go back from the photograph of the coin to the drawn coin only (D52 to D51): revert the commit "feat: Piso's picture is a photograph of the real one peso coin" and let Vercel deploy. The files in apps/web/public/piso go with it, and nothing else depends on them.
