@@ -76,6 +76,10 @@ Web only. Revert the merge commit of the pull request, and bump the service work
 
 Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
 
+### Plan 028 (Piso speaks as Rizal, and the coin flips)
+
+Web only. Revert the merge commit of the pull request and let Vercel deploy. Piso is "an AI guide, not Rizal" again, and a press opens the window at once with no flip. To go back on one part only is a small change by hand, not a revert, since the two are one commit: the voice is four strings in each of en.ts and tl.ts; the flip is components/talk/flip.ts and the lines that call it in TalkWindow.tsx. The picture on the button did not change in this plan. The API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 027 (Piso is shown to every visitor)
 
 Two ways to take the chat away from visitors again, and either is enough.

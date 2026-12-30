@@ -1,7 +1,7 @@
 /**
  * Behaviors (plan 023), the chat's outer shape only; the conversation is in Conversation.test.tsx and the
  * text box's sending in Ask.test.tsx.
- * - 19: the line that says Piso is an AI guide comes first, carries the id the window points
+ * - 19: the line that says Piso is an AI character that speaks as Rizal comes first, carries the id the window points
  *   at as its description, and is tied to the text box as well; the stand-in's note follows it
  * - the conversation is a log, named, polite, in the page before the first message, reachable by
  *   keyboard so that it can be scrolled, and it is the only part that scrolls
@@ -18,12 +18,12 @@ import { Chat, TALK_BOX_ID, TALK_LABEL_ID } from "./Chat";
 afterEach(() => act(() => resetThread()));
 
 describe("the chat's outer shape", () => {
-  it("says first that Piso is an AI guide, then that the answers are samples", () => {
+  it("says first that Piso is an AI character that speaks as Rizal, then that the answers are samples", () => {
     const { container } = render(<Chat />);
     const label = document.getElementById(TALK_LABEL_ID)!;
     expect(TALK_LABEL_ID).toBe("talk-label");
     expect(label.tagName).toBe("P");
-    expect(label).toHaveTextContent("Piso is an AI guide, not Rizal. Its answers are its own words. Only a marked quote is Rizal's, with its source beside it.");
+    expect(label).toHaveTextContent("Piso is an AI character that speaks as Rizal. Its answers are written by AI, not by Rizal. Only a marked quote is Rizal's own, with its source beside it.");
     const note = screen.getByText("Test version: every answer here is a sample.");
     const log = screen.getByRole("log", { name: "Conversation" });
     const box = screen.getByRole("textbox", { name: "Your question" });

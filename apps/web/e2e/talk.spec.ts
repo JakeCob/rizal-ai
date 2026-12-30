@@ -85,7 +85,7 @@ test.describe("a visitor who never opened a link with talk in it (plan 027, D53)
 
     await roundButton(page).tap();
     await expect(sheet(page)).toBeVisible();
-    await expect(sheet(page).getByText(/^Piso is an AI guide, not Rizal\./)).toBeVisible();
+    await expect(sheet(page).getByText(/^Piso is an AI character that speaks as Rizal\./)).toBeVisible();
     await expect(sheet(page).getByText("Test version: every answer here is a sample.")).toBeVisible();
 
     // On the next page too, and after a reload.
@@ -128,6 +128,48 @@ test.describe("a visitor who never opened a link with talk in it (plan 027, D53)
     await page.goto("/life?talk=on");
     await expect(roundButton(page)).toBeVisible();
   });
+});
+
+test("a tap flips the coin once and the sheet opens when the flip has ended; with reduced motion there is no flip (plan 028)", async ({ page }) => {
+  // Notes each animation started on the coin and the moment the sheet opens, on the page's own clock.
+  await page.addInitScript(() => {
+    const seen = { flips: [] as { at: number; duration: unknown; turns: string[] }[], opened: 0 };
+    Object.assign(window, { __flip: seen });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames: Keyframe[], options?: KeyframeAnimationOptions | number) {
+      if (this.matches("#talk-button [data-piso]")) {
+        seen.flips.push({ at: performance.now(), duration: typeof options === "object" ? options.duration : options, turns: frames.map((f) => String(f.transform)) });
+      }
+      return animate.call(this, frames, options);
+    } as typeof animate;
+    // The round button says "expanded" from the moment the window is open.
+    new MutationObserver(() => {
+      if (!seen.opened && document.querySelector('#talk-button[aria-expanded="true"]')) seen.opened = performance.now();
+      // The document itself is watched: this script runs before the page has its first element.
+    }).observe(document, { attributes: true, attributeFilter: ["aria-expanded"], subtree: true });
+  });
+  const seen = () => page.evaluate(() => (window as unknown as { __flip: { flips: { at: number; duration: unknown; turns: string[] }[]; opened: number } }).__flip);
+
+  await turnOn(page);
+  await roundButton(page).tap();
+  await expect(sheet(page)).toBeVisible();
+  const first = await seen();
+  expect(first.flips).toHaveLength(1);
+  expect(first.flips[0].duration).toBe(360);
+  expect(first.opened, "the moment of opening was seen").toBeGreaterThan(0);
+  // To the edge and back from the other edge: the face is never shown from behind.
+  expect(first.flips[0].turns.map((t) => /rotateY\((-?\d+)deg\)/.exec(t)![1])).toEqual(["0", "90", "-90", "0"]);
+  // The sheet waited for the flip (a little slack for the clock), and not much longer.
+  expect(first.opened - first.flips[0].at).toBeGreaterThanOrEqual(340);
+  expect(first.opened - first.flips[0].at).toBeLessThan(1000);
+  // The coin is left as it was: no transform stays on it.
+  await expect.poll(() => page.locator("#talk-button [data-piso]").evaluate((el) => [el.getAnimations().length, getComputedStyle(el).transform])).toEqual([0, "none"]);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await roundButton(page).tap();
+  await expect(sheet(page)).toBeVisible();
+  expect((await seen()).flips).toHaveLength(0);
 });
 
 test("on a device that hid the chat, ?talk=on brings it back, it stays on, and ?talk=off hides it again", async ({ page }) => {
@@ -291,7 +333,7 @@ test("a tap opens the sheet, which holds the page behind it, and four ways close
   // Opened by touch: the focus is on the sheet itself, so the phone's keyboard stays down.
   await expect(dialog).toBeFocused();
   await expect(dialog.getByRole("textbox", { name: "Your question" })).not.toBeFocused();
-  await expect(dialog).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
+  await expect(dialog).toHaveAccessibleDescription(/^Piso is an AI character that speaks as Rizal\./);
   await expect(dialog.getByText("Test version: every answer here is a sample.")).toBeVisible();
 
   // It rises from the foot of the screen (200ms), and rests there as wide as the screen.
@@ -632,7 +674,7 @@ test("in the sheet, a question sent with Send shows at once, then Writing an ans
   await expect(answer).toBeVisible();
   await expect(log.getByText("Writing an answer")).toHaveCount(0);
   expect(await seen()).toEqual(["you: Who was Capitan Tiago?", "piso: writing", "piso: answered"]);
-  await expect(answer.locator("p").first()).toHaveText("Piso, AI guide");
+  await expect(answer.locator("p").first()).toHaveText("Piso, AI as Rizal");
   await expect(answer).toContainText("This is a sample answer, written to try out the chat.");
 
   // The quote is marked, in Spanish, between words only a screen reader speaks, with its source beside it.
@@ -777,7 +819,7 @@ test("the Talk page shows the chat in the page, and Coming later on a device tha
   await expect(page.getByText("Coming later")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Talk to Piso");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByText(/^Piso is an AI guide, not Rizal\./)).toBeVisible();
+  await expect(page.getByText(/^Piso is an AI character that speaks as Rizal\./)).toBeVisible();
   // One chat, in the page: no dialog, no round button.
   await expect(page.getByRole("log")).toHaveCount(1);
   await expect(page.getByRole("textbox")).toHaveCount(1);

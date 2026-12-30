@@ -2,7 +2,7 @@
  * Behaviors (plan 023): the chat window, in its two forms on one handle.
  * - 5: once mounted it tells the round button that a press will be heard, and takes that back when it goes
  * - 13: on a phone a sheet: a dialog named "Talk to Piso", described by the line that says
- *   Piso is an AI guide, with a close button of 44px named "Close the chat" and a backdrop behind it
+ *   Piso is an AI character that speaks as Rizal, with a close button of 44px named "Close the chat" and a backdrop behind it
  * - 15: from 768px wide and 480px tall a small window with no backdrop, which leaves the page usable;
  *   a phone on its side (844 by 390) still gets the sheet
  * - 13, 15: Escape, the close button, and in the small window the round button itself each close it
@@ -144,7 +144,7 @@ describe("on a phone, the sheet", () => {
     expect(sheet).toHaveAttribute("data-form", "sheet");
     expect(within(sheet).getByRole("heading", { level: 2, name: "Talk to Piso" })).toBeInTheDocument();
     expect(sheet).toHaveAttribute("aria-describedby", "talk-label");
-    expect(sheet).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
+    expect(sheet).toHaveAccessibleDescription(/^Piso is an AI character that speaks as Rizal\./);
     const close = within(sheet).getByRole("button", { name: "Close the chat" });
     expect(close).toHaveClass("size-11");
     expect(document.querySelector('[data-talk="backdrop"]')).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("from 768 by 480px, the small window", () => {
     expect(corner).toHaveAttribute("data-form", "corner");
     expect(within(corner).getByRole("heading", { level: 2, name: "Talk to Piso" })).toBeInTheDocument();
     expect(corner).toHaveAttribute("aria-describedby", "talk-label");
-    expect(corner).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
+    expect(corner).toHaveAccessibleDescription(/^Piso is an AI character that speaks as Rizal\./);
     expect(within(corner).getByRole("button", { name: "Close the chat" })).toHaveClass("size-11");
     expect(document.querySelector('[data-talk="backdrop"]')).toBeNull();
     expect(corner).toHaveClass("print:hidden", "fixed");
@@ -421,6 +421,98 @@ describe("from 768 by 480px, the small window", () => {
     const { readFileSync } = await import("node:fs");
     const path = await import("node:path");
     expect(readFileSync(path.resolve(__dirname, "TalkWindow.tsx"), "utf8")).not.toMatch(/from "next\//);
+  });
+});
+
+describe("the coin's flip on a press (plan 028)", () => {
+  /** Gives the coin an animate() that ends only when told, and counts the flips. */
+  function stubFlip() {
+    const flips: { end: () => void }[] = [];
+    const real = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = function animate() {
+      let end = () => undefined as void;
+      const finished = new Promise<void>((resolve) => (end = resolve));
+      flips.push({ end });
+      return { finished } as unknown as Animation;
+    } as typeof real;
+    return {
+      flips,
+      restore: () => {
+        if (real) HTMLElement.prototype.animate = real;
+        else delete (HTMLElement.prototype as { animate?: unknown }).animate;
+      },
+    };
+  }
+
+  it("on a phone the coin flips first and the sheet opens when the flip has ended; a second press meanwhile starts nothing", async () => {
+    stubMedia(...PHONE);
+    const { flips, restore } = stubFlip();
+    try {
+      const user = userEvent.setup();
+      render(<Page />);
+      await user.click(roundButton());
+      expect(flips).toHaveLength(1);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await user.click(roundButton());
+      expect(flips).toHaveLength(1);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await act(async () => flips[0].end());
+      await dialog();
+      expect(marks()).toBe("ready, open");
+    } finally {
+      restore();
+    }
+  });
+
+  it("in the small window the press that closes flips the coin too, and closes without waiting", async () => {
+    stubMedia(...LAPTOP);
+    const { flips, restore } = stubFlip();
+    try {
+      const user = userEvent.setup();
+      render(<Page />);
+      await user.click(roundButton());
+      await act(async () => flips[0].end());
+      await dialog();
+      await user.click(roundButton());
+      expect(flips).toHaveLength(2);
+      await gone();
+      expect(marks()).toBe("ready, closed");
+    } finally {
+      restore();
+    }
+  });
+
+  it("with reduced motion asked for there is no flip and the window opens at once", async () => {
+    stubMedia(...PHONE);
+    const size = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => (query.includes("prefers-reduced-motion") ? { matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined } : size(query)));
+    const { flips, restore } = stubFlip();
+    try {
+      const user = userEvent.setup();
+      render(<Page />);
+      await user.click(roundButton());
+      expect(flips).toHaveLength(0);
+      await dialog();
+    } finally {
+      restore();
+    }
+  });
+
+  it("closing by the close button or Escape flips nothing", async () => {
+    stubMedia(...LAPTOP);
+    const { flips, restore } = stubFlip();
+    try {
+      const user = userEvent.setup();
+      render(<Page />);
+      await user.click(roundButton());
+      await act(async () => flips[0].end());
+      await dialog();
+      await user.click(screen.getByRole("button", { name: "Close the chat" }));
+      await gone();
+      expect(flips).toHaveLength(1);
+    } finally {
+      restore();
+    }
   });
 });
 

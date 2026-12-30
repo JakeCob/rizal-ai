@@ -170,7 +170,7 @@ test("the window stays open from page to page, the page behind stays usable, and
   await expect(chat(page)).toBeVisible();
   // Opened with a mouse: typing can start at once.
   await expect(box(page)).toBeFocused();
-  await expect(chat(page)).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
+  await expect(chat(page)).toHaveAccessibleDescription(/^Piso is an AI character that speaks as Rizal\./);
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await box(page).fill("Sino si Maria Clara");
 
@@ -492,7 +492,7 @@ test("in the small window Enter sends, Shift with Enter makes a new line, and th
   await expect(answer.locator("mark")).toHaveText(QUOTE);
   await expect(answer.locator("mark")).toHaveAttribute("lang", "es");
   await expect(answer.locator("cite").first()).toHaveText("Noli Me Tángere, chapter 1, in the Spanish of 1887");
-  await expect(answer.locator("p").first()).toHaveText("Piso, AI guide");
+  await expect(answer.locator("p").first()).toHaveText("Piso, AI as Rizal");
   await expect(box(page)).toBeFocused();
   // Now it goes.
   await page.keyboard.press("Enter");

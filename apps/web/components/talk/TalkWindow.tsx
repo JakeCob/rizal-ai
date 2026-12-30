@@ -6,6 +6,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Chat, TALK_BOX_ID, TALK_LABEL_ID } from "./Chat";
+import { flipCoin } from "./flip";
 import { TALK_BUTTON_ID, talkHandle } from "./handle";
 import { setTalkInPage, setTalkOpen, setTalkReady, useTalkPlaces } from "./marks";
 import { TalkBoundary } from "./TalkBoundary";
@@ -65,6 +66,8 @@ function Window() {
   const roomy = useMedia(ROOM_FOR_WINDOW);
   const [open, setOpen] = useState(false);
   const [resume, setResume] = useState<Resume>(null);
+  // True from a press that opens until the coin's flip has ended (see `change` below).
+  const flipping = useRef(false);
   // What the drawing before this one saw. Comparing while drawing, and setting state at once, is React's way
   // to react to a change of input without drawing the stale state first.
   const [seen, setSeen] = useState({ places, roomy });
@@ -104,6 +107,22 @@ function Window() {
     if (!next && details.reason === "escape-key" && details.event.defaultPrevented) {
       details.cancel();
       return;
+    }
+    // A press on the round button flips its coin (plan 028, flip.ts). The window opens when the flip has ended,
+    // about a third of a second later: on a phone the sheet would cover the coin at once and the flip would not
+    // be seen. A second press during the flip starts nothing. With no flip to wait for (reduced motion asked
+    // for, or a browser that cannot animate) the window opens at once. Closing never waits.
+    if (details.reason === "trigger-press") {
+      if (flipping.current) return;
+      const flip = flipCoin();
+      if (next && flip) {
+        flipping.current = true;
+        void flip.then(() => {
+          flipping.current = false;
+          setOpen(true);
+        });
+        return;
+      }
     }
     setOpen(next);
   };
