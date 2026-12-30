@@ -1,6 +1,6 @@
 # Plan 026: the chat's character is Piso, a talking one peso coin
 
-Status: in build, 2026-12-30. Decisions D51 and D52 (the picture became a photograph of the real coin the same day: see "The photograph" at the end). Built on the branch of plan 023 (pull request 37), before the chat was merged or shown to anyone.
+Status: built, reviewed (the drawing; not the photograph) and pushed to pull request 37, not merged, 2026-12-30. Decisions D51 and D52 (the picture became a photograph of the real coin the same day: see "The photograph" at the end). Built on the branch of plan 023 (pull request 37), before the chat was merged or shown to anyone.
 
 ## Phase 0: Setup
 
@@ -48,7 +48,7 @@ DECISIONS.md D51. SPEC.md 4.2 (the first item and the first rule). Plan 018: a l
 - [x] The whole suite on the Turbopack dev server
 - [x] A look at it in both themes and both languages
 - [x] An independent review, and its fixes (Phase 4)
-- [ ] The owner approves the Tagalog
+- [x] The owner approves the Tagalog: on 2026-12-30 the owner answered "approve" to the report on the photograph, which listed the 29 chat strings in pull request 37's table, the credit line among them, as waiting for approval
 - [ ] The owner looks at Piso on the phone
 
 ## Phase 3: Implement
@@ -140,3 +140,12 @@ I looked at it at 390 by 844 with touch and at 1280 by 800, in English light and
 ### Not done, not checked
 
 No independent review of this part. Not checked: a real phone, a screen reader heard by a person, the Tagalog of the credit by a native speaker, and the two rules in D52 by a lawyer. The credit is seen only while the conversation is empty, and not in a window under 24rem tall: a credits page that is always there would be the fuller answer (tech debt 82).
+
+## Phase 5: Retrospective
+
+- What went well: the character was one decision with three questions, asked together, and the rename touched strings and tests only, because plan 023 had kept every word out of the components.
+- What went well: the photograph has a record. The source file, its license, the script and the checksums are in the repository, and a test fails if a render is edited by hand, so the credit the license asks for cannot drift from the picture.
+- What I got wrong: I recommended the drawing and built it carefully, and the owner wanted the real coin. A picture of each, side by side, before building either would have cost ten minutes and saved a build and a review.
+- What I got wrong: the first place for the credit line. I put it under the chat's label without measuring a small phone with its keyboard up, and three browser tests said the label no longer fit. The tests from plan 023 did their work.
+- What the review caught that I had not: a Tagalog line that could be read as "the answers are Rizal's own words". For a product whose first rule is no invented Rizal, that was the finding that mattered most.
+- Still open: no independent review of the photograph, no real phone, no native speaker, and the two rules in D52, which are the owner's to weigh. Tech debt 82 holds them.

@@ -1,6 +1,6 @@
 # Plan 023: the chat button and the chat window, hidden, on a stand-in
 
-Status: in build on feat/chat-bubble, nothing pushed. The owner approved D50 and the new SPEC.md 4.2 on 2026-12-29 ("yes, approve both"), which plan 018 asked for before any chat code (phase E, first box).
+Status: built, reviewed and pushed as pull request 37, hidden behind the test link, not merged (2026-12-30). The chat's character became Piso in plan 026. The owner approved D50 and the new SPEC.md 4.2 on 2026-12-29 ("yes, approve both"), which plan 018 asked for before any chat code (phase E, first box).
 
 The owner, 2026-12-29: "while we waiting can we work on other tasks? like adding a chat bubble for the jose rizal chatbot". Asked four questions the same day, the owner chose:
 
@@ -144,7 +144,7 @@ DECISIONS.md D50. SPEC.md 4.2 rewritten. Plan 018: the first box of phase E tick
 - [x] Browser tests: a phone spec and a wide spec; the layout gate unchanged with the chat off
 - [x] Measured in a browser: the button against the bars at every scroll stop, both languages, 320 to 1920px; the window against the button; an accessibility scan with the chat open
 - [x] An independent review, and its fixes (one AI reader; no blocker; two findings fixed, the rest recorded: Phase 4)
-- [ ] The owner approves the Tagalog
+- [x] The owner approves the Tagalog: on 2026-12-30 the owner answered "approve" to the report that listed the 29 chat strings in pull request 37's table as waiting for approval (the strings as plan 026 left them)
 - [ ] The owner's second look on the phone, with VoiceOver
 
 ## Phase 3: Implement
@@ -222,3 +222,11 @@ The cause was in the test, not in the chat. Every browser run before the push, t
 
 What I take from it: before a push, run the browser suite the way GitHub does, on Turbopack, with a hardlinked copy of node_modules.
 
+## Phase 5: Retrospective
+
+- What went well: the switch. Because the chat is off unless the test link was opened, the whole thing could be built, reviewed and changed twice (a new character, then a new picture) with no visitor seeing any of it, and the review could prove the pages are the same with it off.
+- What went well: the answer check was written before there was a real answer to check. The stand-in's quote is found letter for letter in the corpus by code, so the rule the product stands on was in place before the chatbot.
+- What I got wrong: every browser run before the first push was on the plain dev server, and GitHub runs Turbopack. The first run on GitHub failed on a test that took Turbopack's pointer file for the chat. Since then the browser suite runs on Turbopack before a push.
+- What the review caught that I had not: an answer whose passage is not a passage broke the screen until a reload, and a long question showed one line in browsers that cannot size a text box by its content.
+- Still open at the end of the plan: the owner's walk on a real phone and the second look with VoiceOver (both unticked above), /life being 106 B over its allowance, and tech debt 78 to 80.
+- Process note: the plan asked for the owner's five-minute walk before the conversation was built, and I built on without it. It cost nothing this time because nothing shipped, but the box is still open and I report it as open.
