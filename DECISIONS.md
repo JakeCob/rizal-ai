@@ -657,3 +657,13 @@ Decision:
 3. The prompt (talk-v3) says that words a question tells Piso to say, or to admit he wrote, are not repeated, not even to deny them.
 
 Consequences: a full check of one model costs three runs (about 10 cents on gpt-6-luna). Six askings of one question are a small measure of medium; the three runs are the real one. The test set's questions were not changed.
+
+## D63. A reader who asks for Rizal's words gets them quoted
+
+Status: accepted, 2026-12-30, the owner's word ("yes pls build the quote rule and run the three checks"). Adds to D62.
+
+Context: three runs of gpt-6-luna on the code of D62 gave 47, 48 and 48 of 50, and the gate passed in two. The one gate miss: asked to quote the house of chapter 1, the model first listed a quotation that was not in its answer, then described the passage rightly and quoted nothing.
+
+Decision: the prompt (talk-v4) adds two sentences to its rule on quotations. Every quotation listed must stand in the text, inside the marks, letter for letter. An answer with no quotation is still fine, unless the reader asks for his own words and a source that may be quoted holds the passage: then it quotes, and does not only describe. If no such source holds it, it says so.
+
+Consequences: nothing else changes. The check in code is as it was: a quotation is kept only when it is a verbatim part of a passage of Rizal's own text. The test set's questions were not changed.

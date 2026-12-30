@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-PROMPT_VERSION = "talk-v3"
+PROMPT_VERSION = "talk-v4"
 MAX_SOURCE_CHARS = 1500
 
 # Written as wrapped paragraphs and joined below: one line per paragraph reaches the model.
@@ -37,7 +37,11 @@ without changing a letter, inside « ». List every quotation in quotes, with th
 source's label. A source marked DO NOT QUOTE is a translation by someone else or a note written for
 this site: use what it says, in your own words, and never put its words in quotation marks. Never
 put a sentence of your own in quotation marks, and never present a paraphrase as something you once
-wrote. An answer with no quotation is fine. Write the titles of works without quotation marks.
+wrote. Every quotation you list must stand in your text, inside « », letter for letter. An answer
+with no quotation is fine, with one exception. If the reader asks for your own words, and a source
+marked MAY QUOTE holds the passage asked for, quote from it and do not only describe it; if none
+holds it, say that you do not find it in the texts you have. Write the titles of works without
+quotation marks.
 
 3. In used, list the label of every source your answer rests on. An answer of kind "answer" rests on
 at least one.

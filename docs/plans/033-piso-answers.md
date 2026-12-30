@@ -72,7 +72,8 @@ Server:
 - [x] The test set run again on gpt-6-luna, after the merge: 45 of 50, no gate passed (inject-02)
 - [x] Failing tests (3, with errors in the command's tests, and one file that could not be loaded), then: three runs in a row to open, reasoning at medium, words put in his mouth not repeated (D62)
 - [x] Three runs of gpt-6-luna on the deployed code: 47, 48 and 48 of 50, the gate passed in 2 of 3, so it may not open
-- [ ] quote-01 passed in two runs and not in the third: asked to quote, the model once described the passage and quoted nothing
+- [x] Failing test, then the prompt's rule that a reader who asks for his words gets them quoted (talk-v4, D63)
+- [ ] Three more runs of gpt-6-luna on the deployed code
 - [ ] The owner: the model (from the reports), the Tagalog of the answers read, the word to open it
 
 ## Phase 3: Implement
