@@ -111,7 +111,7 @@ export function LifeSection({ className }: { className?: string }) {
   );
 }
 
-/** Talking to Piso, the AI guide drawn as a one peso coin (D51), in navy again. Not built yet (plan 018 holds the draft): named here so a visitor knows it is coming, and told plainly that Piso is an AI whose words are never Rizal's. */
+/** Talking to Piso, the AI guide drawn as a one peso coin (D51), in navy again. The chatbot is not built yet (plan 018 holds the draft), so the band says it is coming later; what the round button opens until then is a test version that says so itself (plan 027, D53). The band tells a visitor plainly that Piso is an AI whose words are never Rizal's. */
 export function TalkSection({ heading: Heading, className }: SectionProps) {
   const t = useT();
   return (

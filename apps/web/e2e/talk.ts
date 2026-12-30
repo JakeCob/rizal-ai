@@ -7,7 +7,7 @@ import { expect, type Page } from "@playwright/test";
 /** The round button, by its name in either language. */
 export const roundButton = (page: Page) => page.getByRole("button", { name: /^(Talk to Piso|Kausapin si Piso)$/ });
 
-/** Opens the test link, so the chat is on in this browser from here on. */
+/** Opens an address with ?talk=on, so the chat is on in this browser from here on. The tests start with it hidden (playwright.config.ts). */
 export async function turnOn(page: Page, path = "/works") {
   await page.goto(`${path}?talk=on`);
   await expect(page.locator('[data-talk="strip"]')).toBeAttached();

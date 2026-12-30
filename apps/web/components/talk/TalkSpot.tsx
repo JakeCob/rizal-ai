@@ -23,9 +23,10 @@ export const TalkOffer = createContext<ComponentType<TalkSpotProps> | null>(null
  * it where the button should come to rest at the page's end: SitePage before
  * the foot menu, the contents page also before its start bar.
  *
- * With the chat off, which is every visitor until the chatbot works, this is
- * nothing: no element, and no request for the button's file. That is what
- * keeps the layout baselines (e2e/layout.spec.ts) as they were.
+ * With the chat off this is nothing: no element, and no request for the
+ * button's file. Since plan 027 (D53) off is a device that chose ?talk=off,
+ * or the hidden build. The browser tests of the pages start that way, which
+ * is what keeps the layout baselines (e2e/layout.spec.ts) as they were.
  *
  * Frontend note for a reader who knows Python better: this file is the only
  * part of the chat in a page's own JavaScript, so it is kept to these few

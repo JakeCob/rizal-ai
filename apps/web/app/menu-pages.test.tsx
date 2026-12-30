@@ -16,6 +16,7 @@ import { LESSON_ID, MOCK_LESSON, MOCK_TREE } from "@/lib/api/fixtures";
 import { setLang } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
 import { tl } from "@/lib/i18n/tl";
+import { TALK_KEY, resetTalk } from "@/lib/talk/switch";
 import ContactPage from "./contact/page";
 import LifePage from "./life/page";
 import TalkPage from "./talk/page";
@@ -48,6 +49,7 @@ function open(path: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  resetTalk();
   setLang("en");
   api.getTree.mockReset().mockResolvedValue(MOCK_TREE);
   api.getLesson.mockReset().mockResolvedValue(MOCK_LESSON);
@@ -296,7 +298,11 @@ describe("the life page", () => {
 });
 
 describe("the talk page", () => {
+  // The chat itself is on this page for every visitor since plan 027 (app/talk/page.test.tsx).
+  // This is the page of a device that chose ?talk=off, and what any device sees until the chat's file arrives.
   it("says talking to Piso is coming later, and that Piso is an AI guide whose words are never Rizal's", () => {
+    localStorage.setItem(TALK_KEY, "off");
+    resetTalk();
     open("/talk");
     const talk = screen.getByRole("region", { name: "Talk to Piso" });
     expect(within(talk).getByText("Coming later")).toBeInTheDocument();

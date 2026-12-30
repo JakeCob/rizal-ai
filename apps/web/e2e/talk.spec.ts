@@ -30,7 +30,9 @@
  * - 30: a question with "error" gets the failure line, and "Try again" brings the answer
  * - 28: the eleventh question of a visit gets "resting", and the text box stays usable
  * - 32: a new entry is followed only if the reader was at the conversation's end
- * - 20: /talk shows the chat in the page with the test link, and "Coming later" without it
+ * - 20: /talk shows the chat in the page, and "Coming later" on a device that hid the chat
+ * - plan 027 (D53): a visitor who never opened a link with talk in it gets the button, the chat
+ *   on the Talk page, no button in a lesson, and can hide it all with ?talk=off
  * - 21: in a window 320 by 256, with a conversation in the sheet, the close button, the text box
  *   and Send are still in view, and the conversation scrolls
  */
@@ -70,7 +72,65 @@ const PAGES = ["/", "/works", "/life", "/quiz", "/contact", "/chapters"] as cons
 
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Talk to Piso" });
 
-test("the test link turns the chat on, it stays on, and ?talk=off ends it", async ({ page }) => {
+// Every test here starts as a device that chose ?talk=off (playwright.config.ts), unless it says otherwise.
+test.describe("a visitor who never opened a link with talk in it (plan 027, D53)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("gets the round button, which opens Piso's window with its two labels, and nothing is stored for it", async ({ page }) => {
+    await page.goto("/works");
+    await expect(roundButton(page)).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("rizalai.talk"))).toBeNull();
+    const photo = roundButton(page).locator("img");
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+
+    await roundButton(page).tap();
+    await expect(sheet(page)).toBeVisible();
+    await expect(sheet(page).getByText(/^Piso is an AI guide, not Rizal\./)).toBeVisible();
+    await expect(sheet(page).getByText("Test version: every answer here is a sample.")).toBeVisible();
+
+    // On the next page too, and after a reload.
+    await sheet(page).getByRole("button", { name: "Close the chat" }).tap();
+    await page.getByRole("navigation", { name: "Site menu" }).getByRole("link", { name: "Quiz" }).click();
+    await expect(page).toHaveURL(/\/quiz$/);
+    await expect(roundButton(page)).toBeVisible();
+    await page.reload();
+    await expect(roundButton(page)).toBeVisible();
+  });
+
+  test("gets the chat itself on the Talk page, in place of Coming later", async ({ page }) => {
+    await page.goto("/talk");
+    await expect(page.getByRole("log", { name: "Conversation" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
+    await expect(page.getByText("Coming later")).toHaveCount(0);
+    await expect(page.getByText("Test version: every answer here is a sample.")).toBeVisible();
+  });
+
+  test("gets no button inside a lesson, and none on the front page until its start button has left the screen", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-talk="strip"]')).toBeAttached();
+    await expect(page.locator("#talk-button")).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+    await expect(roundButton(page)).toBeVisible();
+
+    await page.goto("/practice");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("[data-talk], #talk-button")).toHaveCount(0);
+  });
+
+  test("can hide the chat on this device with ?talk=off, which stays hidden until ?talk=on", async ({ page }) => {
+    await page.goto("/works?talk=off");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("[data-talk], #talk-button")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("rizalai.talk"))).toBe("off");
+    await page.goto("/life");
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("[data-talk], #talk-button")).toHaveCount(0);
+    await page.goto("/life?talk=on");
+    await expect(roundButton(page)).toBeVisible();
+  });
+});
+
+test("on a device that hid the chat, ?talk=on brings it back, it stays on, and ?talk=off hides it again", async ({ page }) => {
   await page.goto("/works");
   await page.waitForLoadState("networkidle");
   await expect(page.locator("#talk-button")).toHaveCount(0);
@@ -92,13 +152,13 @@ test("the test link turns the chat on, it stays on, and ?talk=off ends it", asyn
   await page.goto("/contact?talk=off");
   await page.waitForLoadState("networkidle");
   await expect(page.locator("#talk-button")).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("rizalai.talk"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("rizalai.talk"))).toBe("off");
   await page.goto("/works");
   await page.waitForLoadState("networkidle");
   await expect(page.locator("[data-talk], #talk-button")).toHaveCount(0);
 });
 
-test("off, a page holds nothing of the chat and asks for none of its files; on, it asks for them", async ({ page }) => {
+test("hidden, a page holds nothing of the chat and asks for none of its files; on, it asks for them", async ({ page }) => {
   const asked: string[] = [];
   const coins: string[] = [];
   page.on("request", (request) => {
@@ -704,7 +764,7 @@ test("the conversation follows a new entry only if the reader was at its end, an
   await expect(log.locator('[data-says="you"]').first()).not.toBeInViewport();
 });
 
-test("the Talk page shows the chat in the page with the test link, and Coming later without it", async ({ page }) => {
+test("the Talk page shows the chat in the page, and Coming later on a device that hid the chat", async ({ page }) => {
   await page.goto("/talk");
   await page.waitForLoadState("networkidle");
   await expect(page.getByText("Coming later")).toBeVisible();

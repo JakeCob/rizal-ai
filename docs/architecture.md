@@ -41,16 +41,16 @@ rizal-ai/
       components/
         runner/             one component per exercise type, state machine
         tree/
-        talk/               the chat with Piso, an AI guide shown as a talking one peso coin (plans 023 and 026, hidden; the
+        talk/               the chat with Piso, an AI guide shown as a talking one peso coin (plans 023, 026 and 027: shown to every visitor as a test version; the
                             coin's photograph and its source are in public/piso, rendered by scripts/render-piso.cjs):
                             TalkHost reads the switch at the root, TalkSpot marks the
                             round button's place in a page, TalkWindow is the sheet or
                             corner window, Chat is the conversation and its text box.
-                            Fetched only when the switch is on (part.ts)
+                            Fetched only when the switch is on (part.ts), which it is unless a device chose ?talk=off
         card/               the voice card; Quoted.tsx marks quoted words for the
                             card and for the chat
       lib/
-        talk/               switch.ts (the ?talk=on mark), thread.ts (the conversation,
+        talk/               switch.ts (on for all; ?talk=off or a build with NEXT_PUBLIC_TALK=off hides it), thread.ts (the conversation,
                             in memory), quotes.ts (a quote must be verbatim in a passage
                             of its answer), standin.ts (a sample answerer until plan
                             018's API), types.ts (web only until the contract exists)

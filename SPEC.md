@@ -59,7 +59,7 @@ Type: Tropikal, a display face by a Filipino designer drawn from 19th-century Ph
 
 ### 4.2 After launch, in order
 
-1. Talk to Piso: a chat with Piso, an AI guide in the shape of a talking one peso coin, the coin that carries Rizal's face; the button shows a photograph of the coin (D50, D51, D52, plan 018 phase E). It is opened from a round button at the bottom right of every page except inside a lesson, from the Talk page, which shows the same chat at full size, and from a button at the end of each lesson. The button and the chat window are built first, hidden, with a stand-in (plan 023). They show to visitors only when the chatbot works and the owner opens it.
+1. Talk to Piso: a chat with Piso, an AI guide in the shape of a talking one peso coin, the coin that carries Rizal's face; the button shows a photograph of the coin (D50, D51, D52, plan 018 phase E). It is opened from a round button at the bottom right of every page except inside a lesson, from the Talk page, which shows the same chat at full size, and from a button at the end of each lesson. The button and the chat window were built first, with a stand-in that calls no model (plan 023). Since 2026-12-30 they are shown to every visitor as a test version, and every chat screen says that each answer is a sample (D53, plan 027). The chatbot itself is still to come.
 2. The "after launch" rows of the identity table above.
 
 Rules for the chat:

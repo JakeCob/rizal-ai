@@ -124,6 +124,12 @@ afterEach(() => {
 });
 
 describe("with the chat off", () => {
+  // Off is a choice since plan 027: a device that opened an address with ?talk=off.
+  beforeEach(() => {
+    localStorage.setItem(TALK_KEY, "off");
+    resetTalk();
+  });
+
   it.each(Object.keys(PAGES) as (keyof typeof PAGES)[])("%s holds nothing of the chat", async (path) => {
     open(path);
     await screen.findByRole("navigation", { name: "Site menu" });
@@ -132,6 +138,15 @@ describe("with the chat off", () => {
     });
     expect(document.querySelector("[data-talk], #talk-button, [role=dialog]")).toBeNull();
     expect(roundButton()).toBeNull();
+  });
+});
+
+describe("a visitor who never opened a link with talk in it (plan 027, D53)", () => {
+  it("gets the round button on a page of the menu, with nothing stored", async () => {
+    open("/life");
+    expect(await screen.findByRole("button", { name: "Talk to Piso" })).toBeInTheDocument();
+    expect(document.querySelectorAll("#talk-button")).toHaveLength(1);
+    expect(localStorage.getItem(TALK_KEY)).toBeNull();
   });
 });
 
