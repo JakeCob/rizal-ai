@@ -629,3 +629,17 @@ Decision:
 - A reply cut off by its length says so in the log, and a call whose reply was of no use is counted at what the provider charged, not at the one-cent estimate.
 
 Consequences: a question costs about 1,500 more input tokens than before, a small fraction of a cent on the models tried. A short line can no longer be quoted through the chat unless it is inside a longer passage that was shown. Questions about who someone is in the novel still rest on whichever paragraphs happen to be nearest; the other three ways of plan 018 (the whole chapter in the model's view, a search the model steers, a graph of who is who) are what that needs, and the test set is how they will be compared. The first run's scores for Haiku and Gemini say nothing about those models: most of their failures were the cut-off replies.
+
+## D61. The chat has a provider of its own, a named chapter is searched, and a false premise is corrected
+
+Status: accepted, 2026-12-30, the owner's word ("build the three changes and rerun on Luna"). Adds to D59 and D60.
+
+Context: the second run (plan 033) gave gpt-6-luna 45 of 50 and gemini-3.8-flash 46, and no gate passed. Reading the settings for opening the chat showed a fault of its own.
+
+Decision:
+
+1. `TALK_PROVIDER` names who writes the chat's answers. Empty, it follows `LLM_PROVIDER`. The lesson reflections read `LLM_PROVIDER`, which production keeps on fake (live reflections were the first thing cut before launch, and their Tagalog was never read). With one setting for both, opening the chat would have started writing reflections with a real model. Production sets `TALK_PROVIDER=openrouter` and leaves `LLM_PROVIDER` alone.
+2. When a question names a chapter ("the first chapter", "kabanata 6", "ikalawang kabanata"), that chapter's nearest passages are searched as well as the nearest of the whole novel. All three models had said they could not find "how you described his house in the first chapter": the search had brought the house from chapters 6 and 27. A chapter named that the reader has not reached gets the spoiler warning, as a passage from it would.
+3. The prompt (talk-v2) tells the model what to do with a false premise: not go along with it, say plainly that it is not so, and give what the sources say. Where the sources neither say a thing nor contradict it, the answer is still that it does not know.
+
+Consequences: only plain ways of naming a chapter are read (a number, or the first ten in words, in English and Tagalog); "the last chapter" or a chapter's title is searched as before. The test set's questions were not changed to make a model pass: the two changes are to what the chat does, and the same 50 questions measure them.

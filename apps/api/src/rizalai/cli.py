@@ -119,6 +119,7 @@ async def _talk_eval_run(
                     model=model,
                     max_tokens=settings.talk_max_answer_tokens,
                     reasoning_effort=settings.talk_reasoning_effort.strip() or None,
+                    provider=settings.talk_llm_provider,
                 )
                 results = await run(session, embedder, llm, questions)
                 done[model] = (report_markdown(model, results), summarize(results))

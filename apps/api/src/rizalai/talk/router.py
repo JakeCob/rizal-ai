@@ -38,6 +38,7 @@ def build_talk_deps(settings: Settings) -> TalkDeps:
                 model=settings.talk_model or None,
                 max_tokens=settings.talk_max_answer_tokens,
                 reasoning_effort=settings.talk_reasoning_effort.strip() or None,
+                provider=settings.talk_llm_provider,
             )
             if settings.talk_enabled
             else None

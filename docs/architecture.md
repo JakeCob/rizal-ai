@@ -26,7 +26,8 @@ rizal-ai/
                             service.py (one question, start to end), search.py (retrieval by meaning),
                             prompt.py, check.py (the quote check), limits.py (the counts),
                             sources.py (the Life page's notes, and embedding what has no vector),
-                            evaluate.py (scores a model on evals/talk/questions.yaml)
+                            evaluate.py (scores a model on evals/talk/questions.yaml),
+                            chapter.py (the chapter a question names, searched as well)
         audio/              casting, TTS engines, encoder, rendering, publishing,
                             the audio store, GET /audio/{key} (plan 015)
         providers/          LLMClient, EmbeddingsClient protocols plus one

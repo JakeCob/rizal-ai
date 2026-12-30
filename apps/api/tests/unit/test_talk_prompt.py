@@ -60,6 +60,15 @@ def test_the_system_prompt_holds_the_rules():
     ):
         assert rule in text, rule
     assert PROMPT_VERSION.startswith("talk-")
+
+
+def test_a_false_premise_is_to_be_corrected_and_not_gone_along_with():
+    # The second run (plan 033): asked why he married Leonor Rivera, a model said only that it
+    # did not know why.
+    text = " ".join(SYSTEM.split())
+    assert "takes for granted something the sources contradict" in text
+    assert "say plainly that it is not so" in text
+    assert PROMPT_VERSION == "talk-v2"
     assert "\u2014" not in SYSTEM
 
 

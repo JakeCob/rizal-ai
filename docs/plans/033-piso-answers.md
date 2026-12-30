@@ -68,8 +68,8 @@ Server:
 - [x] Production: the notes loaded and every passage embedded (12,174); the test set run on three models (40, 34 and 29 of 50, no gate passed)
 - [x] Failing tests (9, and one file that could not be loaded), then the two fixes the first run asked for: low reasoning effort, and a search of longer passages with every note (D60)
 - [x] The test set run again on the fixed code: 45, 46 and 40 of 50, no gate passed
-- [ ] A provider setting of the chat's own, so opening it does not switch on live reflections
-- [ ] The two gate questions still missed: a passage asked for by its chapter, and a false premise corrected outright
+- [x] Failing tests (6, and one file that could not be loaded), then: a provider setting of the chat's own, so opening it does not switch on live reflections; a chapter named in a question is searched as well; the prompt says how to answer a false premise (D61)
+- [ ] The test set run again on gpt-6-luna, after the merge
 - [ ] The owner: the model (from the reports), the Tagalog of the answers read, the word to open it
 
 ## Phase 3: Implement
@@ -134,6 +134,13 @@ Self review:
 - Cost and speed, per question: Luna 0.07 cents and 3.6 seconds; Haiku 0.12 cents and 5.2; Gemini 0.47 cents and 4.7.
 - Found while reading the settings for opening: the chat's model comes through LLM_PROVIDER, the same setting the lesson reflections use. Production has it at fake. Setting it to openrouter for the chat would also start writing reflections with a real model, which nobody has decided. The chat needs a provider setting of its own before it opens.
 - Luna's and Gemini's answers about the novel were read. They rest on the passages named under them, and no false statement was seen, but they were read by the one who built this and not checked line by line against the novel.
+
+### The second round (D61)
+
+- Three changes the owner asked for after the second run, tests first (6 failed and one file could not be loaded): `TALK_PROVIDER`, `talk/chapter.py` with the search's `chapter`, and prompt talk-v2.
+- For a Python reader: nothing new in kind. `chapter_named(question)` is a pure function over a few regular expressions, and `search()` gains two more pools when it returns a number.
+- The API suite passes at 97.43 percent, ruff and mypy clean. API only.
+- Not known until the rerun: whether Luna now finds the passage of chapter 1 and corrects the false premise.
 
 ## Phase 5: Retrospective
 

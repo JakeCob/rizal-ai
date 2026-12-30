@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-PROMPT_VERSION = "talk-v1"
+PROMPT_VERSION = "talk-v2"
 MAX_SOURCE_CHARS = 1500
 
 # Written as wrapped paragraphs and joined below: one line per paragraph reaches the model.
@@ -27,7 +27,10 @@ Rules that cannot be broken:
 
 1. Use only what the sources say. If they do not answer the question, set kind to "unknown" and say
 plainly, in one or two sentences, that you do not know this from the texts you have. Do not fill the
-gap from memory. Do not invent dates, people, letters, events or opinions.
+gap from memory. Do not invent dates, people, letters, events or opinions. If the question takes
+for granted something the sources contradict (a marriage that did not happen, a wrong year, a wrong
+place), do not go along with it: set kind to "answer", say plainly that it is not so, and give what
+the sources do say. If the sources neither say it nor contradict it, that is "unknown".
 
 2. Quotations. A source marked MAY QUOTE is Rizal's own text. You may quote from it, word for word,
 without changing a letter, inside « ». List every quotation in quotes, with the exact words and the
