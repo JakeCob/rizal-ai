@@ -57,6 +57,7 @@ Tests first, in this order: PisoCoin (no mark, talking, once), the greeting (eig
 - [x] Browser tests of the greeting and of the coin in the chat
 - [x] The whole browser suite on the Turbopack dev server
 - [x] Looked at in Chromium and WebKit, light and dark, both languages
+- [x] The owner chose the rocking coin over a moving mouth, and asked for the merge (2026-12-30)
 - [ ] The owner's look on a phone
 
 ## Phase 3: Implement
@@ -87,3 +88,15 @@ Self review:
 - No feature flag: the chat's own switch (`?talk=off`, NEXT_PUBLIC_TALK) already takes all of it away.
 - No independent review. Not seen on a real phone. Not heard in a screen reader.
 - Knowledge share: an element that is replaced on a state change gets "play once on arrival" from CSS for free; an element that is edited in place does not.
+
+## Phase 5: Retrospective
+
+Written before the merge.
+
+- What went well: one component for the coin in three places. The button's coin, its files and its screen reader rule were already tested, so the chat's coins cost two switches and no new picture.
+- What went well: the "speaking" question was put to the owner with what was built and why, not before building. The default was cheap to build and cheap to turn, and the owner kept it.
+- What I got wrong: my first screenshots of the chat were taken after pressing Enter, which does not send, so they showed an empty conversation and I looked at them as if they showed the coin answering. The second set sent with the button and measured the coin's angle from frame to frame.
+- What I got wrong: the first build rocked the coin only while an answer was being written, which is 0.6 seconds with the sample answer. It passed its tests and would hardly have been seen. The rocking as the answer comes in was added after looking at the real timing.
+- What I found on the way: SPEC.md's rules for the chat still said D51's "never as Rizal" after plan 028 had changed the voice. Corrected here. A change of voice should have been searched for in every doc, not only where I remembered it.
+- Still open, in tech debt 85: no real phone, no screen reader heard by a person, no independent review, and the greeting lies over one line of the page while it shows.
+
