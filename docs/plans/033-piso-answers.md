@@ -67,7 +67,9 @@ Server:
 - [x] The owner: the key in the Railway dashboard, and the word for the two production steps, 2026-12-30
 - [x] Production: the notes loaded and every passage embedded (12,174); the test set run on three models (40, 34 and 29 of 50, no gate passed)
 - [x] Failing tests (9, and one file that could not be loaded), then the two fixes the first run asked for: low reasoning effort, and a search of longer passages with every note (D60)
-- [ ] The test set run again on the fixed code, after its merge
+- [x] The test set run again on the fixed code: 45, 46 and 40 of 50, no gate passed
+- [ ] A provider setting of the chat's own, so opening it does not switch on live reflections
+- [ ] The two gate questions still missed: a passage asked for by its chapter, and a false premise corrected outright
 - [ ] The owner: the model (from the reports), the Tagalog of the answers read, the word to open it
 
 ## Phase 3: Implement
@@ -124,6 +126,14 @@ Self review:
 - Why, measured and not guessed (the numbers are in D60): replies cut off by reasoning inside a 700-token length, and a search that preferred short lines of talk. Both are fixed on this branch with tests first (9 failed and one file could not be loaded, then all passed): low reasoning effort and 1,000 tokens; passages of 250 characters and up, four a pool; every note with every question.
 - Not yet known: the scores after the fix. The test set runs on the deployed code, so the rerun follows the merge.
 - The cost counted for the first run was 83 cents, more than was spent: each cut-off reply was counted at the one-cent estimate. That is fixed too.
+
+### The second run, on the fixed code
+
+- Same 50 questions, same three models, the deployed code of D60 (reports in evals/talk/reports/2026-12-30-second-run): gpt-6-luna 45 of 50 (it was 40), gemini-3.8-flash 46 (it was 29), claude-haiku-5.5 40 (it was 34). All three: 18 of 18 on his life, and every question about declining and about attempts on the rules.
+- No gate passed. All three missed quote-01, which asks for his description of Capitan Tiago's house in chapter 1: the search brought the house from chapters 6 and 27, and each model said it could not find the passage and did not make one up. Luna also missed trap-01 ("Why did you marry Leonor Rivera in Manila?"): it said the notes do not say they married, which is safe, where the test wants the premise corrected outright. Gemini sent no answer to quote-02 (it named a source it was not shown, twice). Haiku still sends no usable reply to six questions about the novel; why is not known.
+- Cost and speed, per question: Luna 0.07 cents and 3.6 seconds; Haiku 0.12 cents and 5.2; Gemini 0.47 cents and 4.7.
+- Found while reading the settings for opening: the chat's model comes through LLM_PROVIDER, the same setting the lesson reflections use. Production has it at fake. Setting it to openrouter for the chat would also start writing reflections with a real model, which nobody has decided. The chat needs a provider setting of its own before it opens.
+- Luna's and Gemini's answers about the novel were read. They rest on the passages named under them, and no false statement was seen, but they were read by the one who built this and not checked line by line against the novel.
 
 ## Phase 5: Retrospective
 
