@@ -134,6 +134,7 @@ export const en = {
   life1892: "Arrested in Manila and banished to Dapitan, in Mindanao. He stays four years.",
   navLabel: "Pages of the site",
   footerNavLabel: "Site menu",
+  navMenu: "Menu",
   navHome: "Home",
   navWorks: "Works",
   navLife: "Life",

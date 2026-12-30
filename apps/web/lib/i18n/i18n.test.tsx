@@ -138,11 +138,13 @@ describe("the first visit, by place (plan 020, D49)", () => {
 describe("the messages", () => {
   /** The same in both on purpose: "Tama!" and, on the landing page (plan 017), the two titles and where each was printed. */
   // Names of people, places and schools, and bare years, are the same in both languages.
+  // So is "Menu", the name of the bar's menu button (plan 025): Tagalog uses the word, as the foot's "Menu ng site" does.
   const SAME = new Set([
     "correct", "noliTitle", "noliPrinted", "filiTitle", "filiPrinted",
     "rizalFullName", "lifeSiblings", "lifeSchool1Place", "lifeSchool2Place", "lifeSchool4Place",
     "lifeTravel1When", "lifeTravel3When", "lifeTravel4When", "lifeTravel7When",
     "lifeLove1Name", "lifeLove2Name", "lifeLove3Name", "lifeLove4Name",
+    "navMenu",
   ]);
 
   it("are all translated", () => {
