@@ -153,7 +153,7 @@ Self review:
 
 ### The third round (D62)
 
-- Measured before building, on production, for about a cent: gpt-6-luna takes no temperature (OpenRouter's catalogue, and the call is accepted with the setting dropped), and a seed did not steady it. On "how many years between the two novels" it answered four in 9 of 15 askings at effort low, with no reasoning tokens spent, and four in 6 of 6 at medium.
+- Measured before building, on production, for about a cent: gpt-6-luna takes no temperature (OpenRouter's catalogue, and the call is accepted with the setting dropped), and a seed did not steady it. On "how many years between the two novels" it answered four in 7 of 15 askings at effort low (five in the other 8; 9 of the 15 also carried a seed or a temperature), and four in 6 of 6 at medium. The six askings at low that were looked at for it spent no reasoning tokens; at medium, about 60.
 - So the first of the three changes is the reasoning effort's default and not a temperature. The other two are as proposed: `--runs` with `RUNS_TO_OPEN = 3` and `summarize_runs`, and prompt talk-v3.
 - The API suite passes twice in a row at 97.44 percent, ruff and mypy clean. One earlier run of the suite had 8 failures in test_bootstrap.py that did not come back in three later runs (alone, and twice whole); the cause was not found.
 - Not known until the three runs: whether medium holds across all 50 questions, and whether any answer now runs out of its length.
