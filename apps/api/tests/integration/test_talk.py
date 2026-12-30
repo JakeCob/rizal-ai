@@ -32,7 +32,7 @@ from rizalai.content.seed import seed_content
 from rizalai.corpus.gutenberg import EDITIONS
 from rizalai.corpus.ingest import ingest_text
 from rizalai.db.models import SourcePassage, TalkUsage, User, UserProgress
-from rizalai.generation.llm import FakeLLMClient
+from rizalai.generation.llm import FakeLLMClient, LLMError
 from rizalai.talk.limits import Limits
 from rizalai.talk.router import TalkDeps, get_talk_deps
 from rizalai.talk.sources import LifeNote, embed_pending, upsert_life_notes
@@ -190,6 +190,23 @@ async def test_a_question_about_his_life_is_answered_from_the_sites_notes(client
     assert [p["source"] for p in passages] == ["Mga tala ng RizalAI tungkol sa buhay ni Rizal"]
     assert passages[0]["text"].startswith("Ang labing-isang magkakapatid")
     assert passages[0]["language"] == "tl"
+
+
+async def test_a_call_that_gave_nothing_usable_is_counted_at_what_it_cost(client, db, talk):
+    # A reply cut off by the length cap was still paid for, and the provider says how much.
+    _, headers = _auth()
+
+    async def cut_off(system, user, schema):
+        talk.llm.calls += 1
+        error = LLMError("model ran out of its answer length")
+        error.cost = 0.0006
+        raise error
+
+    talk.llm.generate = cut_off
+    r = await client.post("/talk", json=_ask(ABOUT_CH1), headers=headers)
+    assert r.status_code == 503 and talk.llm.calls == 2
+    usage = await _usage(db)
+    assert usage[("spend", "all")] == 1_200 and usage[("app", "all")] == 1
 
 
 async def test_a_reply_that_fails_the_quote_check_is_asked_for_once_more(client, db, talk):

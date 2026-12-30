@@ -215,7 +215,8 @@ async def write(
         except LLMError as exc:
             # The text of the error can hold the model's output: log its type only.
             log.warning("talk: the model gave no usable reply (attempt %d, %s)", attempt, type(exc).__name__)
-            draft, reported = None, None
+            # A call that was made is counted at what it cost, also when its reply was of no use.
+            draft, reported = None, exc.cost
         cost = cost_fallback_usd if reported is None else reported
         written.cost_usd += cost
         if spent is not None:

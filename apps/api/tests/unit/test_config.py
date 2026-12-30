@@ -391,3 +391,15 @@ def test_the_chats_clients_are_made_only_when_it_is_on(monkeypatch):
     )
     assert on.enabled and on.llm.model == "some/model" and on.embedder.model == "baai/bge-m3"
     assert on.limits.per_learner == 10 and on.limits.per_address == 50
+    # Low reasoning and room to finish, unless the owner sets otherwise (plan 033, the first run).
+    assert on.llm._reasoning_effort == "low" and on.llm._max_tokens == 1000
+    other = build_talk_deps(
+        _env(
+            monkeypatch,
+            TALK_ENABLED="true",
+            TALK_MODEL="some/model",
+            EMBEDDINGS_PROVIDER="openrouter",
+            TALK_REASONING_EFFORT="",
+        )
+    )
+    assert other.llm._reasoning_effort is None

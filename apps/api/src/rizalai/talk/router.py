@@ -34,7 +34,10 @@ def build_talk_deps(settings: Settings) -> TalkDeps:
         embedder=embedder_from_settings(settings) if settings.talk_enabled else None,
         llm=(
             build_llm_client(
-                settings, model=settings.talk_model or None, max_tokens=settings.talk_max_answer_tokens
+                settings,
+                model=settings.talk_model or None,
+                max_tokens=settings.talk_max_answer_tokens,
+                reasoning_effort=settings.talk_reasoning_effort.strip() or None,
             )
             if settings.talk_enabled
             else None

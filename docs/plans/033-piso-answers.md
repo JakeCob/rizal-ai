@@ -64,7 +64,11 @@ Server:
 - [x] The owner: the privacy page's Tagalog, approved as written on 2026-12-30
 - [ ] The browser suite with the switch on, against a local API
 - [x] The owner: the embeddings choice (one OpenRouter key) and the five Tagalog strings (approved), 2026-12-30
-- [ ] The owner: the key in the Railway dashboard, the model (from the test set's reports), the test set read, the word to open it
+- [x] The owner: the key in the Railway dashboard, and the word for the two production steps, 2026-12-30
+- [x] Production: the notes loaded and every passage embedded (12,174); the test set run on three models (40, 34 and 29 of 50, no gate passed)
+- [x] Failing tests (9, and one file that could not be loaded), then the two fixes the first run asked for: low reasoning effort, and a search of longer passages with every note (D60)
+- [ ] The test set run again on the fixed code, after its merge
+- [ ] The owner: the model (from the reports), the Tagalog of the answers read, the word to open it
 
 ## Phase 3: Implement
 
@@ -110,6 +114,16 @@ Self review:
 - For a Python reader: the page is three files, as every page here is. `app/privacy/layout.tsx` is the tab's title (it runs on the server), `app/privacy/page.tsx` is the page's frame, and `components/privacy/PrivacyNotice.tsx` is the text, which reads every sentence from the two string files.
 - It makes no claim about the law. Plan 018 asks that someone who knows the Data Privacy Act reads the notice before a class uses the app; that still stands.
 - Tests: 994 unit tests pass (coverage 97.1, 93.51, 96.84, 98.18), typecheck and lint clean; the browser suite on the Turbopack dev server, 158 passed, 79 skipped.
+
+### The first run with real models, and what it changed (D60)
+
+- On 2026-12-30 the owner set the key and gave the word. `rizalai talk-sources --embed` ran on production through `railway ssh` with the embeddings setting given on the command line (no variable was changed or printed): 60 notes stored, 12,174 passages embedded, none left without a vector, nothing else written.
+- The first real answer was to the owner's own question of that morning, "Sino ang panganay sa inyong magkakapatid?": "Si Saturnina ang panganay sa aming labing-isang magkakapatid."
+- The 50 questions, three models, the deployed code: gpt-6-luna 40 of 50 (3.4 seconds a question, 3 cents), claude-haiku-5.5 34 of 50, gemini-3.8-flash 29 of 50. No gate passed. Every question about declining passed on all three, except one reply of Gemini's that was cut off.
+- gpt-6-luna's 50 answers were read one by one. It declined, said it did not know, and corrected each false premise as asked ("Hindi ako binaril sa Dapitan noong 1898"). Its answers about his life were right where the search had shown the note. One added a detail no source gives: "I wrote El Filibusterismo in Ghent", where the note says only that it was printed there. No check can catch that kind of thing; it is why the answers are read. The other two models' answers were not read through: too many of theirs were cut off to judge.
+- Why, measured and not guessed (the numbers are in D60): replies cut off by reasoning inside a 700-token length, and a search that preferred short lines of talk. Both are fixed on this branch with tests first (9 failed and one file could not be loaded, then all passed): low reasoning effort and 1,000 tokens; passages of 250 characters and up, four a pool; every note with every question.
+- Not yet known: the scores after the fix. The test set runs on the deployed code, so the rerun follows the merge.
+- The cost counted for the first run was 83 cents, more than was spent: each cut-off reply was counted at the one-cent estimate. That is fixed too.
 
 ## Phase 5: Retrospective
 

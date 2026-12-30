@@ -113,7 +113,13 @@ async def _talk_eval_run(
         )
         if embedded:
             for model in models:
-                llm = build_llm_client(settings, model=model, max_tokens=settings.talk_max_answer_tokens)
+                # The same length and reasoning as a visitor's question gets (talk/router.py).
+                llm = build_llm_client(
+                    settings,
+                    model=model,
+                    max_tokens=settings.talk_max_answer_tokens,
+                    reasoning_effort=settings.talk_reasoning_effort.strip() or None,
+                )
                 results = await run(session, embedder, llm, questions)
                 done[model] = (report_markdown(model, results), summarize(results))
     await dispose_engine()

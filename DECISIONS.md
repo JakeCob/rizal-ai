@@ -612,3 +612,20 @@ Still waiting on the owner: the OpenRouter key itself, set in the Railway dashbo
 
 Consequences: the chat cannot answer what its sources do not hold, and today they hold one novel and one page about his life. It will say it does not know about El Filibusterismo's story, his letters and his essays until those are added with their rights recorded (plan 018). Production needs a one-time run that loads the notes and embeds every passage, which writes to the passages table only. The plan is docs/plans/033-piso-answers.md.
 
+## D60. What the first run with real models changed: low reasoning, longer passages, every note
+
+Status: accepted, 2026-12-30. Changes three numbers of D59 and adds one setting. The rest of D59 stands.
+
+Context: the owner set the OpenRouter key and gave the word for two steps on production. All 12,174 passages were embedded (60 notes on his life and the novel in three editions), and the 50 questions of the test set were asked of three models through the deployed code: openai/gpt-6-luna passed 40, anthropic/claude-haiku-5.5 passed 34, google/gemini-3.8-flash passed 29. None passed the gate. The reports are in evals/talk/reports/2026-12-30-first-run. Two causes were found, and neither was the models' answers.
+
+1. Replies came back empty or cut off. The models reason before they write, and that reasoning counts against the answer length. With 700 tokens and no effort set, one question measured: Haiku spent all 700 on reasoning and wrote nothing; Gemini spent 672 and wrote 29 characters of an answer; Luna spent 234 and finished. With OpenRouter's `reasoning: {effort: low}` all three finished, at 113 to 272 tokens, and for less money. Gemini refuses to have reasoning switched off, so "low" is the setting and not "off".
+2. The search showed the model lines that only name a character. "Who is Capitan Tiago?" was nearest to "Yes, sir!" answered Capitan Tiago, and the paragraph that describes him was never shown, so an honest model said it did not know. Measured on production's vectors: with passages under 250 characters left out, the same question finds the novel's opening paragraph about him, "Who is Doña Victorina?" finds the paragraph that describes her, and "Who is Sisa?" finds where her sons are named. And "Who were your parents?" was not near the note that names them, among only 30 notes.
+
+Decision:
+
+- The chat's model is asked for low reasoning effort (`TALK_REASONING_EFFORT`, default low), and the answer length goes from 700 to 1,000 tokens.
+- A line of the novel must be 250 characters long to be searched, where it was 60. Four passages come from each of the two novel pools, where it was three.
+- Every note on his life in the reader's language goes to the model with every question, up to 30. They are about 1,200 tokens together, and a fact of his life can no longer be missed by the search.
+- A reply cut off by its length says so in the log, and a call whose reply was of no use is counted at what the provider charged, not at the one-cent estimate.
+
+Consequences: a question costs about 1,500 more input tokens than before, a small fraction of a cent on the models tried. A short line can no longer be quoted through the chat unless it is inside a longer passage that was shown. Questions about who someone is in the novel still rest on whichever paragraphs happen to be nearest; the other three ways of plan 018 (the whole chapter in the model's view, a search the model steers, a graph of who is who) are what that needs, and the test set is how they will be compared. The first run's scores for Haiku and Gemini say nothing about those models: most of their failures were the cut-off replies.
