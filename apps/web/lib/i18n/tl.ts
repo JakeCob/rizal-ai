@@ -166,12 +166,13 @@ export const tl: Messages = {
   quizLocked: "Mabubuksan pagkatapos ng mga naunang kabanata",
   quizEmpty: "Wala pang pagsusulit. Isinusulat pa ang iba pang kabanata.",
   backToQuizzes: "Bumalik sa mga pagsusulit",
-  // Drafts (plan 026, D51): Piso in place of the Rizal character. Waiting for the owner's approval.
+  // Piso's name (plan 026) and, in talkAbout, Piso speaking as Rizal (plan 028, D54): approved by the owner on 2026-12-30.
   talkTitle: "Kausapin si Piso",
-  talkAbout: "Gabay na AI si Piso: isang pisong barya na nagsasalita, ang baryang may mukha ni Rizal. Tanungin siya tungkol sa buhay at mga akda ni Rizal. Sariling salita ni Piso ang mga sagot, hindi kay Rizal kailanman, maliban sa mga siping may marka.",
-  // The chat with Piso, the AI guide (plans 023 and 026, D50, D51). Drafts: waiting for the owner's approval.
+  talkAbout: "AI si Piso na gumaganap bilang si José Rizal, sa pisong baryang may mukha niya. Tanungin siya tungkol sa buhay at mga akda niya. AI ang sumusulat ng mga sagot, sa tinig ni Rizal. Hindi ito mga sariling salita ni Rizal, maliban sa mga siping may marka.",
+  // The chat with Piso (plans 023, 026 and 028; D50, D51, D54). Approved by the owner on 2026-12-30, the lines of plan 028
+  // among them: talkLabel, talkPiso and talkSampleLead.
   talkClose: "Isara ang usapan",
-  talkLabel: "Gabay na AI si Piso, hindi si Rizal. Sariling salita ni Piso ang mga sagot. Ang siping may marka lamang ang kay Rizal, at katabi nito kung saan ito galing.",
+  talkLabel: "AI si Piso na gumaganap bilang si Rizal. AI ang sumusulat ng mga sagot, hindi si Rizal. Ang siping may marka lamang ang kay Rizal mismo, at katabi nito kung saan ito galing.",
   talkSampleNote: "Bersiyong pansubok: halimbawa lamang ang bawat sagot dito.",
   // Draft (D52): waiting for the owner's approval. The license's name is the same in every language.
   talkCoinCredit: "Larawan ng barya, kuha ni John Alan Elson, ginupit at pinaliwanag",
@@ -182,7 +183,7 @@ export const tl: Messages = {
   talkBoxHint: "Magtanong tungkol sa buhay o mga akda ni Rizal",
   talkSend: "Ipadala",
   talkYou: "Ikaw",
-  talkPiso: "Piso, gabay na AI",
+  talkPiso: "Piso, AI bilang si Rizal",
   talkWriting: "Sinusulat ang sagot",
   talkQuoteStart: "Simula ng sariling salita ni Rizal.",
   talkQuoteEnd: "Wakas ng sariling salita ni Rizal.",
@@ -196,7 +197,7 @@ export const tl: Messages = {
   talkCount: (n, max) => `${n} sa ${max} karakter`,
   talkFailed: "Hindi dumating ang sagot.",
   talkRetry: "Subukan ulit",
-  talkSampleLead: "Halimbawang sagot ito, isinulat para masubok ang usapan. Ganito ang sabi ng unang kabanata ng Noli Me Tángere tungkol kay Kapitan Tiago:",
+  talkSampleLead: "Halimbawang sagot ito, isinulat para masubok ang usapan. Ganito ang isinulat ko sa unang kabanata ng aking Noli Me Tángere tungkol kay Kapitan Tiago:",
   talkSampleTail: "Sa madaling salita: bukás sa lahat ang bahay niya, gaya ng kanyang bayan, maliban sa kalakalan at sa anumang bago o mapangahas na kaisipan.",
   talkSampleSource: "Noli Me Tángere, kabanata 1, sa orihinal na Kastila (1887)",
   contactTitle: "Makipag-ugnayan",

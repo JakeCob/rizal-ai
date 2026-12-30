@@ -6,7 +6,7 @@ import { createStandIn } from "./standin";
 import type { TalkClient, TalkExchange, TalkReply, TalkRequest } from "./types";
 
 /**
- * The conversation with Piso, the AI guide (plan 023, D50; the character is Piso by D51): the
+ * The conversation with Piso, the AI character that speaks as Rizal (plan 023, D50; named Piso by D51; speaks as Rizal by D54): the
  * questions asked in this visit, where each one's answer stands, and what
  * is typed and not yet sent.
  *

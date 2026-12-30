@@ -300,13 +300,13 @@ describe("the life page", () => {
 describe("the talk page", () => {
   // The chat itself is on this page for every visitor since plan 027 (app/talk/page.test.tsx).
   // This is the page of a device that chose ?talk=off, and what any device sees until the chat's file arrives.
-  it("says talking to Piso is coming later, and that Piso is an AI guide whose words are never Rizal's", () => {
+  it("says talking to Piso is coming later, and that Piso is an AI character of Rizal whose words are not Rizal's own", () => {
     localStorage.setItem(TALK_KEY, "off");
     resetTalk();
     open("/talk");
     const talk = screen.getByRole("region", { name: "Talk to Piso" });
     expect(within(talk).getByText("Coming later")).toBeInTheDocument();
-    expect(within(talk).getByText(/Its answers are its own words, never Rizal.s/)).toBeInTheDocument();
+    expect(within(talk).getByText(/They are not Rizal.s own words/)).toBeInTheDocument();
   });
 });
 

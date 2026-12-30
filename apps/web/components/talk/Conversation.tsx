@@ -25,7 +25,7 @@ const UNAVAILABLE = "aria-disabled:cursor-not-allowed aria-disabled:opacity-40";
 
 /**
  * The conversation of the chat (plan 023, behaviors 22 to 32): every question
- * with what Piso, the AI guide, said to it, drawn from the turns kept in
+ * with what Piso, the AI character that speaks as Rizal, said to it, drawn from the turns kept in
  * lib/talk/thread.ts. It reads the turns alone, so typing in the text box
  * does not draw it again.
  *
@@ -34,7 +34,7 @@ const UNAVAILABLE = "aria-disabled:cursor-not-allowed aria-disabled:opacity-40";
  * before a chapter not yet read, "the answer was not shown", "the answer did
  * not arrive" with Try again, or "the chat is resting". Every entry starts
  * with who speaks, in words on the screen, so a reader who cannot see hears
- * "Piso, AI guide" before everything the chat says.
+ * "Piso, AI as Rizal" before everything the chat says.
  *
  * Frontend notes for a reader who knows Python better:
  * - role="log" with aria-live="polite" makes this one element a "live

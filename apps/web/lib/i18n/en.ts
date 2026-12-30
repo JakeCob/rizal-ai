@@ -150,12 +150,12 @@ export const en = {
   quizEmpty: "No quizzes yet. More chapters are being written.",
   backToQuizzes: "Back to quizzes",
   talkTitle: "Talk to Piso",
-  talkAbout: "Piso is our AI guide: a talking one peso coin, the coin with Rizal's face on it. Ask it about Rizal's life and his books. Its answers are its own words, never Rizal's, apart from quotes it marks as his.",
-  // The chat with Piso, an AI guide drawn as a talking one peso coin: the round button, the window and the conversation (plans 023 and 026, D50, D51).
+  talkAbout: "Piso is an AI character of José Rizal, on the one peso coin that carries his face. Ask him about his life and his books. The answers are written by AI in his voice. They are not Rizal's own words, apart from quotes marked as his.",
+  // The chat with Piso, an AI character that speaks as Rizal, shown as the one peso coin: the round button, the window and the conversation (plans 023, 026 and 028; D50, D51, D54).
   // talkTitle above is also the round button's name and the window's title.
   talkClose: "Close the chat",
   /** On every chat screen, and what a screen reader hears before the first answer (plan 018, behavior 1). */
-  talkLabel: "Piso is an AI guide, not Rizal. Its answers are its own words. Only a marked quote is Rizal's, with its source beside it.",
+  talkLabel: "Piso is an AI character that speaks as Rizal. Its answers are written by AI, not by Rizal. Only a marked quote is Rizal's own, with its source beside it.",
   /** Shown only while the chat answers from the stand-in. */
   talkSampleNote: "Test version: every answer here is a sample.",
   // The credit the photograph's license asks for (public/piso/SOURCE.md, D52). The license's name is a link of its own.
@@ -168,7 +168,7 @@ export const en = {
   talkSend: "Send",
   /** Who speaks, at the start of every line of the conversation. */
   talkYou: "You",
-  talkPiso: "Piso, AI guide",
+  talkPiso: "Piso, AI as Rizal",
   talkWriting: "Writing an answer",
   /** Spoken by a screen reader before and after a quote; never shown. */
   talkQuoteStart: "Rizal's own words begin.",
@@ -184,7 +184,7 @@ export const en = {
   talkFailed: "The answer did not arrive.",
   talkRetry: "Try again",
   // The stand-in's one answer. Its quote is not here: it is Rizal's Spanish, kept in lib/talk/standin.ts and checked against the corpus.
-  talkSampleLead: "This is a sample answer, written to try out the chat. The first chapter of Noli Me Tángere says of Capitan Tiago:",
+  talkSampleLead: "This is a sample answer, written to try out the chat. In the first chapter of my Noli Me Tángere I wrote of Capitan Tiago:",
   talkSampleTail: "In plain words: his house, like his country, was open to everyone, but not to trade or to a new or daring idea.",
   talkSampleSource: "Noli Me Tángere, chapter 1, in the Spanish of 1887",
   contactTitle: "Contact",

@@ -1,9 +1,11 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Piso, the chat's character (plan 026, D51 and D52): a talking one peso
- * coin, the coin that carries Rizal's face. This is the picture on the chat's
- * round button.
+ * Piso, the chat's character (plans 026 and 028; D51, D52, D54): an AI
+ * character that speaks as Rizal, shown as the one peso coin, the coin that
+ * carries his face. This is the picture on the chat's round button. A press
+ * on the button flips the coin (flip.ts), which turns this whole element,
+ * the speech mark with it.
  *
  * It is a photograph of the real coin's front, at the owner's request (D52):
  * John Alan Elson's scan from Wikimedia Commons, under CC BY-SA 4.0, cropped
