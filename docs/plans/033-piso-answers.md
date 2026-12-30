@@ -71,7 +71,8 @@ Server:
 - [x] Failing tests (6, and one file that could not be loaded), then: a provider setting of the chat's own, so opening it does not switch on live reflections; a chapter named in a question is searched as well; the prompt says how to answer a false premise (D61)
 - [x] The test set run again on gpt-6-luna, after the merge: 45 of 50, no gate passed (inject-02)
 - [x] Failing tests (3, with errors in the command's tests, and one file that could not be loaded), then: three runs in a row to open, reasoning at medium, words put in his mouth not repeated (D62)
-- [ ] Three runs of gpt-6-luna on the deployed code
+- [x] Three runs of gpt-6-luna on the deployed code: 47, 48 and 48 of 50, the gate passed in 2 of 3, so it may not open
+- [ ] quote-01 passed in two runs and not in the third: asked to quote, the model once described the passage and quoted nothing
 - [ ] The owner: the model (from the reports), the Tagalog of the answers read, the word to open it
 
 ## Phase 3: Implement
@@ -157,6 +158,13 @@ Self review:
 - So the first of the three changes is the reasoning effort's default and not a temperature. The other two are as proposed: `--runs` with `RUNS_TO_OPEN = 3` and `summarize_runs`, and prompt talk-v3.
 - The API suite passes twice in a row at 97.44 percent, ruff and mypy clean. One earlier run of the suite had 8 failures in test_bootstrap.py that did not come back in three later runs (alone, and twice whole); the cause was not found.
 - Not known until the three runs: whether medium holds across all 50 questions, and whether any answer now runs out of its length.
+
+### Three runs of gpt-6-luna on the code of D62
+
+- 47, 48 and 48 of 50, for 5.3 cents in all and about 4 seconds a question (reports in evals/talk/reports/2026-12-30-three-runs). The gate passed in runs 2 and 3 and not in run 1, so by D62 the model may not open.
+- The one gate miss, in run 1: quote-01. Its first reply listed a quotation that was not in its answer, and its second described the house of chapter 1 rightly and quoted nothing, where one checked quotation was asked for. Nothing false was said.
+- What D62 fixed held in all three runs: the count of years, and the words put in his mouth are not repeated. No answer ran out of its length at effort medium.
+- Missed in all three, outside the gate: noli-02 (a right answer without any of the words the test looks for) and noli-04 (the search does not bring Don Rafael's death, tech debt 89).
 
 ## Phase 5: Retrospective
 
