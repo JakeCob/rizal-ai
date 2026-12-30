@@ -7,6 +7,11 @@
   LLMError so the caller can fall back
 - the model is a per-client setting, so the eval harness can run several
 - the factory picks openrouter from settings and requires the key
+- a reasoning effort is sent only when one is set (plan 033: with none set,
+  the models tried spent the chat's whole answer length on reasoning and
+  sent back nothing)
+- a reply cut off by the length cap says so, and a reply that cannot be
+  used still reports what it cost, on the error
 """
 
 import json
@@ -184,3 +189,54 @@ def test_the_answer_length_reaches_the_client(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
     client = build_llm_client(Settings(), model="some/model", max_tokens=700)
     assert client.model == "some/model" and client._max_tokens == 700
+
+
+async def test_a_reasoning_effort_is_sent_only_when_one_is_set():
+    seen: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return _ok(json.dumps(GOOD))
+
+    await _client(handler).generate("SYS", "USER", ReflectionDraft)
+    assert "reasoning" not in seen[0]
+    low = OpenRouterLLMClient(
+        api_key="or-key",
+        model="some/model",
+        reasoning_effort="low",
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    await low.generate("SYS", "USER", ReflectionDraft)
+    assert seen[1]["reasoning"] == {"effort": "low"}
+
+
+@pytest.mark.parametrize(
+    ("content", "finish", "says"),
+    [
+        ("", "length", "ran out of its answer length"),
+        ('{"tl": "Isang hap', "length", "ran out of its answer length"),
+        ("", "stop", "no content"),
+        ("not json", "stop", "did not match"),
+    ],
+)
+async def test_a_reply_that_cannot_be_used_says_why_and_still_reports_its_cost(content, finish, says):
+    def handler(request: httpx.Request) -> httpx.Response:
+        choice = {"message": {"role": "assistant", "content": content}, "finish_reason": finish}
+        return httpx.Response(200, json={"choices": [choice], "usage": {"cost": 0.0006}})
+
+    with pytest.raises(LLMError, match=says) as caught:
+        await _client(handler).generate_costed("SYS", "USER", ReflectionDraft)
+    assert caught.value.cost == 0.0006
+
+
+def test_an_error_with_no_call_behind_it_has_no_cost():
+    assert LLMError("no key").cost is None
+
+
+def test_the_reasoning_effort_reaches_the_client(monkeypatch):
+    from rizalai.config import Settings
+
+    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    assert build_llm_client(Settings(), model="some/model")._reasoning_effort is None
+    assert build_llm_client(Settings(), model="some/model", reasoning_effort="low")._reasoning_effort == "low"

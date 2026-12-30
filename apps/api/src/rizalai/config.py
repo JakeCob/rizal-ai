@@ -76,7 +76,12 @@ class Settings(BaseSettings):
     # the address's limit is several learners' worth.
     talk_enabled: bool = False
     talk_model: str = ""
-    talk_max_answer_tokens: int = 700
+    # Room for the answer and a little reasoning. With 700 and no effort set,
+    # two of three models tried spent it all on reasoning (plan 033, D60).
+    talk_max_answer_tokens: int = 1000
+    # OpenRouter's reasoning effort for the chat's model: low, medium or high.
+    # Empty leaves the model's own default.
+    talk_reasoning_effort: str = "low"
     talk_daily_per_learner: int = 10
     talk_daily_per_address: int = 50
     talk_daily_app: int = 1000

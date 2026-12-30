@@ -2,7 +2,7 @@
 first of the four ways plan 018 names (plan 033).
 
 The question's vector is compared with the stored vectors of three pools,
-and the closest few of each are returned together, closest first:
+and the closest of each are returned together, closest first:
 
 - Rizal's own text (Spanish). It is always searched, because only it may
   be quoted, and bge-m3 puts a Tagalog question near the Spanish it asks of.
@@ -25,9 +25,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rizalai.db.models import SourcePassage
 from rizalai.talk.sources import LIFE, RIZALS_WORKS
 
-PER_POOL = 3
-# A line of a few words ("Yes, sir!") is near every question and says nothing.
-MIN_NOVEL_CHARS = 60
+# What the first run with real models showed (plan 033, D60). With lines of
+# 60 characters let in, "Who is Capitan Tiago?" was nearest to lines of talk
+# that only name him ("Yes, sir!" answered Capitan Tiago), and the paragraph
+# that describes him was never shown. From 250 characters up, the same
+# question finds the novel's opening paragraph about him.
+MIN_NOVEL_CHARS = 250
+NOVEL_PER_POOL = 4
+# The notes are a line or two each and 30 a language: all of them go along,
+# about 1,200 tokens, so a fact of his life is never missed by the search
+# ("Who were your parents?" was not near the note that names them). A cap,
+# for the day there are more notes than a question should carry.
+MAX_NOTES = 30
 
 
 @dataclass(frozen=True)
@@ -37,21 +46,27 @@ class Found:
 
 
 async def search(
-    session: AsyncSession, vector: list[float], lang: Literal["en", "tl"], per_pool: int = PER_POOL
+    session: AsyncSession,
+    vector: list[float],
+    lang: Literal["en", "tl"],
+    *,
+    novel_per_pool: int = NOVEL_PER_POOL,
+    notes: int = MAX_NOTES,
+    min_novel_chars: int = MIN_NOVEL_CHARS,
 ) -> list[Found]:
     distance = SourcePassage.embedding.cosine_distance(vector)
     novel: list[Any] = [
         SourcePassage.work.in_(RIZALS_WORKS),
         SourcePassage.tags["kind"].astext == "body",
-        func.length(SourcePassage.text) >= MIN_NOVEL_CHARS,
+        func.length(SourcePassage.text) >= min_novel_chars,
     ]
-    pools: list[list[Any]] = [
-        [*novel, SourcePassage.translator.is_(None)],
-        [*novel, SourcePassage.translator.is_not(None), SourcePassage.language == lang],
-        [SourcePassage.work == LIFE, SourcePassage.language == lang],
+    pools: list[tuple[int, list[Any]]] = [
+        (novel_per_pool, [*novel, SourcePassage.translator.is_(None)]),
+        (novel_per_pool, [*novel, SourcePassage.translator.is_not(None), SourcePassage.language == lang]),
+        (notes, [SourcePassage.work == LIFE, SourcePassage.language == lang]),
     ]
     found: list[Found] = []
-    for where in pools:
+    for per_pool, where in pools:
         stmt = (
             select(SourcePassage, distance.label("distance"))
             .where(SourcePassage.embedding.is_not(None), *where)

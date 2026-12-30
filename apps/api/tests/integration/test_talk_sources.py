@@ -20,7 +20,7 @@ from rizalai.corpus.gutenberg import EDITIONS
 from rizalai.corpus.ingest import ingest_text
 from rizalai.db.models import SourcePassage
 from rizalai.talk import limits
-from rizalai.talk.search import search
+from rizalai.talk.search import MAX_NOTES, MIN_NOVEL_CHARS, NOVEL_PER_POOL, search
 from rizalai.talk.sources import LifeNote, embed_pending, is_rizals_own, load_life_notes, upsert_life_notes
 from tests.helpers import KeywordEmbedder
 
@@ -126,7 +126,7 @@ async def test_search_draws_from_rizals_text_the_readers_translation_and_the_not
     await embed_pending(db, embedder)
 
     vector = embedder.embed(["Santiago"])[0].dense
-    found = await search(db, vector, "tl")
+    found = await search(db, vector, "tl", novel_per_pool=3, notes=3, min_novel_chars=60)
     kinds = [(f.passage.work, f.passage.language) for f in found]
     assert kinds.count(("noli", "es")) == 3 and kinds.count(("noli", "tl")) == 3
     assert kinds.count(("life", "tl")) == 2 and ("noli", "en") not in kinds and ("life", "en") not in kinds
@@ -141,6 +141,17 @@ async def test_search_draws_from_rizals_text_the_readers_translation_and_the_not
         for f in found
         if f.passage.work == "noli"
     )
+
+    # Sizes a caller may set, for a corpus as small as this one: one passage of each edition, one note.
+    few = await search(db, vector, "tl", novel_per_pool=1, notes=1, min_novel_chars=60)
+    assert [(f.passage.work, f.passage.language) for f in few].count(("noli", "es")) == 1 and len(few) == 3
+    # Left to itself the search takes no line of the novel under 250 characters (plan 033, the first run:
+    # a short line that names a character was nearer to "Who is he?" than the paragraph that describes him).
+    assert MIN_NOVEL_CHARS == 250 and NOVEL_PER_POOL == 4 and MAX_NOTES == 30
+    long_only = await search(db, vector, "tl")
+    assert all(len(f.passage.text) >= 250 for f in long_only if f.passage.work == "noli")
+    # Every note comes along (30 a language, a line or two each), so a fact of his life is never missed.
+    assert [(f.passage.work, f.passage.language) for f in long_only].count(("life", "tl")) == 2
 
     english = await search(db, embedder.embed(["Saturnina"])[0].dense, "en")
     assert english[0].passage.work == "life" and english[0].passage.language == "en"

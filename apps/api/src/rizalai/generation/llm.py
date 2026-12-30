@@ -30,7 +30,13 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
 class LLMError(Exception):
-    """The model could not produce a usable structured response."""
+    """The model could not produce a usable structured response. cost is
+    what the call was charged all the same, in US dollars, when the
+    provider said: a reply cut off by its length cap is still paid for."""
+
+    def __init__(self, *args: object, cost: float | None = None) -> None:
+        super().__init__(*args)
+        self.cost = cost
 
 
 class LLMClient(Protocol):
@@ -102,9 +108,15 @@ class OpenRouterLLMClient:
         model: str = OPENROUTER_DEFAULT_MODEL,
         max_tokens: int = 4096,
         client: httpx.AsyncClient | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         self.model = model
         self._max_tokens = max_tokens
+        # OpenRouter's one setting for how much a model reasons before it
+        # writes ("low", "medium", "high"). None leaves the model's own
+        # default, which for a short answer length can use all of it: the
+        # reasoning counts against max_tokens (plan 033, the first run).
+        self._reasoning_effort = reasoning_effort
         self._client = client or httpx.AsyncClient(timeout=120.0)
         self._headers = {
             "Authorization": f"Bearer {api_key}",
@@ -132,6 +144,8 @@ class OpenRouterLLMClient:
                 },
             },
         }
+        if self._reasoning_effort:
+            body["reasoning"] = {"effort": self._reasoning_effort}
         try:
             response = await self._client.post(OPENROUTER_URL, headers=self._headers, json=body)
         except httpx.HTTPError as exc:
@@ -149,18 +163,25 @@ class OpenRouterLLMClient:
         cost = (
             float(reported) if isinstance(reported, int | float) and not isinstance(reported, bool) else None
         )
-        if choice.get("finish_reason") == "content_filter":
-            raise LLMError("model refused the request")
+        # From here on the call was made and charged: every error carries its cost.
+        finish = choice.get("finish_reason")
+        if finish == "content_filter":
+            raise LLMError("model refused the request", cost=cost)
         message = choice.get("message") or {}
         content = message.get("content")
+        cut_off = "model ran out of its answer length (max_tokens) before it finished"
         if not content:
-            raise LLMError(f"model returned no content: {message.get('refusal') or 'empty'}")
+            if finish == "length":
+                raise LLMError(cut_off, cost=cost)
+            raise LLMError(f"model returned no content: {message.get('refusal') or 'empty'}", cost=cost)
 
         text = _FENCE.sub("", content.strip())
         try:
             return schema.model_validate(json.loads(text)), cost
         except (json.JSONDecodeError, ValidationError) as exc:
-            raise LLMError(f"model output did not match {schema.__name__}: {exc}") from exc
+            if finish == "length":
+                raise LLMError(cut_off, cost=cost) from exc
+            raise LLMError(f"model output did not match {schema.__name__}: {exc}", cost=cost) from exc
 
 
 class AnthropicLLMClient:
@@ -191,7 +212,12 @@ class AnthropicLLMClient:
         return parsed
 
 
-def build_llm_client(settings: Settings, model: str | None = None, max_tokens: int = 4096) -> LLMClient:
+def build_llm_client(
+    settings: Settings,
+    model: str | None = None,
+    max_tokens: int = 4096,
+    reasoning_effort: str | None = None,
+) -> LLMClient:
     chosen = model or settings.llm_model
     if settings.llm_provider == "fake":
         return FakeLLMClient()
@@ -202,6 +228,7 @@ def build_llm_client(settings: Settings, model: str | None = None, max_tokens: i
             api_key=settings.openrouter_api_key,
             model=chosen or OPENROUTER_DEFAULT_MODEL,
             max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
         )
     if not settings.anthropic_api_key:
         raise ValueError("ANTHROPIC_API_KEY is required for the anthropic provider")
