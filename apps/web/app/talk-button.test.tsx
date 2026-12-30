@@ -11,7 +11,7 @@
  * - 1: with the chat off none of these pages holds anything of the chat
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TalkHost } from "@/components/talk/TalkHost";
 import { ON_READING_BAR } from "@/components/tree/ReadingBar";
@@ -69,33 +69,6 @@ function stubWidth(width: number) {
     const matches = clauses.length > 0 && clauses.every(([, bound, n, unit]) => (bound === "min" ? width >= Number(n) * (unit === "rem" ? 16 : 1) : width <= Number(n) * (unit === "rem" ? 16 : 1)));
     return { matches, media: query, addEventListener: () => undefined, removeEventListener: () => undefined };
   });
-}
-
-/** Every observer made, with what it watches, so a test can say "this element left the screen". */
-type Seen = (entries: { isIntersecting: boolean }[]) => void;
-const observers: { seen: Seen; watched: Element[] }[] = [];
-function stubObserver() {
-  observers.length = 0;
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      private self: { seen: Seen; watched: Element[] };
-      constructor(seen: Seen) {
-        this.self = { seen, watched: [] };
-        observers.push(this.self);
-      }
-      observe(el: Element) {
-        this.self.watched.push(el);
-      }
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-}
-function onScreen(el: Element, isIntersecting: boolean) {
-  const watching = observers.filter((o) => o.watched.includes(el) && el.hasAttribute("data-talk-waits"));
-  act(() => watching.forEach((o) => o.seen([{ isIntersecting }])));
-  return watching.length;
 }
 
 const roundButton = () => screen.queryByRole("button", { name: "Talk to Piso" });
@@ -179,27 +152,19 @@ describe("with the chat on, the pages of the menu", () => {
 });
 
 describe("with the chat on, the front page", () => {
-  it("keeps the round button away while its first screen's start button is on screen", async () => {
-    stubObserver();
+  it("has the round button at once, and marks its start button and the link under it as links the coin must not lie on (plan 032)", async () => {
     chatOn();
     open("/");
     const start = await screen.findByRole("link", { name: "Start reading" });
     expect(start).toHaveAttribute("data-talk-waits");
-    await waitFor(() => expect(document.querySelector('[data-talk="strip"]')).toBeInTheDocument());
-    expect(roundButton()).toBeNull();
-    expect(onScreen(start, true)).toBe(1);
-    expect(roundButton()).toBeNull();
-    onScreen(start, false);
-    const button = roundButton()!;
-    expect(button).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "See all the chapters" })).toHaveAttribute("data-talk-waits");
+    // jsdom lays nothing out, so nothing is where the coin rests: the button is there (the rule itself is in components/talk/TalkButton.test.tsx).
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     expect(after(screen.getByRole("main"), button)).toBe(true);
     expect(after(button, screen.getByRole("navigation", { name: "Site menu" }))).toBe(true);
-    onScreen(start, true);
-    expect(roundButton()).toBeNull();
   });
 
   it("is the only page that does: the life page's start button, at its end, is not marked", async () => {
-    stubObserver();
     chatOn();
     open("/life");
     expect(await screen.findByRole("button", { name: "Talk to Piso" })).toBeInTheDocument();

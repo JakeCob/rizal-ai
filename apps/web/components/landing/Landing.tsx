@@ -58,8 +58,10 @@ export function Landing() {
           <p className="landing-rise mt-5 max-w-[40ch] text-base text-balance text-muted-foreground [--rise-delay:160ms] lg:text-xl">{t.landingLead}</p>
           <div className="landing-rise mt-7 flex w-full flex-col items-center gap-1 [--rise-delay:240ms] sm:flex-row sm:justify-center sm:gap-4 lg:justify-start">
             <StartLink holdsTalk />
+            {/* Marked like the start button: the chat's coin stays away while it would lie on this link (components/talk/TalkButton.tsx). */}
             <Link
               href="/chapters"
+              data-talk-waits=""
               className="flex min-h-11 items-center px-3 text-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {t.seeAllChapters}

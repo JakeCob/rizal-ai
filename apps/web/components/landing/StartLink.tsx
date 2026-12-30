@@ -18,10 +18,10 @@ import { nextLesson } from "@/lib/tree/summary";
  * opens without a spinner. If the API is slow or down the link points at the
  * contents; it is never an error state.
  *
- * holdsTalk is for the front page's first screen (plan 023, SPEC.md 4.2): it
+ * holdsTalk is for the front page's first screen (SPEC.md 4.2, plan 032): it
  * marks the link with data-talk-waits, and the chat's round button stays away
- * while a link so marked is on screen (components/talk/TalkButton.tsx). On a
- * short phone the button would otherwise lie on this link's right end.
+ * while it would lie on a link so marked (components/talk/TalkButton.tsx). On
+ * a short phone in Tagalog it otherwise lies on this link's right end.
  */
 export function StartLink({ holdsTalk = false }: { holdsTalk?: boolean }) {
   const t = useT();

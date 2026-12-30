@@ -9,9 +9,10 @@
  *   line and auto margin go; before the contents page's start bar the strip is the page's own and
  *   the holder sticks as high as the bar is tall
  * - the contents page has a spot on each side of 1024px, and only the one for the screen's side draws
- * - 6: on the front page the button stays away while the first screen's start button is on screen,
- *   and comes once it has left. If the window was open while that button showed, the round button
- *   stays until that screen has been scrolled away, since focus returns to it
+ * - 6 (changed by plan 032): on the front page the button is there at once, and stays away only
+ *   while it would lie on the first screen's start button or the link under it, with 8px to spare.
+ *   If the window was open while it would, the round button stays until its place is clear, since
+ *   focus returns to it
  * - 12: nothing of it prints. A long press on it selects nothing and opens no menu
  */
 import { act, render, screen } from "@testing-library/react";
@@ -48,28 +49,6 @@ function stubMedia() {
   };
 }
 
-type Seen = (entries: { isIntersecting: boolean }[]) => void;
-let seen: Seen | null = null;
-let watched: Element[] = [];
-function stubObserver() {
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      constructor(cb: Seen) {
-        seen = cb;
-      }
-      observe(el: Element) {
-        watched.push(el);
-      }
-      unobserve() {}
-      disconnect() {
-        watched = [];
-      }
-    },
-  );
-}
-const startIs = (onScreen: boolean) => act(() => seen!([{ isIntersecting: onScreen }]));
-
 const strip = () => document.querySelector('[data-talk="strip"]');
 const holder = () => document.querySelector('[data-talk="holder"]');
 const button = () => screen.queryByRole("button", { name: "Talk to Piso" });
@@ -82,8 +61,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => resetMarks());
   vi.unstubAllGlobals();
-  seen = null;
-  watched = [];
 });
 
 describe("the round button", () => {
@@ -238,37 +215,94 @@ describe("the contents page's two spots", () => {
 });
 
 describe("on the front page", () => {
+  // jsdom lays nothing out, so each test says where things are: [left, top, right, bottom] on a phone 375 by 667.
+  // The coin's place is what the holder's marker measures; a marked link is wherever the test puts it.
+  const COIN = [303, 595, 359, 651];
+  const CLEAR = [16, 372, 359, 424];
+  const UNDER = [16, 600, 359, 652];
+  const where = new Map<string, number[]>();
+  function stubLayout() {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const [left, top, right, bottom] = this.dataset.talk === "place" ? COIN : (where.get(this.id) ?? [0, 0, 0, 0]);
+      return { left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) };
+    });
+    // The measuring waits for the next frame; here the next frame is at once.
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => (run(0), 1));
+  }
+  const put = (id: string, box: number[], tell: "scroll" | "resize" = "scroll") => {
+    where.set(id, box);
+    act(() => void window.dispatchEvent(new Event(tell)));
+  };
   function FrontPage() {
     return (
       <>
-        <a href="#start" data-talk-waits="">
+        <a id="start" href="#start" data-talk-waits="">
           Start reading
+        </a>
+        <a id="all" href="#all" data-talk-waits="">
+          See all the chapters
         </a>
         <TalkButton />
       </>
     );
   }
+  beforeEach(() => {
+    where.clear();
+    where.set("start", CLEAR);
+    where.set("all", [130, 428, 245, 472]);
+    stubLayout();
+  });
+  afterEach(() => vi.restoreAllMocks());
 
-  it("stays away while the first screen's start button is on screen, and comes once it has left", () => {
-    stubObserver();
+  it("is there at once when no marked link is where the coin rests (plan 032)", () => {
     render(<FrontPage />);
-    expect(watched).toEqual([screen.getByRole("link", { name: "Start reading" })]);
+    expect(button()).toBeInTheDocument();
+    // The marker that says where the coin rests is in the holder all along, takes no presses and is not read out.
+    const place = holder()!.querySelector('[data-talk="place"]')!;
+    expect(place).toHaveAttribute("aria-hidden", "true");
+    expect(place).toHaveClass("pointer-events-none", "size-14");
+  });
+
+  it("stays away while the coin would lie on the start button, and comes once the page has been scrolled past it", () => {
+    where.set("start", UNDER);
+    render(<FrontPage />);
     expect(button()).toBeNull();
     // The strip and the holder are there all along, so the page's height does not change under the reader.
     expect(strip()).toBeInTheDocument();
-    expect(holder()).toBeEmptyDOMElement();
-    startIs(true);
-    expect(button()).toBeNull();
-    startIs(false);
+    expect(holder()).toBeInTheDocument();
+    put("start", [16, 500, 359, 552]);
     expect(button()).toBeInTheDocument();
-    startIs(true);
+    put("start", UNDER);
     expect(button()).toBeNull();
   });
 
-  it("stays while the window is open, and after it closes until that screen has been scrolled away", () => {
-    stubObserver();
+  it("keeps 8px between the coin and a marked link", () => {
+    // The link ends 5px above the coin: too close.
+    where.set("start", [16, 538, 359, 590]);
     render(<FrontPage />);
-    startIs(true);
+    expect(button()).toBeNull();
+    // It ends 9px above: clear.
+    put("start", [16, 534, 359, 586]);
+    expect(button()).toBeInTheDocument();
+    // Beside the coin, 5px to its left, at the coin's height.
+    put("start", [16, 600, 298, 652]);
+    expect(button()).toBeNull();
+    put("start", [16, 600, 294, 652]);
+    expect(button()).toBeInTheDocument();
+  });
+
+  it("measures against every marked link, and again when the window changes size", () => {
+    render(<FrontPage />);
+    expect(button()).toBeInTheDocument();
+    put("all", [250, 600, 365, 644]);
+    expect(button()).toBeNull();
+    put("all", [130, 428, 245, 472], "resize");
+    expect(button()).toBeInTheDocument();
+  });
+
+  it("stays while the window is open, and after it closes until the coin's place is clear", () => {
+    where.set("start", UNDER);
+    render(<FrontPage />);
     expect(button()).toBeNull();
     // A reader on a wider screen arrives with the window open.
     act(() => setTalkOpen(true));
@@ -276,31 +310,35 @@ describe("on the front page", () => {
     // Closing returns focus to the button, so it must still be there.
     act(() => setTalkOpen(false));
     expect(button()).toBeInTheDocument();
-    startIs(false);
+    put("start", CLEAR);
     expect(button()).toBeInTheDocument();
-    // Back at the first screen with the window closed: the rule holds again.
-    startIs(true);
+    // Back over the link with the window closed: the rule holds again.
+    put("start", UNDER);
     expect(button()).toBeNull();
   });
 
-  it("opened further down the page, the window changes nothing once it is closed", () => {
-    stubObserver();
+  it("opened where the coin's place is clear, the window changes nothing once it is closed", () => {
     render(<FrontPage />);
-    startIs(false);
     act(() => setTalkOpen(true));
     act(() => setTalkOpen(false));
-    startIs(true);
+    put("start", UNDER);
     expect(button()).toBeNull();
   });
 
-  it("is simply there on a page with no such start button, and in a browser that cannot watch one", () => {
-    stubObserver();
-    const { unmount } = render(<TalkButton />);
+  it("is simply there on a page with no marked link, and listens to no scrolling there", () => {
+    const listen = vi.spyOn(window, "addEventListener");
+    render(<TalkButton />);
     expect(button()).toBeInTheDocument();
-    expect(watched).toEqual([]);
+    expect(listen.mock.calls.filter(([type]) => type === "scroll")).toEqual([]);
+  });
+
+  it("stops listening when the page is left", () => {
+    const listen = vi.spyOn(window, "addEventListener");
+    const unlisten = vi.spyOn(window, "removeEventListener");
+    const { unmount } = render(<FrontPage />);
+    const kinds = (calls: unknown[][]) => calls.map(([type]) => type).filter((type) => type === "scroll" || type === "resize").sort();
+    expect(kinds(listen.mock.calls)).toEqual(["resize", "scroll"]);
     unmount();
-    vi.unstubAllGlobals();
-    render(<FrontPage />);
-    expect(button()).toBeInTheDocument();
+    expect(kinds(unlisten.mock.calls)).toEqual(["resize", "scroll"]);
   });
 });
