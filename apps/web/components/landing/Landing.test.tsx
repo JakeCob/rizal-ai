@@ -153,11 +153,11 @@ describe("the landing page", () => {
     expect(screen.getByText("Read and hear Noli Me Tángere in short chapters, retold in today's Tagalog, with a quiz after each.")).toBeInTheDocument();
   });
 
-  it("says talking to Rizal is coming later, and that it will be an AI character", () => {
+  it("says talking to Piso is coming later, and that Piso is an AI guide whose words are never Rizal's", () => {
     open();
-    const talk = screen.getByRole("region", { name: "Talk to Rizal" });
+    const talk = screen.getByRole("region", { name: "Talk to Piso" });
     expect(within(talk).getByText("Coming later")).toBeInTheDocument();
-    expect(within(talk).getByText(/an AI character answers as Rizal/)).toBeInTheDocument();
+    expect(within(talk).getByText(/Its answers are its own words, never Rizal.s/)).toBeInTheDocument();
     expect(within(talk).queryByRole("link")).toBeNull();
   });
 

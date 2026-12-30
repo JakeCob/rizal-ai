@@ -72,6 +72,16 @@ The clips are files committed under content/audio and named by key; the lessons 
 
 Web only. Revert the merge commit of the pull request, and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts) so installed apps drop the logo icons, then let Vercel deploy. The layout baselines revert with the commit. The API and the database need no change. A phone that already installed the app keeps the icon it was installed with until it is reinstalled.
 
+### Plan 023 (the chat button and window, hidden)
+
+Web only. A visitor sees none of it, so for a visitor there is nothing to take back. To switch the chat off in one browser: open any address of the site with `?talk=off` added. To take the code out: revert the merge commit of the pull request and let Vercel deploy. A browser that opened the test link keeps its mark (localStorage, "rizalai.talk"), which nothing reads any more. The API, the database and the layout baselines need no change.
+
+### Plan 026 (the chat's character is Piso)
+
+To go back from the photograph of the coin to the drawn coin only (D52 to D51): revert the commit "feat: Piso's picture is a photograph of the real one peso coin" and let Vercel deploy. The files in apps/web/public/piso go with it, and nothing else depends on them.
+
+Web only. Revert the plan's commits (or the merge commit of the pull request, which takes the hidden chat of plan 023 with it) and let Vercel deploy. The front page's and the Talk page's "Talk to Piso" and the line under it say "Talk to Rizal" again, and the tab title with them. The API, the database, the service worker and the layout baselines need no change.
+
 ### Plan 024 (page titles)
 
 Web only. Revert the merge commit of the pull request and let Vercel deploy. Every tab says "RizalAI" again. The API, the database, the service worker and the layout baselines need no change.

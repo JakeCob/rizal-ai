@@ -113,6 +113,11 @@
   --bar-muted: oklch(0.4 0.07 258);
   --bar-muted-foreground: oklch(0.82 0.03 250);
   --bar-gold: oklch(0.818 0.0953 84.84);
+  /* Piso, the photograph of the one peso coin on the chat's round button (plan 026, D52), the same in both
+     schemes. --coin is the photograph's own average silver, as scripts/render-piso.cjs measured it
+     (lib/theme/piso.test.ts fails if the two part ways). --coin-rim is the line around the coin. */
+  --coin: oklch(0.5573 0.0136 209.8);
+  --coin-rim: oklch(0.507 0.0221 255.6);
   --ribbon: oklch(0.279 0.0689 258.86);
   --ribbon-stitch: oklch(0.818 0.0953 84.84);
   --desk: oklch(0.9 0.04 82);
@@ -164,6 +169,9 @@
     --bar-muted: oklch(0.36 0.05 258);
     --bar-muted-foreground: oklch(0.78 0.03 250);
     --bar-gold: oklch(0.818 0.0953 84.84);
+    /* Piso the coin is the same photograph on a dark page (plan 026). */
+    --coin: oklch(0.5573 0.0136 209.8);
+    --coin-rim: oklch(0.507 0.0221 255.6);
     --ribbon: oklch(0.818 0.0953 84.84);
     --ribbon-stitch: oklch(0.22 0.05 259);
     --desk: oklch(0.16 0.04 262);
@@ -210,6 +218,9 @@
   --bar-muted: oklch(0.36 0.05 258);
   --bar-muted-foreground: oklch(0.78 0.03 250);
   --bar-gold: oklch(0.818 0.0953 84.84);
+  /* Piso the coin is the same photograph on a dark page (plan 026). */
+  --coin: oklch(0.5573 0.0136 209.8);
+  --coin-rim: oklch(0.507 0.0221 255.6);
   --ribbon: oklch(0.818 0.0953 84.84);
   --ribbon-stitch: oklch(0.22 0.05 259);
   --desk: oklch(0.16 0.04 262);

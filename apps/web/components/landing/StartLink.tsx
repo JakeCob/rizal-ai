@@ -17,8 +17,13 @@ import { nextLesson } from "@/lib/tree/summary";
  * request each, and the lesson is already there when the visitor taps: it
  * opens without a spinner. If the API is slow or down the link points at the
  * contents; it is never an error state.
+ *
+ * holdsTalk is for the front page's first screen (plan 023, SPEC.md 4.2): it
+ * marks the link with data-talk-waits, and the chat's round button stays away
+ * while a link so marked is on screen (components/talk/TalkButton.tsx). On a
+ * short phone the button would otherwise lie on this link's right end.
  */
-export function StartLink() {
+export function StartLink({ holdsTalk = false }: { holdsTalk?: boolean }) {
   const t = useT();
   const api = getApiClient();
   const tree = useQuery({ queryKey: ["tree"], queryFn: () => api.getTree() });
@@ -29,7 +34,7 @@ export function StartLink() {
   useQuery({ queryKey: ["lesson", nextId], queryFn: () => api.getLesson(nextId!), enabled: Boolean(nextId) });
 
   return (
-    <Link href={nextId ? `/lesson/${nextId}` : "/chapters"} className={printButton({ className: "w-full sm:w-80" })}>
+    <Link href={nextId ? `/lesson/${nextId}` : "/chapters"} data-talk-waits={holdsTalk ? "" : undefined} className={printButton({ className: "w-full sm:w-80" })}>
       {started ? t.continueReading : t.startReading}
     </Link>
   );

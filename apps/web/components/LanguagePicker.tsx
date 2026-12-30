@@ -42,7 +42,14 @@ export function LanguagePicker({ className }: { className?: string }) {
     <div
       ref={root}
       className={cn("relative shrink-0", className)}
-      onKeyDown={(event) => event.key === "Escape" && open && close()}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        // preventDefault marks this Escape as used. The chat window, when it is open behind the menu, closes
+        // on Escape from anywhere in the page, but not on one that is marked (components/talk/TalkWindow.tsx):
+        // the first Escape closes this menu only, the next one the window.
+        event.preventDefault();
+        close();
+      }}
       onBlur={(event) => event.relatedTarget && !root.current?.contains(event.relatedTarget) && setOpen(false)}
     >
       <button

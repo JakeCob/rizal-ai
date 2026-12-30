@@ -142,6 +142,14 @@ const PAIRS: [string, string, number, Scheme?][] = [
   ["bar-muted-foreground", "bar", TEXT],
   ["bar-gold", "bar-muted", NON_TEXT], // the lesson progress fill on its track
   ["bar-gold", "background", NON_TEXT, "dark"], // the rule under the bar on the dark page
+  // Piso, the photograph of the one peso coin on the chat's round button (plan 026, D52). --coin is the
+  // photograph's own average silver (lib/theme/piso.test.ts holds it to the file); --coin-rim is the line around it.
+  ["coin-rim", "background", NON_TEXT, "light"], // the line around the coin is its edge on paper
+  ["coin-rim", "desk", NON_TEXT, "light"], // and on the strip above the foot menu, where the button rests
+  ["coin", "background", NON_TEXT, "dark"], // on the dark page the coin stands out by itself
+  ["coin", "desk", NON_TEXT, "dark"],
+  ["coin", "bar", NON_TEXT], // the coin over a navy band
+  // The speech mark is the bar's navy with gold dots and a gold edge: that pair is held above, as text.
   ["ribbon", "highlight", NON_TEXT], // the bookmark ribbon over the current row
   ["ribbon-stitch", "ribbon", NON_TEXT],
   ["foreground@dim", "background", NON_TEXT], // the vignette's earlier lines at opacity --dim (tech debt 31)

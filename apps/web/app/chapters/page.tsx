@@ -6,9 +6,10 @@ import { ReviewEntry } from "@/components/tree/ReviewEntry";
 import { Divider } from "@/components/motif/Divider";
 import { SiteFoot, SiteHeader } from "@/components/SitePage";
 import { Contents } from "@/components/tree/Contents";
-import { CLEAR_OF_READING_BAR, ReadingBar } from "@/components/tree/ReadingBar";
+import { CLEAR_OF_READING_BAR, ON_READING_BAR, ReadingBar } from "@/components/tree/ReadingBar";
 import { UnitNav } from "@/components/tree/UnitNav";
 import { FeedbackLink } from "@/components/FeedbackLink";
+import { TalkSpot } from "@/components/talk/TalkSpot";
 import { getApiClient } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { nextLesson } from "@/lib/tree/summary";
@@ -26,6 +27,14 @@ import { nextLesson } from "@/lib/tree/summary";
  * whatever centers the site's 72rem column in the window. The side columns
  * are fixed and the contents column takes the rest (plan 011); crossing 1280
  * widens the contents, never narrows them.
+ *
+ * The chat's round button (plan 023) has two places here, one for each side
+ * of 1024px, and only the one for the screen's side is ever drawn
+ * (components/talk/TalkButton.tsx), so the page holds one button. Under
+ * 1024px the foot of the screen belongs to the start bar: the button's place
+ * is right before the bar, and it sticks as high as the bar is tall, so it
+ * rides on the bar. From 1024px there is no bar, and its place is before the
+ * foot menu as on every other page. Both are nothing until the chat is on.
  */
 export default function ChaptersPage() {
   const t = useT();
@@ -69,6 +78,10 @@ export default function ChaptersPage() {
               wraps); the link's 44px tap area already leaves room above its words. */}
           <p className="mt-auto px-6 pt-3 text-center text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
           <FeedbackLink className={CLEAR_OF_READING_BAR} />
+          {/* Not while the contents load: the bar comes with them, and a button that was already there would
+              jump up by the bar's height. With no bar (every chapter read, or the contents failed) the button
+              sticks at the foot of the screen like everywhere else. */}
+          {!tree.isPending && <TalkSpot at="under-lg" where="bar" stick={next ? ON_READING_BAR : undefined} />}
           <ReadingBar next={next} started={started} />
         </main>
 
@@ -79,6 +92,7 @@ export default function ChaptersPage() {
       {/* The menu again, for the widths where the header has none; its Home is the way back to the front page
           (plan 021). The same band as on every other page, after the columns (plan 022). On a phone the start
           button above stays at the bottom of the screen until the page's end, then rests on this band. */}
+      <TalkSpot at="from-lg" />
       <SiteFoot />
     </div>
   );

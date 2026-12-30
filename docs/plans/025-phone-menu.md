@@ -1,6 +1,6 @@
 # Plan 025: a menu button in the bar on a phone
 
-Status: built and reviewed, 2026-12-30; waiting for the owner (the Tagalog, the phone). The owner asked for it on launch day: "build the phone menu button now, add a hamburger menu for it".
+Status: merged and live, 2026-12-30 (pull request 38). On the live site at 390px, in Chromium and WebKit, the button is on all seven pages and an entry changes pages. Whether the owner has looked at it on a phone is not recorded. The owner asked for it on launch day: "build the phone menu button now, add a hamburger menu for it".
 
 ## Phase 0: Setup
 
@@ -54,7 +54,7 @@ docs/tech-debt.md item 64 keeps only what is left of it (three pages repeat thei
 - [x] The whole suite on the Turbopack dev server, as GitHub runs it
 - [x] The contents page's layout baseline from the GitHub runner (two rounds: the boxes, then the picture)
 - [x] An independent review, and its fixes
-- [ ] The owner approves the Tagalog ("Menu")
+- [x] The owner approves the Tagalog ("Menu"): on 2026-12-30 the owner answered yes to merging pull request 38 with "Menu" as its Tagalog name
 - [ ] The owner looks at it on the phone
 
 ## Phase 3: Implement

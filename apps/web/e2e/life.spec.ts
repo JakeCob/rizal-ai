@@ -82,6 +82,8 @@ test("after a jump to a part, Back from another page brings the story back, at t
 test("a part's address put in the address bar, with no link clicked, also comes back after another page", async ({ page }) => {
   await page.goto("/life");
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  // A reader types after the page has come alive, so wait for that: the router has put its state on the entry.
+  await page.waitForFunction(() => window.history.state != null);
   // The same thing the address bar does when "#writings" is typed after the open page's address: a jump with no click.
   await page.goto("/life#writings");
   await expect(page.getByRole("heading", { level: 2, name: "Writings", exact: true })).toBeInViewport();

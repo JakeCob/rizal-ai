@@ -111,7 +111,7 @@ export function LifeSection({ className }: { className?: string }) {
   );
 }
 
-/** Talking to Rizal, in navy again. Not built yet (plan 018 holds the draft): named here so a visitor knows it is coming, and told plainly that it will be an AI character. */
+/** Talking to Piso, the AI guide drawn as a one peso coin (D51), in navy again. Not built yet (plan 018 holds the draft): named here so a visitor knows it is coming, and told plainly that Piso is an AI whose words are never Rizal's. */
 export function TalkSection({ heading: Heading, className }: SectionProps) {
   const t = useT();
   return (

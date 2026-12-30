@@ -34,7 +34,7 @@ describe("page titles", () => {
       "/chapters": "Noli Me Tángere",
       "/works": "Works",
       "/life": "José Rizal, 1861 to 1896",
-      "/talk": "Talk to Rizal",
+      "/talk": "Talk to Piso",
       "/quiz": "Quizzes",
       "/contact": "Contact",
     });

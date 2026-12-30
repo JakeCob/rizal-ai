@@ -145,6 +145,8 @@ describe("the messages", () => {
     "lifeTravel1When", "lifeTravel3When", "lifeTravel4When", "lifeTravel7When",
     "lifeLove1Name", "lifeLove2Name", "lifeLove3Name", "lifeLove4Name",
     "navMenu",
+    // A license's name is the same in every language (D52).
+    "talkCoinLicense",
   ]);
 
   it("are all translated", () => {
@@ -156,6 +158,35 @@ describe("the messages", () => {
 
   it("have no em dash", () => {
     for (const messages of [en, tl]) expect(JSON.stringify(messages) + Object.values(messages).map(String).join()).not.toMatch(/\u2014|\\u2014/);
+  });
+
+  it("name Piso as the one who speaks in the chat, an AI guide and never Rizal (D51)", () => {
+    for (const messages of [en, tl]) {
+      expect(messages.talkPiso).toMatch(/^Piso, .*AI/);
+      expect(messages.talkPiso).not.toMatch(/Rizal/);
+      expect(messages.talkTitle).toMatch(/Piso$/);
+      for (const line of [messages.talkLabel, messages.talkAbout]) expect(line).toMatch(/Piso.*AI|AI.*Piso/);
+    }
+    expect(en.talkLabel).toMatch(/not Rizal/);
+    expect(tl.talkLabel).toMatch(/hindi si Rizal/);
+    expect(en.talkAbout).toMatch(/never Rizal's/);
+    expect(tl.talkAbout).toMatch(/hindi kay Rizal/);
+    // An answer can hold a marked quote of Rizal's, so the line that every visitor reads says so.
+    expect(en.talkAbout).toMatch(/apart from quotes it marks as his/);
+    expect(tl.talkAbout).toMatch(/maliban sa mga siping may marka/);
+    // Tagalog "niya" is "its" and "his" alike. Right after "Rizal" it would say the answers are Rizal's own words,
+    // so the Tagalog names Piso as the one whose words they are.
+    for (const line of [tl.talkLabel, tl.talkAbout]) {
+      expect(line).toMatch(/Sariling salita ni Piso/);
+      expect(line).not.toMatch(/niyang salita|sagot niya/);
+    }
+    // The coin's photograph is credited by name in both languages, with what was changed (D52).
+    expect(en.talkCoinCredit).toBe("Photo of the coin by John Alan Elson, cropped and brightened");
+    expect(tl.talkCoinCredit).toMatch(/John Alan Elson/);
+    expect(en.talkCoinLicense).toBe("CC BY-SA 4.0");
+    expect(tl.talkCoinLicense).toBe("CC BY-SA 4.0");
+    // One word order for "AI guide" in Tagalog.
+    for (const line of [tl.talkPiso, tl.talkLabel, tl.talkAbout]) expect(line).toMatch(/[Gg]abay na AI/);
   });
 
   it("say that the voices are AI-generated", () => {

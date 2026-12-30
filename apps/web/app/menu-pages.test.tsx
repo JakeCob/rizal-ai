@@ -31,7 +31,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 const PAGES = [
   { path: "/works", Page: WorksPage, title: "The novels", entry: "Works" },
   { path: "/life", Page: LifePage, title: "Meet José Protacio Rizal Mercado y Alonso Realonda", entry: "Life" },
-  { path: "/talk", Page: TalkPage, title: "Talk to Rizal", entry: "Talk" },
+  { path: "/talk", Page: TalkPage, title: "Talk to Piso", entry: "Talk" },
   { path: "/contact", Page: ContactPage, title: "Contact", entry: "Contact" },
 ] as const;
 
@@ -296,11 +296,11 @@ describe("the life page", () => {
 });
 
 describe("the talk page", () => {
-  it("says talking to Rizal is coming later, and that it will be an AI character", () => {
+  it("says talking to Piso is coming later, and that Piso is an AI guide whose words are never Rizal's", () => {
     open("/talk");
-    const talk = screen.getByRole("region", { name: "Talk to Rizal" });
+    const talk = screen.getByRole("region", { name: "Talk to Piso" });
     expect(within(talk).getByText("Coming later")).toBeInTheDocument();
-    expect(within(talk).getByText(/an AI character answers as Rizal/)).toBeInTheDocument();
+    expect(within(talk).getByText(/Its answers are its own words, never Rizal.s/)).toBeInTheDocument();
   });
 });
 
