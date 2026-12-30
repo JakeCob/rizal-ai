@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { checkAnswer, type CheckedAnswer } from "./quotes";
+import { getAccessToken } from "@/lib/auth/session";
+import { createLiveClient, talkIsLive } from "./live";
 import { createStandIn } from "./standin";
-import type { TalkClient, TalkExchange, TalkReply, TalkRequest } from "./types";
+import type { RestingUntil, TalkClient, TalkExchange, TalkReply, TalkRequest } from "./types";
 
 /**
  * The conversation with Piso, the AI character that speaks as Rizal (plan 023, D50; named Piso by D51; speaks as Rizal by D54): the
@@ -56,7 +58,7 @@ export type TurnState = "writing" | "answered" | "warning" | "skipped" | "failed
 /** One question of the conversation. The id is its number in this visit: the key for a list, and what retry and the two choices take. */
 export type Turn =
   | { id: number; question: string; state: "answered"; answer: CheckedAnswer }
-  | { id: number; question: string; state: Exclude<TurnState, "answered"> };
+  | { id: number; question: string; state: Exclude<TurnState, "answered">; /** For "resting": when the chat opens again. */ opens?: RestingUntil };
 
 export interface Thread {
   /** Oldest first. */
@@ -74,7 +76,17 @@ export type SendResult = "sent" | "empty" | "too_long" | "waiting";
 
 const blank = (answering: TalkClient): Thread => ({ turns: [], draft: "", waiting: false, sample: answering.sample === true });
 
-let client: TalkClient = createStandIn();
+/**
+ * Who answers. The API, when this build says the chat is live (plan 033);
+ * otherwise the stand-in, which calls nothing and says its answers are
+ * samples. Decided when the conversation starts, not per question.
+ */
+function defaultClient(): TalkClient {
+  if (!talkIsLive()) return createStandIn();
+  return createLiveClient({ baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000", getToken: getAccessToken });
+}
+
+let client: TalkClient = defaultClient();
 let timeoutMs = REPLY_TIMEOUT_MS;
 /** A visit's first state, which is also all the server ever has. */
 const EMPTY = blank(client);
@@ -201,7 +213,7 @@ export function skipAnswer(id: number): boolean {
 export function resetThread(options: { client?: TalkClient; timeoutMs?: number } = {}): void {
   if (pending) clearTimeout(pending.timer);
   pending = null;
-  client = options.client ?? createStandIn();
+  client = options.client ?? defaultClient();
   timeoutMs = options.timeoutMs ?? REPLY_TIMEOUT_MS;
   nextId = 1;
   agreed.clear();
@@ -280,7 +292,7 @@ function after(turn: Turn, reply: TalkReply | null): Turn {
       case "spoiler_warning":
         return moved("warning")(turn);
       case "resting":
-        return moved("resting")(turn);
+        return { id: turn.id, question: turn.question, state: "resting", opens: reply.opens };
     }
   } catch {
     // What came was not an answer (checkAnswer says so), or a quote in it was so malformed that the check broke on it.

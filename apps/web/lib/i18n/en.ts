@@ -181,6 +181,8 @@ export const en = {
   talkSpoilerSkip: "Do not show it",
   talkSpoilerSkipped: "The answer was not shown.",
   talkResting: "The chat is resting for today. It opens again tomorrow.",
+  talkRestingMonth: "The chat is resting for this month. It opens again next month.",
+  talkLiveNote: "Your questions are sent to an AI service to write the answers. RizalAI does not store them.",
   talkTooLong: (max: number) => `That is longer than ${max} characters. Shorten it, then send it again.`,
   talkCount: (n: number, max: number) => `${n} of ${max} characters`,
   talkFailed: "The answer did not arrive.",

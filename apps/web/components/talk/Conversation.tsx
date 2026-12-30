@@ -255,7 +255,8 @@ function Said({ turn, waiting, toBox, question }: EntryProps & { question: strin
         </>
       );
     case "resting":
-      return <p>{t.talkResting}</p>;
+      // A day's limit opens tomorrow; the month's budget, next month (plan 033).
+      return <p>{turn.opens === "next_month" ? t.talkRestingMonth : t.talkResting}</p>;
   }
 }
 

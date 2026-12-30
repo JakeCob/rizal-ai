@@ -92,6 +92,19 @@ Project rizal-ai (prj_8w7SXOY7QyyulSG2yo25RxvLkf2h) in the owner's personal scop
 4. Note the production domain Vercel assigns as `rizal-ai.vercel.app` and give it to the agent for CORS_ORIGINS. NEXT_PUBLIC values are inlined at build time: changing either needs a redeploy without the build cache.
 5. Open `https://rizal-ai.vercel.app` on the phone, start a lesson, and play it through. The service worker registers for the first time on this deploy (D25); a stale shell is fixed by the next deploy because the cache is network-first.
 
+## 4b. Opening the chat (plan 033, owner's word needed for each step)
+
+The chat is off until these are done, in this order. Each one changes production, so each needs the owner's go-ahead.
+
+1. The API is deployed with migration b4e6d2a81f37 (the release command runs it). Nothing changes for a visitor.
+2. Variables on the API service, set in the Railway dashboard by the owner, never in chat or GitHub: `OPENROUTER_API_KEY`, `LLM_PROVIDER=openrouter` (it may be set already), `EMBEDDINGS_PROVIDER=openrouter` (the owner's choice, 2026-12-30: one key for both), `TALK_MODEL=<the model the test set chose>`. Leave `TALK_ENABLED` unset for now.
+3. Load the sources once: `uv run rizalai talk-sources --embed`, through `railway ssh`. It stores the Life page's notes and embeds every passage that has no vector (some thousands, a few cents). It writes to source_passages only. It is not a seed and not a bootstrap: lessons, audio and learners are untouched, and it is safe to run again.
+4. Run the test set and read the reports: `uv run rizalai talk-eval --models <id>,<id> --out <folder>`. It asks each model the 50 questions of evals/talk/questions.yaml through the same search, prompt and checks as a visitor's, counts nothing against the limits, and costs what 50 to 100 model calls cost per model. It exits 1 unless every model passed the gate (declining, the rules, quotes, false premises). Nothing opens until a model passes the gate and the owner has read its Tagalog.
+5. `TALK_ENABLED=true` on the API. Then `NEXT_PUBLIC_TALK_LIVE=on` on Vercel, and a redeploy of the web. The chat's "every answer is a sample" note goes away with that build.
+6. Check on the first day: one real question on a phone; that the counts appear (`select * from talk_usage`); that two visitors on different networks get different address keys (if every row shares one key, the edge is not passing X-Real-IP and the per-address limit would cap the whole app at 50 a day: raise TALK_DAILY_PER_ADDRESS until it is fixed); the spend on the OpenRouter dashboard against the spend row.
+
+To close it again: docs/rollback.md, Plan 033.
+
 ## 5. Rotation and rollback
 
 Rotating SESSION_JWT_SECRET signs every learner out (their next visit becomes a new anonymous learner). Rolling back a deploy is a redeploy of the previous image on Railway, or promoting the previous deployment on Vercel. Migrations are forward-only in production. A CORS error on one endpoint while the others work usually means that endpoint returned an unhandled 500; read the API logs before touching the origin variables (docs/rollback.md).

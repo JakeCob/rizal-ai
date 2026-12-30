@@ -22,6 +22,11 @@ rizal-ai/
         srs/                FSRS scheduling over review_queue
         corpus/             source_passages retrieval (metadata, dense, sparse)
         generation/         reflection pipeline, validator, judge, cache
+        talk/               the chat with Piso (plan 033, D59): router.py (POST /talk and its switch),
+                            service.py (one question, start to end), search.py (retrieval by meaning),
+                            prompt.py, check.py (the quote check), limits.py (the counts),
+                            sources.py (the Life page's notes, and embedding what has no vector),
+                            evaluate.py (scores a model on evals/talk/questions.yaml)
         audio/              casting, TTS engines, encoder, rendering, publishing,
                             the audio store, GET /audio/{key} (plan 015)
         providers/          LLMClient, EmbeddingsClient protocols plus one
@@ -203,6 +208,19 @@ generated_content_cache
   model, prompt_version, created_at
 ```
 
+### The chat's counts
+
+```
+talk_usage
+  period             date            the day, or the first day of the month, in Manila
+  scope              text            user | addr | app | spend
+  key                text            a learner's id | a keyed hash of a network address | "all"
+  amount             bigint          messages, or for spend: millionths of a US dollar
+  primary key (period, scope, key)
+```
+
+No message is in it, or anywhere. source_passages also holds the site's notes on Rizal's life for the chat: work "life", translator "rizalai", chapter 0, in en and tl, loaded from content/sources/life.json by `rizalai talk-sources`.
+
 ## 4. Request flows
 
 Session: the browser calls POST /session/anonymous on first visit, keeps the token in localStorage, and sends it as a Bearer header on every call. Account linking is a later feature. The call is cross-origin (web on Vercel, API on Railway): the API allows the origins in CORS_ORIGINS plus an optional CORS_ORIGIN_REGEX for preview hostnames, with the Authorization, Content-Type and X-Timezone headers and no credentials (D36).
@@ -216,6 +234,8 @@ Reading: POST /lessons/{id}/read is sent when the story ends. It sets user_progr
 Completion: POST /lessons/{id}/complete runs one transaction: re-grade attempts, award XP, update streak in the learner's timezone, upsert user_progress, seed review_queue via FSRS. Server is the source of truth for every number the learner sees persist.
 
 Reflection: cache lookup by key. On miss, retrieve pinned passages plus 3 style-context passages, one structured Claude Opus 5 call returning {tl, en, quoted_spans}. Validator checks each quoted span is a verbatim substring of its cited passage; on failure regenerate once, then fall back to a passage-only card. Judge call scores register and naturalness. Row is published if citations are valid and score meets threshold, else fallback. A CLI command lists rows and rejects one, which busts the cache.
+
+Talk (plan 033, off unless TALK_ENABLED): POST /talk takes the question, the reader's language, the conversation so far (the browser keeps it; the server stores none) and whether the reader agreed to a spoiler. In order: the limits are read, and at one the reply is "resting"; the question is embedded and the closest passages are taken from three pools (Rizal's own text, the translation in the reader's language, the Life notes); if the closest is in a chapter the learner has not reached the reply is "spoiler_warning" and nothing was spent; the message is counted; the model is asked for {kind, text, quotes, used} at most twice; code checks every quote word for word against Rizal's own text and refuses other words in quotation marks; the reply lists the passages used with their sources. Two failed replies, or a failed service, are a 503, and the chat shows that no answer arrived.
 
 Mistakes cost nothing (D42). Home shows how many exercises are due and opens the practice screen; the API refuses an answer for one that is not due.
 

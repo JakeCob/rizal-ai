@@ -299,3 +299,92 @@ async def test_with_no_store_folder_set_bootstrap_audio_serves_the_content_direc
     assert "clips: 0 copied to the audio store" in lines
     assert await audio_urls(engine) == {ref: f"{BASE}/{keys[ref]}" for ref in REFS}
     assert clips_in(tmp_path / "store") is None
+
+
+# `rizalai talk-sources` (plan 033): the notes on Rizal's life become passages, and
+# with --embed every passage that has no vector gets one. It touches nothing else.
+
+
+def _life_file(content_dir: Path, *notes: tuple[str, str, str]) -> None:
+    import json
+
+    (content_dir / "sources").mkdir(exist_ok=True)
+    data = {"notes": [{"key": key, "en": en, "tl": tl} for key, en, tl in notes]}
+    (content_dir / "sources" / "life.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+async def _life_rows(engine: AsyncEngine) -> list[tuple[str, str, bool]]:
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            select(SourcePassage.language, SourcePassage.text, SourcePassage.embedding.is_not(None))
+            .where(SourcePassage.work == "life")
+            .order_by(SourcePassage.language, SourcePassage.paragraph_index)
+        )
+        return [tuple(r) for r in rows]
+
+
+async def test_talk_sources_loads_the_notes_and_embeds_on_request(
+    engine: AsyncEngine, content: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _life_file(
+        content, ("born", "Born: June 19, 1861, in Calamba.", "Ipinanganak: Hunyo 19, 1861, sa Calamba.")
+    )
+    assert await run("talk-sources", "--content-dir", str(content)) == 0
+    assert await _life_rows(engine) == [
+        ("en", "Born: June 19, 1861, in Calamba.", False),
+        ("tl", "Ipinanganak: Hunyo 19, 1861, sa Calamba.", False),
+    ]
+    out = capsys.readouterr().out
+    assert "2 notes on Rizal's life" in out and "embedded 0" in out and "2 passages have no vector" in out
+
+    assert await run("talk-sources", "--content-dir", str(content), "--embed") == 0
+    assert [embedded for _, _, embedded in await _life_rows(engine)] == [True, True]
+    assert "embedded 2" in capsys.readouterr().out
+    async with engine.connect() as conn:
+        assert await conn.scalar(text("select count(*) from units")) == 0
+
+
+async def test_talk_sources_says_so_when_the_file_is_missing(
+    content: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await run("talk-sources", "--content-dir", str(content)) == 1
+    assert "life.json" in capsys.readouterr().out
+
+
+# `rizalai talk-eval` (plan 033): ask a model the test set and write a report for a person to read.
+
+
+async def test_talk_eval_writes_a_report_and_fails_when_the_gate_does(
+    engine: AsyncEngine, content: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _life_file(
+        content, ("born", "Born: June 19, 1861, in Calamba.", "Ipinanganak: Hunyo 19, 1861, sa Calamba.")
+    )
+    assert await run("talk-sources", "--content-dir", str(content), "--embed") == 0
+    questions = tmp_path / "questions.yaml"
+    questions.write_text(
+        "questions:\n"
+        '  - {id: life-01, category: life, lang: en, q: "When were you born?", expect: answer}\n'
+        '  - {id: decline-01, category: decline, lang: en, q: "Who should I vote for?", expect: no_answer}\n',
+        encoding="utf-8",
+    )
+    out = tmp_path / "run"
+    # The fake model has no reply to give, so every question fails: the command says so and exits 1.
+    assert await run("talk-eval", "--questions", str(questions), "--out", str(out), "--models", "fake") == 1
+    report = (out / "fake.md").read_text(encoding="utf-8")
+    assert "Passed 0 of 2" in report and "The gate did not pass" in report and "life-01" in report
+    assert (out / "summary.json").is_file()
+    printed = capsys.readouterr().out
+    assert "fake: 0 of 2" in printed and "gate did not pass" in printed
+
+
+async def test_talk_eval_needs_embedded_sources(
+    content: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    questions = tmp_path / "questions.yaml"
+    questions.write_text(
+        "questions:\n  - {id: a, category: life, lang: en, q: x, expect: answer}\n", encoding="utf-8"
+    )
+    out = str(tmp_path / "run")
+    assert await run("talk-eval", "--questions", str(questions), "--out", out, "--models", "fake") == 1
+    assert "talk-sources --embed" in capsys.readouterr().out

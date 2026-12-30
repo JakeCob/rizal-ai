@@ -43,7 +43,8 @@ class Settings(BaseSettings):
     # Logging (tech debt 29): level for the rizalai loggers, applied at app creation.
     log_level: str = "INFO"
 
-    embeddings_provider: Literal["fake", "deepinfra"] = "fake"
+    # deepinfra needs EMBEDDINGS_API_KEY; openrouter uses OPENROUTER_API_KEY (D59).
+    embeddings_provider: Literal["fake", "deepinfra", "openrouter"] = "fake"
     embeddings_api_key: str = ""
     embeddings_model: str = "BAAI/bge-m3"
 
@@ -66,6 +67,21 @@ class Settings(BaseSettings):
     llm_model: str = ""
     openrouter_api_key: str = ""
     anthropic_api_key: str = ""
+
+    # The chat with Piso (plan 033, SPEC.md 4.2). Off until the owner opens it:
+    # with TALK_ENABLED unset, POST /talk answers 404 and no key is needed.
+    # TALK_MODEL names the chat's own model, which is not the reflection's:
+    # the chat is paid per message, out of a monthly budget. The limits are
+    # the spec's starting numbers. A school shares one network address, so
+    # the address's limit is several learners' worth.
+    talk_enabled: bool = False
+    talk_model: str = ""
+    talk_max_answer_tokens: int = 700
+    talk_daily_per_learner: int = 10
+    talk_daily_per_address: int = 50
+    talk_daily_app: int = 1000
+    talk_monthly_budget_usd: float = 10.0
+    talk_cost_fallback_usd: float = 0.01
 
     @model_validator(mode="after")
     def _railway_means_production(self) -> "Settings":
@@ -145,6 +161,19 @@ class Settings(BaseSettings):
             missing.append("OPENROUTER_API_KEY")
         elif self.llm_provider == "anthropic" and not self.anthropic_api_key.strip():
             missing.append("ANTHROPIC_API_KEY")
+        if self.talk_enabled:
+            # The chat calls a model and an embeddings service on every message:
+            # a fake of either answers nothing a reader can use.
+            if self.llm_provider == "fake":
+                missing.append("LLM_PROVIDER (TALK_ENABLED needs a real one)")
+            if not self.talk_model.strip():
+                missing.append("TALK_MODEL")
+            if self.embeddings_provider == "fake":
+                missing.append("EMBEDDINGS_PROVIDER (TALK_ENABLED needs a real one)")
+            elif self.embeddings_provider == "deepinfra" and not self.embeddings_api_key.strip():
+                missing.append("EMBEDDINGS_API_KEY")
+            elif self.embeddings_provider == "openrouter" and not self.openrouter_api_key.strip():
+                missing.append("OPENROUTER_API_KEY")
         if missing:
             raise ProductionConfigError(
                 f"ENV=production but these settings are unset, blank or local: {', '.join(missing)}"

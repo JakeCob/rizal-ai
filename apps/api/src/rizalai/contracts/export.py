@@ -14,6 +14,7 @@ from pydantic.json_schema import models_json_schema
 
 from rizalai.contracts.lesson import ComprehensionMC, LessonOut, ListenTap, SentenceAssembly, TranslateLine
 from rizalai.contracts.reflection import ReflectionOut
+from rizalai.contracts.talk import TalkIn, TalkOut
 from rizalai.contracts.tree import Tree
 from rizalai.contracts.user import UserOut
 from rizalai.progress.review import ReviewAnswerIn, ReviewAnswerOut, ReviewDueOut
@@ -35,6 +36,8 @@ TOP_LEVEL: list[type[BaseModel]] = [
     ReviewDueOut,
     ReviewAnswerIn,
     ReviewAnswerOut,
+    TalkIn,
+    TalkOut,
 ]
 
 

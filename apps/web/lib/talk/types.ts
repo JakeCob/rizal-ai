@@ -1,13 +1,14 @@
 /**
  * What the chat with Piso, the AI character that speaks as Rizal (D54), asks and is told (plan 023,
- * D50). These types are the web's own for now: the API has no contract for
- * the chat yet, against the rule that a contract is written in apps/api
- * first (tech debt 72). Plan 018 writes it; this file and the stand-in then
- * go, and the chat reads lib/types.generated.ts like the rest of the app.
+ * D50). The API's contract for the chat exists since plan 033
+ * (apps/api/src/rizalai/contracts/talk.py, generated into
+ * lib/types.generated.ts), and lib/talk/live.ts is where the two meet: it
+ * sends the generated request and turns the generated reply into these.
  *
- * They are shaped as that contract would be, so the move is a rename and not
- * a redesign. Field names are the API's snake_case, and a quote has the two
- * fields the voice card's QuotedSpan already has.
+ * These stay the conversation's own types because two things answer it, the
+ * API and the stand-in, and because the generated names for a reply's parts
+ * are a machine's. Field names are the API's snake_case, and a quote has
+ * the two fields the voice card's QuotedSpan already has.
  */
 
 /** The language a passage was written in, or translated into. */
@@ -70,7 +71,10 @@ export interface TalkRequest {
 export type TalkReply =
   | { status: "answered"; answer: TalkAnswer }
   | { status: "spoiler_warning" }
-  | { status: "resting" };
+  | { status: "resting"; opens?: RestingUntil };
+
+/** When a resting chat opens again: after a day's limit, or after the month's budget (plan 033). */
+export type RestingUntil = "tomorrow" | "next_month";
 
 /**
  * Whatever answers. The conversation knows only this, never who is behind

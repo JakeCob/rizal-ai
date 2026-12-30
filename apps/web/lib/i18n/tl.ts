@@ -195,6 +195,8 @@ export const tl: Messages = {
   talkSpoilerSkip: "Huwag ipakita",
   talkSpoilerSkipped: "Hindi ipinakita ang sagot.",
   talkResting: "Nagpapahinga muna ang usapan ngayong araw. Magbubukas ito ulit bukas.",
+  talkRestingMonth: "Nagpapahinga muna ang usapan ngayong buwan. Magbubukas ito ulit sa susunod na buwan.",
+  talkLiveNote: "Ipinapadala ang mga tanong mo sa isang serbisyong AI para maisulat ang mga sagot. Hindi iniimbak ng RizalAI ang mga ito.",
   talkTooLong: (max) => `Lampas ito sa ${max} karakter. Paikliin muna, saka ipadala ulit.`,
   talkCount: (n, max) => `${n} sa ${max} karakter`,
   talkFailed: "Hindi dumating ang sagot.",

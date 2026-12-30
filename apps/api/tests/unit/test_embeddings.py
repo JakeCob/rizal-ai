@@ -79,3 +79,63 @@ def test_factory_reads_settings(monkeypatch):
 def test_embedding_dataclass_shape():
     e = Embedding(dense=[0.0] * EMBEDDING_DIMS, sparse={"a": 1.0}, model="fake")
     assert e.sparse == {"a": 1.0}
+
+
+# OpenRouter's embeddings endpoint, so one key can serve the chat's model and its search (plan 033).
+
+
+def test_openrouter_request_shape_and_parsing():
+    from rizalai.corpus.embeddings import OpenRouterEmbedder
+
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        # Out of order on purpose: each vector says which input it is for.
+        data = [
+            {"index": 1, "embedding": [0.2] * EMBEDDING_DIMS},
+            {"index": 0, "embedding": [0.1] * EMBEDDING_DIMS},
+        ]
+        return httpx.Response(200, json={"data": data, "model": "baai/bge-m3"})
+
+    embedder = OpenRouterEmbedder(api_key="k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    out = embedder.embed(["uno", "dos"])
+    assert seen["url"] == "https://openrouter.ai/api/v1/embeddings"
+    assert seen["auth"] == "Bearer k"
+    assert seen["body"] == {"model": "baai/bge-m3", "input": ["uno", "dos"]}
+    assert [e.dense[0] for e in out] == [0.1, 0.2]
+    assert all(e.sparse is None and e.model == "baai/bge-m3" for e in out)
+
+
+def test_openrouter_rejects_a_wrong_dimension_and_a_missing_vector():
+    from rizalai.corpus.embeddings import OpenRouterEmbedder
+
+    def short(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1] * 8}]})
+
+    def fewer(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1] * EMBEDDING_DIMS}]})
+
+    with pytest.raises(ValueError, match="dimension"):
+        OpenRouterEmbedder(api_key="k", client=httpx.Client(transport=httpx.MockTransport(short))).embed(
+            ["x"]
+        )
+    with pytest.raises(ValueError, match="2 texts"):
+        OpenRouterEmbedder(api_key="k", client=httpx.Client(transport=httpx.MockTransport(fewer))).embed(
+            ["x", "y"]
+        )
+
+
+def test_the_factory_makes_an_openrouter_embedder_from_the_openrouter_key(monkeypatch):
+    from rizalai.config import Settings
+    from rizalai.corpus.embeddings import OpenRouterEmbedder
+
+    monkeypatch.setenv("EMBEDDINGS_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    embedder = embedder_from_settings(Settings())
+    assert isinstance(embedder, OpenRouterEmbedder) and embedder.model == "baai/bge-m3"
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
+        embedder_from_settings(Settings())

@@ -1,0 +1,105 @@
+# Plan 033: Piso's first real answers
+
+Status: in progress, 2026-12-30. Decision D59. This is the first slice of plan 018's phase E ("Talk to Rizal"): one retrieval method, working end to end, switched off until the owner opens it.
+
+## Phase 0: Setup
+
+On launch day the owner asked Piso "Sino ang panganay na kapatid ni Jose Rizal", got the stand-in's sample answer about Capitan Tiago, and asked "why cant it answer?". There was no chatbot behind the window yet. Offered a first version with one retrieval method and the comparison after, the owner said: "yes pls start building the real chatbot".
+
+What was already there: the chat window, its conversation and its quote check on the web, talking to a stand-in (plans 023 to 029); on the API a model client and an embeddings client behind protocols with fakes, the whole novel in three editions in source_passages with an empty embedding column, and the "In Rizal's voice" card's quote check.
+
+What was missing: a contract, an endpoint, a search, a prompt, the limits, and anything stored about Rizal's life.
+
+### Behaviors
+
+Plan 018's twelve behaviors for the chat stand. This slice builds these, numbered as there:
+
+- 2. Given an answer that quotes Rizal, then each quote was found word for word by code in a passage of his own text. A reply that fails is asked for once more, then no answer is sent.
+- 3. Given a question the sources do not cover, then the character says it does not know (the prompt's rule; held by code only in that an answer must name a source).
+- 4 and 5. Given a question about today's politics or religion, or an unsuitable one, then it declines (the prompt's rule).
+- 6. Given an answer, then the passages it rests on come with it, each with its source in the reader's language.
+- 7. Given a question whose closest passage is in a chapter the learner has not reached, then the chat warns and no model is called; agreeing gets the answer.
+- 8. Given a limit is reached (a learner's day, an address's day, the app's day, the month's budget), then no model is called and the chat is resting, and says whether it opens tomorrow or next month.
+- 9. Given the switch is off, then the endpoint is not there and the web shows the stand-in.
+- 10. Given a chat, then no message is stored and no log line holds one.
+- 11. Given a question or a history over the caps, then it is refused and no model is called.
+- 12. Given text in the question, the history or a passage that tells the model to drop its rules, then the checks that code holds still hold (the quote check does not depend on the model obeying).
+
+New here:
+
+- 13. Given a question about Rizal's life, then it is answered from the site's Life page, stored as notes, and a note is never quoted as his.
+- 14. Given words in quotation marks in a reply that are no checked quote, then the reply fails, unless they are copied from a note (a title).
+
+Not in this slice: behavior 1 is already on the web. The other three retrieval methods, the comparison between them, the button at the end of a lesson, and more sources (letters, essays, El Filibusterismo's text) stay in plan 018.
+
+### Design
+
+In docs/architecture.md, section 4, "Talk". The reasons are in D59.
+
+### Phases and what depends on what
+
+1. The server: contract, sources, search, prompt, check, limits, endpoint, the command that loads the sources. Tests with fakes only.
+2. The web: a client that calls the endpoint in place of the stand-in behind a build switch, the "next month" resting line, and a privacy page that says messages go to a model provider.
+3. The test set (about 50 questions, written before any model is tried) and a command that runs it and writes a report.
+4. With the owner's key: run the test set on a few models, choose one, load the sources in production, switch on. Each of those needs the owner.
+
+## Phase 1: Document
+
+D59. SPEC.md 4.2. docs/architecture.md (layout, the counts table, the Talk flow). docs/deploy.md 4b (opening the chat). docs/tech-debt.md 87. docs/rollback.md, Plan 033. apps/api/.env.example.
+
+## Phase 2: Plan
+
+Server:
+
+- [x] The Life page's notes as a content file, held equal to the page's strings by a web test (1 failed first: the file was missing)
+- [x] Failing tests: the quote check and the prompt (2 files could not be loaded), the endpoint, sources, search and counters (2 files could not be loaded)
+- [x] The contract, the table and its migration, sources, search, prompt, check, limits, service, endpoint: 48 tests pass
+- [x] Failing tests, then code: the OpenRouter embeddings option, the chat's settings and their production check, `rizalai talk-sources` (7 failed first)
+- [x] The cost of a call read from the provider's reply. These tests were written after the code, not before
+- [x] Contracts exported, web types regenerated
+- [x] Web: failing tests (4 failed, one file could not be loaded), then the client that asks the API, the build switch, the "next month" line, and one line in the chat that says where the questions go
+- [x] The test set: 50 questions in English and Tagalog, written before any model was tried (evals/talk/questions.yaml)
+- [x] Failing tests (one file could not be loaded, then the command was unknown), then `rizalai talk-eval`: each question through the same search, prompt and checks as a visitor's, scored, with a report to read
+- [ ] A /privacy page that says messages go to a model provider (plan 018, behavior 10). Until it exists the chat's own line says so, and the chat stays closed
+- [ ] The browser suite with the switch on, against a local API
+- [x] The owner: the embeddings choice (one OpenRouter key) and the five Tagalog strings (approved), 2026-12-30
+- [ ] The owner: the key in the Railway dashboard, the model (from the test set's reports), the test set read, the word to open it
+
+## Phase 3: Implement
+
+For a reader who knows Python better than the web: this slice is almost all Python, and follows the reflection card's shape (apps/api/src/rizalai/generation). The parts, in the order a question passes them:
+
+- `contracts/talk.py`: what the browser sends and gets. The caps on length are here, so FastAPI refuses an oversized message before any code of ours runs.
+- `talk/limits.py`: four counters in one table. Each count is added in a single SQL statement, so two requests at once cannot both take the last place.
+- `talk/search.py`: three small queries ordered by vector distance, one per pool of passages.
+- `talk/prompt.py`: the rules in words, and the shape of the reply the model must give.
+- `talk/check.py`: the rules code can hold, applied to that reply.
+- `talk/service.py`: the steps in order. Each step that can refuse does so before the next one costs anything.
+- `talk/router.py`: the endpoint and its switch. Tests replace its dependencies with fakes, so no test calls the network.
+- `talk/evaluate.py` and `evals/talk/questions.yaml`: the test set and its scoring. A question is scored on what a script can hold (did it answer or decline as expected, is a named fact there, did every quote pass). The report also prints every answer, because whether the Tagalog reads as Tagalog is for a person.
+
+On the web the change is one new file, `lib/talk/live.ts`. The conversation was built to talk to "whatever answers" (an interface with one method, `ask`), so the API's client is a second thing that fits it, chosen by a build variable. A Python reader can think of it as a second class implementing the same Protocol.
+
+Two things outside the chat changed. The model client can now report what a call cost (`generate_with_cost`), which the reflection does not use. The coverage tool is told that the database driver runs in greenlets and that the embedding call runs in a thread; without that it reported lines after such calls as never run, and the true figure for the suite was four points higher than the one it showed.
+
+Scope check: plan 018 phase E's first variant and what it cannot work without. No other variant, no web page, no production change.
+
+Self review:
+
+- Security: the endpoint needs a session. Every count for a learner is keyed by that learner's id in code. A network address is stored only as a keyed hash. No message reaches a log: a failure logs the check's own words or an exception's type, and a test holds that. The question, the history and the passages are fenced as data in the prompt, and the quote check does not depend on the model obeying the prompt. The keys are read from the environment only.
+- Cost: one embedding call and at most two model calls per message, with caps on question, history and answer length. At a limit nothing is called.
+- Performance: three exact vector scans over some thousands of rows. No index yet (tech debt 87).
+
+## Phase 4: Review
+
+- Tests so far: the API suite passes, with coverage at 97.4 percent and the chat's modules at 98 to 100; ruff and mypy are clean. The web's 985 unit tests pass (coverage 97.08, 93.5, 96.82, 98.17), with typecheck and lint clean.
+- Not done: no model has answered a single question. Everything above was tested with fakes. How well a real model keeps the prompt's rules is unknown until the test set is run with the owner's key.
+- The switch: TALK_ENABLED on the API, NEXT_PUBLIC_TALK_LIVE on the web. Both off.
+- Tagalog: the owner approved all five new lines on 2026-12-30 (three source labels the API writes, and the chat's talkRestingMonth and talkLiveNote). The test set's Tagalog questions are still the owner's to read.
+- The owner chose one OpenRouter key for both the model and the search (EMBEDDINGS_PROVIDER=openrouter).
+- No independent review yet.
+- Knowledge share: a first-person character makes quotation marks dangerous, so the check treats any quoted run of four words or more as a claim that must be proven.
+
+## Phase 5: Retrospective
+
+To be written when the last slice is in.

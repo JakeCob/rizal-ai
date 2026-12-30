@@ -73,7 +73,8 @@ export function Chat({ Body = "div", className }: { Body?: React.ElementType; cl
         <p id={TALK_LABEL_ID} className="text-foreground">
           {t.talkLabel}
         </p>
-        {sample && <p className={NOTE}>{t.talkSampleNote}</p>}
+        {/* Where the reader's words go, said where they are typed, once real answers are written (plan 033). */}
+        {sample ? <p className={NOTE}>{t.talkSampleNote}</p> : <p className={NOTE}>{t.talkLiveNote}</p>}
       </div>
       <Conversation Body={Body} box={box} />
       <Ask box={box} />

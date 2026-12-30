@@ -827,6 +827,199 @@
       "title": "SentenceAssembly",
       "type": "object"
     },
+    "TalkAnswer": {
+      "properties": {
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/TalkPassage"
+          },
+          "title": "Passages",
+          "type": "array"
+        },
+        "quotes": {
+          "items": {
+            "$ref": "#/$defs/TalkQuote"
+          },
+          "title": "Quotes",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "passages",
+        "quotes",
+        "text"
+      ],
+      "title": "TalkAnswer",
+      "type": "object"
+    },
+    "TalkExchange": {
+      "description": "An earlier question and the answer it got, as the browser kept them.",
+      "properties": {
+        "answer": {
+          "maxLength": 4000,
+          "title": "Answer",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 500,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer",
+        "question"
+      ],
+      "title": "TalkExchange",
+      "type": "object"
+    },
+    "TalkIn": {
+      "properties": {
+        "allow_spoilers": {
+          "default": false,
+          "title": "Allow Spoilers",
+          "type": "boolean"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/TalkExchange"
+          },
+          "maxItems": 6,
+          "title": "History",
+          "type": "array"
+        },
+        "lang": {
+          "enum": [
+            "en",
+            "tl"
+          ],
+          "title": "Lang",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "allow_spoilers",
+        "history",
+        "lang",
+        "question"
+      ],
+      "title": "TalkIn",
+      "type": "object"
+    },
+    "TalkOut": {
+      "description": "answered: the answer is there. spoiler_warning: no answer was written;\nthe same question with allow_spoilers true gets one. resting: a limit was\nreached, and opens says when the chat opens again.",
+      "properties": {
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TalkAnswer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "opens": {
+          "anyOf": [
+            {
+              "enum": [
+                "tomorrow",
+                "next_month"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opens"
+        },
+        "status": {
+          "enum": [
+            "answered",
+            "spoiler_warning",
+            "resting"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer",
+        "opens",
+        "status"
+      ],
+      "title": "TalkOut",
+      "type": "object"
+    },
+    "TalkPassage": {
+      "description": "One stored passage that an answer was written from.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "es",
+            "tl",
+            "en"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "language",
+        "source",
+        "text"
+      ],
+      "title": "TalkPassage",
+      "type": "object"
+    },
+    "TalkQuote": {
+      "description": "Words of the answer that are Rizal's own. The API sends one only\nafter finding it word for word in the passage it names, and the web\nchecks it again before marking it (D03, D50).",
+      "properties": {
+        "passage_id": {
+          "format": "uuid",
+          "title": "Passage Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "passage_id",
+        "text"
+      ],
+      "title": "TalkQuote",
+      "type": "object"
+    },
     "TranslateLine": {
       "additionalProperties": false,
       "description": "Translate a line in either direction from a word bank.",
