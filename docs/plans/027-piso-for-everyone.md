@@ -1,6 +1,6 @@
 # Plan 027: Piso is shown to every visitor
 
-Status: built and pushed, 2026-12-30. Decision D53. The owner asked for it on the day the site is shared, with the hidden chat of plans 023 and 026 merged (pull request 37).
+Status: merged and live, 2026-12-30 (pull request 39). Decision D53. The owner asked for it on the day the site is shared, with the hidden chat of plans 023 and 026 merged (pull request 37).
 
 ## Phase 0: Setup
 
@@ -89,3 +89,16 @@ Self review: the label lines are untouched and tested for the new visitor; no st
 No independent review was done: the change to the code is one function of twelve lines with sixteen unit tests, and the owner asked for it to go out the same day. That is a judgment, recorded as one.
 
 Not checked by anyone: a real phone, a screen reader heard by a person, and the hidden build in a browser.
+
+### After the merge
+
+GitHub's six checks passed on the pull request, and it was merged on the owner's word. On the live site, in a phone-sized browser with nothing stored: the coin button shows on /works and /chapters with its photograph, the window opens with both label lines, the Talk page shows the chat and no "Coming later", the front page has no button at its top, ?talk=off hides it all and the next page is still without it, and the console has no error.
+
+## Phase 5: Retrospective
+
+- What went well: the hidden switch of plan 023 made this a change to one function. Showing the chat to everyone was a new default, not a new feature, and the way back is a setting.
+- What went well: running the whole browser suite once with the chat on before deciding how the tests should start. It cost three minutes and turned "the pages are probably fine with the button" into something measured, and it found two tests that depended on timing.
+- What I got wrong: I read "merge the chatbot" as possibly meaning something that was already done, and it was right to ask, but my first two reports that day had not said plainly enough that merged and hidden is not the same as live. The owner had to ask twice to get what they wanted.
+- What I would not repeat: merging without the retrospective written. Plan 026 had its retrospective before the merge; this one was written after, on a branch of its own.
+- Left open, all in tech debt 83: the 50 kB every visitor now fetches, the moment of "Coming later" on the Talk page, baselines that do not picture the button, and no independent review.
+
