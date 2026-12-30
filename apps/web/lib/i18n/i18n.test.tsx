@@ -147,6 +147,8 @@ describe("the messages", () => {
     "navMenu",
     "talkCoinLicense",
     // A license's name is the same in every language (D52).
+    "privacyTitle",
+    // Tagalog says "privacy": phones and the sites a student uses name the page so (plan 033).
   ]);
 
   it("are all translated", () => {
@@ -202,6 +204,19 @@ describe("the messages", () => {
     // through (undefined is not the English), so both are spelled out here.
     expect(en.aiVoicesNote).toBe("The voices here are AI-generated, not recordings of real people.");
     expect(tl.aiVoicesNote).toBe("Gawa ng AI ang mga boses dito, hindi boses ng totoong tao.");
+  });
+
+  it("say where a question to Piso goes, and that it is not stored (plan 033; plan 018, behavior 10)", () => {
+    // "are all translated" lets a missing Tagalog line through, so the notice's two texts are held here.
+    expect(en.privacyTalkLive).toMatch(/sent to an AI service \(OpenRouter/);
+    expect(en.privacyTalkLive).toMatch(/does not store your messages/);
+    expect(tl.privacyTalkLive).toMatch(/ipinapadala .* sa isang serbisyong AI \(ang OpenRouter/);
+    expect(tl.privacyTalkLive).toMatch(/Hindi iniimbak ng RizalAI ang mga mensahe mo/);
+    expect(en.privacyTalkSample).toMatch(/does not leave your browser/);
+    expect(tl.privacyTalkSample).toMatch(/Hindi lumalabas sa browser mo/);
+    const keys = (Object.keys(en) as (keyof typeof en)[]).filter((key) => key.startsWith("privacy"));
+    expect(keys.length).toBeGreaterThan(15);
+    for (const key of keys) expect(tl[key], key).toEqual(expect.stringMatching(/\S/));
   });
 
   it("count right", () => {

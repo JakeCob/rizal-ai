@@ -60,7 +60,8 @@ Server:
 - [x] Web: failing tests (4 failed, one file could not be loaded), then the client that asks the API, the build switch, the "next month" line, and one line in the chat that says where the questions go
 - [x] The test set: 50 questions in English and Tagalog, written before any model was tried (evals/talk/questions.yaml)
 - [x] Failing tests (one file could not be loaded, then the command was unknown), then `rizalai talk-eval`: each question through the same search, prompt and checks as a visitor's, scored, with a report to read
-- [ ] A /privacy page that says messages go to a model provider (plan 018, behavior 10). Until it exists the chat's own line says so, and the chat stays closed
+- [x] Failing tests (the page's file could not be loaded; 7 failed), then a /privacy page in English and Tagalog that says what is kept and where a question to Piso goes (plan 018, behavior 10)
+- [ ] The owner: the privacy page's Tagalog
 - [ ] The browser suite with the switch on, against a local API
 - [x] The owner: the embeddings choice (one OpenRouter key) and the five Tagalog strings (approved), 2026-12-30
 - [ ] The owner: the key in the Railway dashboard, the model (from the test set's reports), the test set read, the word to open it
@@ -99,6 +100,16 @@ Self review:
 - The owner chose one OpenRouter key for both the model and the search (EMBEDDINGS_PROVIDER=openrouter).
 - No independent review yet.
 - Knowledge share: a first-person character makes quotation marks dangerous, so the check treats any quoted run of four words or more as a claim that must be proven.
+
+### The privacy page (the fourth slice)
+
+- What it says was checked before it was written, against the code and against the live site: a browser going through seven pages and a lesson talked to two hosts only (the pages' and the API's), was given no cookie, and kept one thing, the session. The server keeps what db/models.py holds under a user id: chapters read, attempts with their answers and times, and a time zone.
+- The chat's part has two texts, chosen by the same build switch as the chat itself (NEXT_PUBLIC_TALK_LIVE), so the page and the chat change in one deploy and neither can say what is true of the other.
+- It names OpenRouter. If the model provider changes, privacyTalkLive changes in the same pull request (docs/deploy.md, section 4b).
+- Where the link is: in the contact band's small print, on the front page and on the Contact page. It was first put in the menu at the foot of every page, and seven browser tests failed, the layout gate among them: a seventh entry wraps that menu onto another line on a phone, which moves every page. A layout change of every page for one link was not meant, so the link went where the site's other small print is. A link from inside the chat was tried too and taken out: the chat's files may not import from Next, and its keyboard order (conversation, text box, Send) is held by tests.
+- For a Python reader: the page is three files, as every page here is. `app/privacy/layout.tsx` is the tab's title (it runs on the server), `app/privacy/page.tsx` is the page's frame, and `components/privacy/PrivacyNotice.tsx` is the text, which reads every sentence from the two string files.
+- It makes no claim about the law. Plan 018 asks that someone who knows the Data Privacy Act reads the notice before a class uses the app; that still stands.
+- Tests: 994 unit tests pass (coverage 97.1, 93.51, 96.84, 98.18), typecheck and lint clean; the browser suite on the Turbopack dev server, 158 passed, 79 skipped.
 
 ## Phase 5: Retrospective
 

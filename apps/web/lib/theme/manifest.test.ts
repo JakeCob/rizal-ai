@@ -70,12 +70,14 @@ describe("manifest.json", () => {
 describe("sw.js", () => {
   const sw = readFileSync(path.join(WEB, "public/sw.js"), "utf8");
   it("bumps the shell cache and holds the header mark", () => {
-    expect(sw).toMatch(/const CACHE = "rizalai-shell-v12";/);
+    expect(sw).toMatch(/const CACHE = "rizalai-shell-v13";/);
     const shell = sw.match(/const SHELL = (\[[^\]]*\]);/)?.[1] ?? "[]";
     const list = JSON.parse(shell) as string[];
     expect(list).toEqual(expect.arrayContaining(["/", "/manifest.json", "/icon.png", "/logo/mark-64.png", "/logo/mark-128.png"]));
     // The pages of the menu (plan 021) open from the shell too.
     expect(list).toEqual(expect.arrayContaining(["/works", "/life", "/talk", "/quiz", "/contact"]));
+    // And the privacy page (plan 033), so the installed app can show it.
+    expect(list).toContain("/privacy");
     for (const f of list.filter((x) => x !== "/")) {
       expect(existsSync(path.join(WEB, "public", f)) || existsSync(path.join(WEB, "app", f)), f).toBe(true);
     }

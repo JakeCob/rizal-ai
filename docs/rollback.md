@@ -78,6 +78,8 @@ Web only. A visitor sees none of it, so for a visitor there is nothing to take b
 
 ### Plan 033 (Piso's first real answers)
 
+The privacy page alone (web only): revert its pull request's merge commit and bump the service worker cache name (public/sw.js and the number in lib/theme/manifest.test.ts). Do not take the page away while the chat is open: plan 018 asks for it.
+
 The switch is the way back. API: unset TALK_ENABLED on Railway (or set it to false) and redeploy; POST /talk answers 404 again and no model or embeddings service is called. Web: unset NEXT_PUBLIC_TALK_LIVE on Vercel and redeploy; the chat talks to its stand-in again and says each answer is a sample. Either one alone is enough to stop real answers: the web falls back to "no answer arrived" if only the API is off, so turn the web's off as well.
 
 The migration b4e6d2a81f37 adds one table, talk_usage, which only the chat reads. It can stay when the code is reverted. To remove it: `uv run alembic downgrade 9d3f0a71c5e2`.

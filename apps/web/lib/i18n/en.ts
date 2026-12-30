@@ -263,6 +263,27 @@ export const en = {
   lifeLast3: "A military court tried him on December 26 on charges of rebellion, sedition and illegal association, and sentenced him to death. He was shot at Bagumbayan on the morning of December 30, 1896.",
   lifeAtAGlance: "His life in five dates",
   lifeCorrections: "These pages follow the standard biographies. If you see a mistake, please tell us.",
+  // The privacy page (plan 033). Each sentence was checked against the code or the live site: change them together.
+  privacyTitle: "Privacy",
+  privacyAbout: "What RizalAI knows about you, in plain words. In short: no account, no name, no email, no ads, and nothing that follows you around.",
+  privacyAccountTitle: "No account",
+  privacyAccount: "You do not sign up. RizalAI never asks for your name, your email, your school or your birthday.",
+  privacyBrowserTitle: "What your browser keeps",
+  privacyBrowser: "On your first visit RizalAI makes a random id, so that what you have read stays with this browser. Kept beside it: your language, light or dark, and whether the chat with Piso is open. Clear this site's data in your browser and all of it is gone, along with the tie to your progress.",
+  privacyServerTitle: "What the server keeps",
+  privacyServer: "Under that random id: which chapters you have read, your quiz answers and scores, when you did them, and your time zone, so that your day ends at your own midnight. Nothing in it says who you are.",
+  privacyHostsTitle: "The companies that host the site",
+  privacyHosts: "Like any website, the companies that host RizalAI (Vercel for the pages, Railway for the server and the database) see your network address each time your browser connects, and keep their own logs.",
+  privacyTalkTitle: "Talking with Piso",
+  privacyTalkSample: "For now Piso gives sample answers that are already written into the site. What you type does not leave your browser.",
+  privacyTalkLive: "When you ask Piso a question, the question and the last few turns of that conversation are sent to an AI service (OpenRouter, which passes them to the company that runs the model) so the answer can be written. They handle it under their own rules. RizalAI does not store your messages and does not write them in its logs. It keeps counts only: how many questions were asked today, under your random id and under a scrambled form of your network address, not the address itself. So do not type your name, your home address or anything private into the chat.",
+  privacyFeedbackTitle: "Feedback",
+  privacyFeedback: "The feedback link opens another site. What you write there falls under that site's rules, and may be public.",
+  privacyNoAdsTitle: "No ads, no trackers",
+  privacyNoAds: "RizalAI has no ads, no analytics and no trackers, and sells nothing. It does not ask for your location. To pick the first language it only looks at your device's time zone.",
+  privacyAskTitle: "Questions, or leaving",
+  privacyAsk: "RizalAI does not know who you are, so it cannot look up your records by your name. To cut the tie yourself, clear this site's data in your browser: the records stay on the server, but nothing links them to you or to your browser any more. For anything else, write through the Contact page.",
+  privacyUpdated: "Last updated: December 30, 2026.",
 };
 
 export type Messages = typeof en;
