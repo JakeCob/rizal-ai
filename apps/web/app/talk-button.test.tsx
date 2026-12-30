@@ -98,7 +98,7 @@ function onScreen(el: Element, isIntersecting: boolean) {
   return watching.length;
 }
 
-const roundButton = () => screen.queryByRole("button", { name: "Talk to Rizal" });
+const roundButton = () => screen.queryByRole("button", { name: "Talk to Piso" });
 const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const holder = () => document.querySelector('[data-talk="holder"]')!;
 const AT_THE_FOOT = "bottom-[max(0px,calc(env(safe-area-inset-bottom)-1rem))]";
@@ -139,7 +139,7 @@ describe("with the chat on, the pages of the menu", () => {
   it.each(["/works", "/life", "/quiz", "/contact"] as const)("%s has one round button, after its content and before its foot menu", async (path) => {
     chatOn();
     open(path);
-    const button = await screen.findByRole("button", { name: "Talk to Rizal" });
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     expect(document.querySelectorAll("#talk-button")).toHaveLength(1);
     const main = screen.getByRole("main");
     expect(main).not.toContainElement(button);
@@ -187,7 +187,7 @@ describe("with the chat on, the front page", () => {
     stubObserver();
     chatOn();
     open("/life");
-    expect(await screen.findByRole("button", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Talk to Piso" })).toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: "Start reading" })) expect(link).not.toHaveAttribute("data-talk-waits");
   });
 });
@@ -197,7 +197,7 @@ describe("with the chat on, the contents page", () => {
     stubWidth(900);
     chatOn();
     open("/chapters");
-    const button = await screen.findByRole("button", { name: "Talk to Rizal" });
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     expect(document.querySelectorAll("#talk-button")).toHaveLength(1);
     const main = screen.getByRole("main");
     expect(main).toContainElement(button);
@@ -222,7 +222,7 @@ describe("with the chat on, the contents page", () => {
     expect(roundButton()).toBeNull();
     expect(document.querySelector("[data-talk]")).toBeNull();
     await act(async () => arrive(MOCK_TREE));
-    expect(await screen.findByRole("button", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Talk to Piso" })).toBeInTheDocument();
     expect(holder()).toHaveClass(ON_READING_BAR);
   });
 
@@ -231,7 +231,7 @@ describe("with the chat on, the contents page", () => {
     chatOn();
     api.getTree.mockResolvedValue(allRead());
     open("/chapters");
-    const button = await screen.findByRole("button", { name: "Talk to Rizal" });
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     expect(screen.getByRole("main")).toContainElement(button);
     expect(screen.queryByRole("link", { name: /Start reading|Continue reading/ })).toBeNull();
     expect(holder()).toHaveClass(AT_THE_FOOT);
@@ -244,7 +244,7 @@ describe("with the chat on, the contents page", () => {
     api.getTree.mockRejectedValue(new Error("down"));
     open("/chapters");
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Talk to Piso" })).toBeInTheDocument();
     expect(holder()).toHaveClass(AT_THE_FOOT);
   });
 
@@ -252,7 +252,7 @@ describe("with the chat on, the contents page", () => {
     stubWidth(1280);
     chatOn();
     open("/chapters");
-    const button = await screen.findByRole("button", { name: "Talk to Rizal" });
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     await screen.findAllByText("0 of 1 chapters read");
     expect(document.querySelectorAll("#talk-button")).toHaveLength(1);
     expect(document.querySelectorAll('[data-talk="strip"]')).toHaveLength(1);

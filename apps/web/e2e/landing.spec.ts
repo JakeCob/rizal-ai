@@ -97,7 +97,7 @@ test("the menu at the foot reaches every page on a phone, with no sideways scrol
   const pages = [
     ["Works", "/works", "The novels"],
     ["Life", "/life", "Meet José Protacio Rizal Mercado y Alonso Realonda"],
-    ["Talk", "/talk", "Talk to Rizal"],
+    ["Talk", "/talk", "Talk to Piso"],
     ["Quiz", "/quiz", "Quizzes"],
     ["Contact", "/contact", "Contact"],
     ["Home", "/", TITLE],

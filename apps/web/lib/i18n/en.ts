@@ -149,23 +149,23 @@ export const en = {
   quizLocked: "Opens after the chapters before it",
   quizEmpty: "No quizzes yet. More chapters are being written.",
   backToQuizzes: "Back to quizzes",
-  talkTitle: "Talk to Rizal",
-  talkAbout: "Ask about his life and his books, and an AI character answers as Rizal. What it says will not be his own words.",
-  // The chat with an AI character of Rizal: the round button, the window and the conversation (plan 023, D50).
+  talkTitle: "Talk to Piso",
+  talkAbout: "Piso is our AI guide: a talking one peso coin, the coin with Rizal's face on it. Ask it about Rizal's life and his books. Its answers are its own words, never Rizal's.",
+  // The chat with Piso, an AI guide drawn as a talking one peso coin: the round button, the window and the conversation (plans 023 and 026, D50, D51).
   // talkTitle above is also the round button's name and the window's title.
   talkClose: "Close the chat",
   /** On every chat screen, and what a screen reader hears before the first answer (plan 018, behavior 1). */
-  talkLabel: "You are talking to an AI character, not to Rizal. Its answers are not his own words. Only a marked quote is his, with its source beside it.",
+  talkLabel: "Piso is an AI guide, not Rizal. Its answers are its own words. Only a marked quote is Rizal's, with its source beside it.",
   /** Shown only while the chat answers from the stand-in. */
   talkSampleNote: "Test version: every answer here is a sample.",
   talkLog: "Conversation",
-  talkEmpty: "Ask about his life, his travels or his two novels.",
+  talkEmpty: "Ask Piso about Rizal's life, his travels or his two novels.",
   talkBox: "Your question",
-  talkBoxHint: "Ask about his life or his books",
+  talkBoxHint: "Ask about Rizal's life or his books",
   talkSend: "Send",
   /** Who speaks, at the start of every line of the conversation. */
   talkYou: "You",
-  talkRizal: "Rizal, AI character",
+  talkPiso: "Piso, AI guide",
   talkWriting: "Writing an answer",
   /** Spoken by a screen reader before and after a quote; never shown. */
   talkQuoteStart: "Rizal's own words begin.",

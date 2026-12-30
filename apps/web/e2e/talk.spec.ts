@@ -68,7 +68,7 @@ const SIZES = [
 ] as const;
 const PAGES = ["/", "/works", "/life", "/quiz", "/contact", "/chapters"] as const;
 
-const sheet = (page: Page) => page.getByRole("dialog", { name: "Talk to Rizal" });
+const sheet = (page: Page) => page.getByRole("dialog", { name: "Talk to Piso" });
 
 test("the test link turns the chat on, it stays on, and ?talk=off ends it", async ({ page }) => {
   await page.goto("/works");
@@ -221,7 +221,7 @@ test("a tap opens the sheet, which holds the page behind it, and four ways close
   // Opened by touch: the focus is on the sheet itself, so the phone's keyboard stays down.
   await expect(dialog).toBeFocused();
   await expect(dialog.getByRole("textbox", { name: "Your question" })).not.toBeFocused();
-  await expect(dialog).toHaveAccessibleDescription(/^You are talking to an AI character, not to Rizal\./);
+  await expect(dialog).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
   await expect(dialog.getByText("Test version: every answer here is a sample.")).toBeVisible();
 
   // It rises from the foot of the screen (200ms), and rests there as wide as the screen.
@@ -530,7 +530,7 @@ const QUOTE = "su casa, como su país, no cerraba las puertas á nadie, como no 
 test("in the sheet, a question sent with Send shows at once, then Writing an answer, then the answer with its quote marked and its source named", async ({ page }) => {
   const { dialog, log, box, send } = await openTalk(page);
   await expect(log).toBeEmpty();
-  await expect(dialog.getByText("Ask about his life, his travels or his two novels.")).toBeVisible();
+  await expect(dialog.getByText("Ask Piso about Rizal's life, his travels or his two novels.")).toBeVisible();
   // With nothing typed, Send says it is unavailable, and a tap on it sends nothing.
   await expect(send).toHaveAttribute("aria-disabled", "true");
   // force: Playwright will not press a control that says it is unavailable, and a finger will.
@@ -555,14 +555,14 @@ test("in the sheet, a question sent with Send shows at once, then Writing an ans
   await expect(log.getByText("Writing an answer")).toBeVisible();
   await expect(box).toHaveValue("");
   await expect(box).toBeFocused();
-  await expect(dialog.getByText("Ask about his life, his travels or his two novels.")).toHaveCount(0);
+  await expect(dialog.getByText("Ask Piso about Rizal's life, his travels or his two novels.")).toHaveCount(0);
 
   // The answer follows, whole, as one new entry that starts with who speaks.
-  const answer = log.locator('[data-says="rizal"][data-state="answered"]');
+  const answer = log.locator('[data-says="piso"][data-state="answered"]');
   await expect(answer).toBeVisible();
   await expect(log.getByText("Writing an answer")).toHaveCount(0);
   expect(await seen()).toEqual(["you: Who was Capitan Tiago?", "rizal: writing", "rizal: answered"]);
-  await expect(answer.locator("p").first()).toHaveText("Rizal, AI character");
+  await expect(answer.locator("p").first()).toHaveText("Piso, AI guide");
   await expect(answer).toContainText("This is a sample answer, written to try out the chat.");
 
   // The quote is marked, in Spanish, between words only a screen reader speaks, with its source beside it.
@@ -617,9 +617,9 @@ test("a question with the word spoiler gets a warning first, and the answer only
   await expect(box).toBeFocused();
   expect(await log.locator("[data-says]").evaluateAll((entries) => entries.map((entry) => `${(entry as HTMLElement).dataset.says} ${(entry as HTMLElement).dataset.state ?? ""}`.trim()))).toEqual([
     "you",
-    "rizal skipped",
+    "piso skipped",
     "you",
-    "rizal answered",
+    "piso answered",
   ]);
 });
 
@@ -705,9 +705,9 @@ test("the Talk page shows the chat in the page with the test link, and Coming la
   const log = page.getByRole("log", { name: "Conversation" });
   await expect(log).toBeVisible();
   await expect(page.getByText("Coming later")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Talk to Rizal");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Talk to Piso");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByText("You are talking to an AI character, not to Rizal.")).toBeVisible();
+  await expect(page.getByText(/^Piso is an AI guide, not Rizal\./)).toBeVisible();
   // One chat, in the page: no dialog, no round button.
   await expect(page.getByRole("log")).toHaveCount(1);
   await expect(page.getByRole("textbox")).toHaveCount(1);

@@ -1,6 +1,6 @@
 /**
  * Behaviors (plan 023): the round button and the place it rests in.
- * - 5: a button element named "Talk to Rizal", 56px and round, with the one id every page's button
+ * - 5: a button element named "Talk to Piso", 56px and round, with the one id every page's button
  *   carries; nothing at all before the window can hear a press
  * - the place: a strip 88px tall in the page's flow, then a holder with no height that sticks to
  *   the foot of the screen and carries the button, so nothing but the button lies over the page
@@ -72,7 +72,7 @@ const startIs = (onScreen: boolean) => act(() => seen!([{ isIntersecting: onScre
 
 const strip = () => document.querySelector('[data-talk="strip"]');
 const holder = () => document.querySelector('[data-talk="holder"]');
-const button = () => screen.queryByRole("button", { name: "Talk to Rizal" });
+const button = () => screen.queryByRole("button", { name: "Talk to Piso" });
 
 beforeEach(() => {
   Object.assign(screenSize, { width: 390, height: 664 });
@@ -95,7 +95,17 @@ describe("the round button", () => {
     expect(button()).toBeInTheDocument();
   });
 
-  it("is a round button of 56px named Talk to Rizal, with the id every page's button carries", () => {
+  it("shows Piso, a drawn coin, as a picture that a screen reader passes over (plan 026)", () => {
+    render(<TalkButton />);
+    const coin = button()!.querySelector("svg[data-piso]");
+    expect(coin).not.toBeNull();
+    expect(coin).toHaveAttribute("aria-hidden", "true");
+    // One picture, and it fills the round button: no icon beside it.
+    expect(button()!.querySelectorAll("svg")).toHaveLength(1);
+    expect(coin).toHaveClass("size-full");
+  });
+
+  it("is a round button of 56px named Talk to Piso, with the id every page's button carries", () => {
     render(<TalkButton />);
     const b = button()!;
     expect(b.tagName).toBe("BUTTON");
@@ -173,8 +183,8 @@ describe("the round button", () => {
     const classes = button()!.className;
     expect(classes).toContain("focus-visible:outline-(--bar-gold)");
     expect(classes).toMatch(/focus-visible:shadow-\[[^\]]*0_0_0_6px_var\(--bar\)\]/);
-    expect(classes).toContain("bg-(--bar)");
-    expect(classes).toContain("text-(--bar-gold)");
+    // The coin is the whole button (plan 026): no border, background or inner lines of the button's own.
+    expect(classes).not.toMatch(/(^|\s)(border|bg-|shadow-\[inset)/);
     expect(classes).not.toMatch(/(^|\s)shadow-(sm|md|lg|xl)/);
   });
 });

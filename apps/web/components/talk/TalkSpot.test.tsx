@@ -2,7 +2,7 @@
  * Behaviors (plan 023): the round button's place in a page, and the chat's place at the root.
  * - 1: with the chat off both are nothing at all, and neither the button's file, the window's file nor
  *   the dialog library is ever asked for
- * - 5: with the chat on, there is one button, named "Talk to Rizal", with the id every page's button
+ * - 5: with the chat on, there is one button, named "Talk to Piso", with the id every page's button
  *   carries, and the first press on it opens the window; a spot outside the root's host is nothing
  * - 2: the chat goes off with the switch, and nothing of it is left in the page
  * - 34: what every page loads for the chat is four small files that import nothing but React and
@@ -98,19 +98,19 @@ describe("with the chat on", () => {
     turn(true);
     const user = userEvent.setup();
     render(<Page />);
-    const button = await screen.findByRole("button", { name: "Talk to Rizal" });
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     expect(screen.getAllByRole("button")).toEqual([button]);
     expect(button).toHaveAttribute("id", "talk-button");
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(button);
-    expect(await screen.findByRole("dialog", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Talk to Piso" })).toBeInTheDocument();
   });
 
   it("goes off with the switch, and leaves nothing in the page", async () => {
     turn(true);
     const { container } = render(<Page />);
-    expect(await screen.findByRole("button", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Talk to Piso" })).toBeInTheDocument();
     act(() => turn(false));
     expect(container.innerHTML).toBe("<main><p>the page</p></main>");
     expect(document.querySelector("[data-talk], #talk-button, [role=dialog]")).toBeNull();

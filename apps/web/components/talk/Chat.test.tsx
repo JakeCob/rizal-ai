@@ -1,7 +1,7 @@
 /**
  * Behaviors (plan 023), the chat's outer shape only; the conversation is in Conversation.test.tsx and the
  * text box's sending in Ask.test.tsx.
- * - 19: the line that says this is an AI character comes first, carries the id the window points
+ * - 19: the line that says Piso is an AI guide comes first, carries the id the window points
  *   at as its description, and is tied to the text box as well; the stand-in's note follows it
  * - the conversation is a log, named, polite, in the page before the first message, reachable by
  *   keyboard so that it can be scrolled, and it is the only part that scrolls
@@ -18,12 +18,12 @@ import { Chat, TALK_BOX_ID, TALK_LABEL_ID } from "./Chat";
 afterEach(() => act(() => resetThread()));
 
 describe("the chat's outer shape", () => {
-  it("says first that this is an AI character, then that the answers are samples", () => {
+  it("says first that Piso is an AI guide, then that the answers are samples", () => {
     const { container } = render(<Chat />);
     const label = document.getElementById(TALK_LABEL_ID)!;
     expect(TALK_LABEL_ID).toBe("talk-label");
     expect(label.tagName).toBe("P");
-    expect(label).toHaveTextContent("You are talking to an AI character, not to Rizal. Its answers are not his own words. Only a marked quote is his, with its source beside it.");
+    expect(label).toHaveTextContent("Piso is an AI guide, not Rizal. Its answers are its own words. Only a marked quote is Rizal's, with its source beside it.");
     const note = screen.getByText("Test version: every answer here is a sample.");
     const log = screen.getByRole("log", { name: "Conversation" });
     const box = screen.getByRole("textbox", { name: "Your question" });
@@ -65,7 +65,7 @@ describe("the chat's outer shape", () => {
     expect(box.tagName).toBe("TEXTAREA");
     expect(box).toHaveAttribute("id", TALK_BOX_ID);
     expect(box).toHaveAttribute("aria-describedby", TALK_LABEL_ID);
-    expect(box).toHaveAttribute("placeholder", "Ask about his life or his books");
+    expect(box).toHaveAttribute("placeholder", "Ask about Rizal's life or his books");
     expect(box).toHaveClass("text-base");
     const send = screen.getByRole("button", { name: "Send" });
     expect(send).toHaveAttribute("type", "submit");

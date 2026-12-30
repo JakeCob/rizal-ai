@@ -158,6 +158,19 @@ describe("the messages", () => {
     for (const messages of [en, tl]) expect(JSON.stringify(messages) + Object.values(messages).map(String).join()).not.toMatch(/\u2014|\\u2014/);
   });
 
+  it("name Piso as the one who speaks in the chat, an AI guide and never Rizal (D51)", () => {
+    for (const messages of [en, tl]) {
+      expect(messages.talkPiso).toMatch(/^Piso, .*AI/);
+      expect(messages.talkPiso).not.toMatch(/Rizal/);
+      expect(messages.talkTitle).toMatch(/Piso$/);
+      for (const line of [messages.talkLabel, messages.talkAbout]) expect(line).toMatch(/Piso.*AI|AI.*Piso/);
+    }
+    expect(en.talkLabel).toMatch(/not Rizal/);
+    expect(tl.talkLabel).toMatch(/hindi si Rizal/);
+    expect(en.talkAbout).toMatch(/never Rizal's/);
+    expect(tl.talkAbout).toMatch(/hindi kay Rizal/);
+  });
+
   it("say that the voices are AI-generated", () => {
     // Plan 015, decision 9. "are all translated" lets a missing Tagalog line
     // through (undefined is not the English), so both are spelled out here.

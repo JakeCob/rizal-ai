@@ -37,7 +37,7 @@ function useSample(): boolean {
  * text box with Send. The conversation itself lives in lib/talk/thread.ts,
  * outside every component, so the window and the Talk page show the same one.
  *
- * From the top: the line that says this is an AI character and not Rizal's
+ * From the top: the line that says Piso is an AI guide and not Rizal, and that its answers are not Rizal's
  * own words (SPEC.md 4.2), the stand-in's note while the answers are samples,
  * the conversation, and the text box with Send. No title and no close button:
  * the window and the Talk page each have their own.

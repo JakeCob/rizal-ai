@@ -13,7 +13,7 @@ const TITLES = [
   ["/chapters", "Noli Me Tángere | RizalAI"],
   ["/works", "Works | RizalAI"],
   ["/life", "José Rizal, 1861 to 1896 | RizalAI"],
-  ["/talk", "Talk to Rizal | RizalAI"],
+  ["/talk", "Talk to Piso | RizalAI"],
   ["/quiz", "Quizzes | RizalAI"],
   ["/contact", "Contact | RizalAI"],
   [LESSON, "RizalAI"],

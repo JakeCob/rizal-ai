@@ -41,7 +41,7 @@ rizal-ai/
       components/
         runner/             one component per exercise type, state machine
         tree/
-        talk/               the chat with an AI character of Rizal (plan 023, hidden):
+        talk/               the chat with Piso, an AI guide drawn as a talking one peso coin (plans 023 and 026, hidden):
                             TalkHost reads the switch at the root, TalkSpot marks the
                             round button's place in a page, TalkWindow is the sheet or
                             corner window, Chat is the conversation and its text box.

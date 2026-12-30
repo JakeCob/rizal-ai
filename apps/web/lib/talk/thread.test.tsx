@@ -1,6 +1,6 @@
 /**
  * Behaviors (plan 023, behaviors 16, 22, 24 and 27 to 31): the conversation
- * with the AI character, kept in memory only.
+ * with Piso, the AI guide, kept in memory only.
  * - it starts empty, the server's answer is empty, and every screen that
  *   reads it shows the same conversation, also after a move to another page
  * - the half-typed text is kept with it

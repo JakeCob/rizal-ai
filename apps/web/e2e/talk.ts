@@ -5,7 +5,7 @@
 import { expect, type Page } from "@playwright/test";
 
 /** The round button, by its name in either language. */
-export const roundButton = (page: Page) => page.getByRole("button", { name: /^(Talk to Rizal|Kausapin si Rizal)$/ });
+export const roundButton = (page: Page) => page.getByRole("button", { name: /^(Talk to Piso|Kausapin si Piso)$/ });
 
 /** Opens the test link, so the chat is on in this browser from here on. */
 export async function turnOn(page: Page, path = "/works") {

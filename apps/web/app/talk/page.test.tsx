@@ -99,9 +99,9 @@ describe("with the chat on", () => {
     expect(screen.queryByText("Coming later")).toBeNull();
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent("Talk to Rizal");
+    expect(headings[0]).toHaveTextContent("Talk to Piso");
     const main = screen.getByRole("main");
-    const region = within(main).getByRole("region", { name: "Talk to Rizal" });
+    const region = within(main).getByRole("region", { name: "Talk to Piso" });
     expect(region).toContainElement(headings[0]);
     expect(region).toContainElement(log);
     // In the page's order: the title, the AI line, the conversation, the text box, Send.
@@ -152,7 +152,7 @@ describe("with the chat on", () => {
     // The reader arrives with the small window open: it closes itself here, and fades out for a moment.
     act(() => setTalkInPage(true));
     open();
-    expect(await screen.findByRole("heading", { level: 1, name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Talk to Piso" })).toBeInTheDocument();
     await pause();
     expect(screen.queryByText("Coming later")).toBeNull();
     expect(screen.queryByRole("log")).toBeNull();

@@ -113,6 +113,16 @@
   --bar-muted: oklch(0.4 0.07 258);
   --bar-muted-foreground: oklch(0.82 0.03 250);
   --bar-gold: oklch(0.818 0.0953 84.84);
+  /* Piso, the coin on the chat's round button (plan 026, D51): silver, the same in both schemes. The face of the
+     coin, its rim (also the coat and the 1), the fine line inside the rim, and the portrait's skin, shade, hair
+     and collar. */
+  --coin: oklch(0.908 0.0081 253.9);
+  --coin-rim: oklch(0.507 0.0221 255.6);
+  --coin-line: oklch(0.738 0.017 253.9);
+  --coin-skin: oklch(0.657 0.0188 256.3);
+  --coin-shade: oklch(0.559 0.0229 257.5);
+  --coin-hair: oklch(0.414 0.0205 259.4);
+  --coin-collar: oklch(0.963 0.0045 258.3);
   --ribbon: oklch(0.279 0.0689 258.86);
   --ribbon-stitch: oklch(0.818 0.0953 84.84);
   --desk: oklch(0.9 0.04 82);
@@ -164,6 +174,14 @@
     --bar-muted: oklch(0.36 0.05 258);
     --bar-muted-foreground: oklch(0.78 0.03 250);
     --bar-gold: oklch(0.818 0.0953 84.84);
+    /* Piso the coin is the same silver on a dark page (plan 026). */
+    --coin: oklch(0.908 0.0081 253.9);
+    --coin-rim: oklch(0.507 0.0221 255.6);
+    --coin-line: oklch(0.738 0.017 253.9);
+    --coin-skin: oklch(0.657 0.0188 256.3);
+    --coin-shade: oklch(0.559 0.0229 257.5);
+    --coin-hair: oklch(0.414 0.0205 259.4);
+    --coin-collar: oklch(0.963 0.0045 258.3);
     --ribbon: oklch(0.818 0.0953 84.84);
     --ribbon-stitch: oklch(0.22 0.05 259);
     --desk: oklch(0.16 0.04 262);
@@ -210,6 +228,14 @@
   --bar-muted: oklch(0.36 0.05 258);
   --bar-muted-foreground: oklch(0.78 0.03 250);
   --bar-gold: oklch(0.818 0.0953 84.84);
+  /* Piso the coin is the same silver on a dark page (plan 026). */
+  --coin: oklch(0.908 0.0081 253.9);
+  --coin-rim: oklch(0.507 0.0221 255.6);
+  --coin-line: oklch(0.738 0.017 253.9);
+  --coin-skin: oklch(0.657 0.0188 256.3);
+  --coin-shade: oklch(0.559 0.0229 257.5);
+  --coin-hair: oklch(0.414 0.0205 259.4);
+  --coin-collar: oklch(0.963 0.0045 258.3);
   --ribbon: oklch(0.818 0.0953 84.84);
   --ribbon-stitch: oklch(0.22 0.05 259);
   --desk: oklch(0.16 0.04 262);

@@ -133,14 +133,14 @@ describe("a question and its answer", () => {
     const user = userEvent.setup();
     render(<Chat />);
     await ask(user, "Who was Capitan Tiago?");
-    expect(entries()).toEqual(["You Who was Capitan Tiago?", "Rizal, AI character Writing an answer"]);
+    expect(entries()).toEqual(["You Who was Capitan Tiago?", "Piso, AI guide Writing an answer"]);
     expect(box()).toHaveValue("");
     const writing = log().children[1];
 
     await reply(() => asked[0].answer(answered()));
     expect(entries()).toEqual([
       "You Who was Capitan Tiago?",
-      "Rizal, AI character He wrote that Tiago Rizal's own words begin. daba una cena Rizal's own words end. Noli Me Tángere, chapter 1 , and all of Manila came. Where this comes from",
+      "Piso, AI guide He wrote that Tiago Rizal's own words begin. daba una cena Rizal's own words end. Noli Me Tángere, chapter 1 , and all of Manila came. Where this comes from",
     ]);
     // The answer is a new entry, added whole with its speaker, not words poured into the line that said "writing":
     // a screen reader speaks what is added to a live region, and this way it speaks the speaker with the answer.
@@ -148,7 +148,7 @@ describe("a question and its answer", () => {
     expect(screen.queryByText(en.talkWriting)).toBeNull();
   });
 
-  it("starts every entry with who speaks: the reader, or the AI character", async () => {
+  it("starts every entry with who speaks: the reader, or Piso", async () => {
     const { client, asked } = byHand();
     act(() => resetThread({ client }));
     const user = userEvent.setup();
@@ -164,7 +164,7 @@ describe("a question and its answer", () => {
     await ask(user, "Five");
     expect(readThread().turns.map((turn) => turn.state)).toEqual(["answered", "warning", "failed", "resting", "writing"]);
     const speakers = [...log().children].map((entry) => entry.firstElementChild!.textContent);
-    expect(speakers).toEqual(["You", "Rizal, AI character", "You", "Rizal, AI character", "You", "Rizal, AI character", "You", "Rizal, AI character", "You", "Rizal, AI character"]);
+    expect(speakers).toEqual(["You", "Piso, AI guide", "You", "Piso, AI guide", "You", "Piso, AI guide", "You", "Piso, AI guide", "You", "Piso, AI guide"]);
     // In words on the screen, not only for a screen reader.
     for (const entry of log().children) expect(entry.firstElementChild).not.toHaveClass("sr-only");
   });
@@ -379,7 +379,7 @@ describe("a warning before a chapter not yet read", () => {
     render(<Chat />);
     await ask(user, "How does it end?");
     await reply(() => asked[0].answer({ status: "spoiler_warning" }));
-    expect(entries()[1]).toBe("Rizal, AI character The answer tells what happens in a chapter you have not read yet. Show the answer Do not show it");
+    expect(entries()[1]).toBe("Piso, AI guide The answer tells what happens in a chapter you have not read yet. Show the answer Do not show it");
     const show = screen.getByRole("button", { name: "Show the answer" });
     expect(show).toHaveAccessibleDescription("How does it end?");
     expect(show).toHaveClass("min-h-11");
@@ -389,11 +389,11 @@ describe("a warning before a chapter not yet read", () => {
     expect(box()).toHaveFocus();
     expect(asked).toHaveLength(2);
     expect(asked[1].request).toMatchObject({ question: "How does it end?", allow_spoilers: true });
-    expect(entries()[1]).toBe("Rizal, AI character Writing an answer");
+    expect(entries()[1]).toBe("Piso, AI guide Writing an answer");
     expect(screen.queryByRole("button", { name: "Show the answer" })).toBeNull();
     await reply(() => asked[1].answer(answered()));
     expect(box()).toHaveFocus();
-    expect(entries()[1]).toMatch(/^Rizal, AI character He wrote that Tiago/);
+    expect(entries()[1]).toMatch(/^Piso, AI guide He wrote that Tiago/);
   });
 
   it("gives no answer when declined, says so, and the focus is in the text box", async () => {
@@ -406,7 +406,7 @@ describe("a warning before a chapter not yet read", () => {
     await user.click(screen.getByRole("button", { name: "Do not show it" }));
     expect(box()).toHaveFocus();
     expect(asked).toHaveLength(1);
-    expect(entries()).toEqual(["You How does it end?", "Rizal, AI character The answer was not shown."]);
+    expect(entries()).toEqual(["You How does it end?", "Piso, AI guide The answer was not shown."]);
     expect(screen.queryByRole("button", { name: "Show the answer" })).toBeNull();
   });
 
@@ -441,7 +441,7 @@ describe("an answer that does not arrive", () => {
     render(<Chat />);
     await ask(user, "Who was Elias?");
     await reply(() => asked[0].fail());
-    expect(entries()).toEqual(["You Who was Elias?", "Rizal, AI character The answer did not arrive. Try again"]);
+    expect(entries()).toEqual(["You Who was Elias?", "Piso, AI guide The answer did not arrive. Try again"]);
     const again = screen.getByRole("button", { name: "Try again" });
     expect(again).toHaveAccessibleDescription("Who was Elias?");
     expect(again).toHaveClass("min-h-11");
@@ -450,10 +450,10 @@ describe("an answer that does not arrive", () => {
     expect(box()).toHaveFocus();
     expect(asked).toHaveLength(2);
     expect(asked[1].request.question).toBe("Who was Elias?");
-    expect(entries()).toEqual(["You Who was Elias?", "Rizal, AI character Writing an answer"]);
+    expect(entries()).toEqual(["You Who was Elias?", "Piso, AI guide Writing an answer"]);
     await reply(() => asked[1].answer(answered()));
     expect(box()).toHaveFocus();
-    expect(entries()[1]).toMatch(/^Rizal, AI character He wrote that Tiago/);
+    expect(entries()[1]).toMatch(/^Piso, AI guide He wrote that Tiago/);
   });
 
   it("keeps what the reader has typed since, and Try again while another answer is on its way does nothing", async () => {
@@ -489,7 +489,7 @@ describe("the chat resting", () => {
     render(<Chat />);
     await ask(user, "One more");
     await reply(() => asked[0].answer({ status: "resting" }));
-    expect(entries()).toEqual(["You One more", "Rizal, AI character The chat is resting for today. It opens again tomorrow."]);
+    expect(entries()).toEqual(["You One more", "Piso, AI guide The chat is resting for today. It opens again tomorrow."]);
     expect(box()).toBeEnabled();
     expect(box()).not.toHaveAttribute("readonly");
     expect(box()).toHaveFocus();
@@ -672,7 +672,7 @@ describe("in Tagalog", () => {
     expect(mark.previousElementSibling).toHaveTextContent(tl.talkQuoteStart);
     expect(mark.nextElementSibling).toHaveTextContent(tl.talkQuoteEnd);
     expect(conversation.querySelector("cite")).toHaveTextContent(tl.talkSampleSource);
-    expect([...conversation.children].map((entry) => entry.firstElementChild!.textContent)).toEqual([tl.talkYou, tl.talkRizal]);
+    expect([...conversation.children].map((entry) => entry.firstElementChild!.textContent)).toEqual([tl.talkYou, tl.talkPiso]);
     expect(conversation).toHaveTextContent(tl.talkSampleLead);
     expect(conversation).toHaveTextContent(tl.talkSampleTail);
 
@@ -693,7 +693,7 @@ describe("in Tagalog", () => {
 
     // Not one of the chat's English words is left on the screen.
     const all = document.body.textContent!;
-    for (const english of [en.talkLabel, en.talkSampleNote, en.talkYou + " ", en.talkRizal, en.talkSources, en.talkSpoilerSkipped, en.talkFailed, en.talkRetry, en.talkSend, en.talkQuoteStart]) {
+    for (const english of [en.talkLabel, en.talkSampleNote, en.talkYou + " ", en.talkPiso, en.talkSources, en.talkSpoilerSkipped, en.talkFailed, en.talkRetry, en.talkSend, en.talkQuoteStart]) {
       expect(all).not.toContain(english);
     }
   });
@@ -729,8 +729,8 @@ describe("the window around the conversation", () => {
         <TalkWindow />
       </>,
     );
-    await user.click(screen.getByRole("button", { name: "Talk to Rizal" }));
-    const dialog = await screen.findByRole("dialog", { name: "Talk to Rizal" });
+    await user.click(screen.getByRole("button", { name: "Talk to Piso" }));
+    const dialog = await screen.findByRole("dialog", { name: "Talk to Piso" });
     expect(dialog).toHaveAttribute("data-form", form);
     expect(dialog).toHaveAccessibleDescription(en.talkLabel);
     const text = within(dialog).getByRole("textbox", { name: "Your question" });

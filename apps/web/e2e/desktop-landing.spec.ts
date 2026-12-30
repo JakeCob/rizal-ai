@@ -53,7 +53,7 @@ test("each entry of the menu in the header opens its own page and marks itself c
   const pages = [
     ["Works", "/works", "The novels"],
     ["Life", "/life", "Meet José Protacio Rizal Mercado y Alonso Realonda"],
-    ["Talk", "/talk", "Talk to Rizal"],
+    ["Talk", "/talk", "Talk to Piso"],
     ["Quiz", "/quiz", "Quizzes"],
     ["Contact", "/contact", "Contact"],
   ] as const;

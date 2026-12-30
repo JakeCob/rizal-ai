@@ -29,7 +29,7 @@ The button's place and size, the window, the switch, the stand-in's answer (it n
 3. Given an answer, then the name before it is "Piso, AI guide", and no interface string names Rizal as the speaker.
 4. Given the Talk page or the front page, chat on or off, then the band's title is "Talk to Piso" and the line under it says Piso is an AI guide whose words are its own, never Rizal's.
 5. Given the Talk page, then the browser's tab says "Talk to Piso | RizalAI".
-6. Given either theme, on paper and on a navy band, then the coin is told from what is behind it (its face against the background at 3 to 1 or more), and the focus ring is as it was.
+6. Given either theme, then the coin is told from what is behind it at 3 to 1 or more: by its rim on paper and on the strip above the foot menu, by its face on a navy band and on the dark page. The focus ring is as it was.
 7. Given the chat off, then no file of the chat is asked for, as before.
 
 ### The picture and the central bank's rule
@@ -42,11 +42,39 @@ DECISIONS.md D51. SPEC.md 4.2 (the first item and the first rule). Plan 018: a l
 
 ## Phase 2: Plan
 
-- [ ] Tests first, seen failing: the names in the unit and browser tests; the label and the speaker never name Rizal as the one speaking; the button draws the coin
-- [ ] The strings in en.ts and tl.ts (seven changed, one key renamed)
-- [ ] The coin, in the files fetched with the chat
-- [ ] The whole suite on the Turbopack dev server
-- [ ] A look at it in both themes and both languages
+- [x] Tests first, seen failing: the names in the unit and browser tests; the label and the speaker never name Rizal as the one speaking; the button draws the coin; the coin's colors hold their contrast
+- [x] The strings in en.ts and tl.ts (six changed, one key renamed)
+- [x] The coin, in the files fetched with the chat
+- [x] The whole suite on the Turbopack dev server
+- [x] A look at it in both themes and both languages
 - [ ] An independent review
 - [ ] The owner approves the Tagalog
 - [ ] The owner looks at Piso on the phone
+
+## Phase 3: Implement
+
+### Red first
+
+- Unit, with the tests changed to expect Piso and the code still saying Rizal: 71 failed of 903, in 12 files (the button's and the window's name, the speaker, the label, the tab title, the front page's band, and the two new tests: the wording test and the coin on the button).
+- The coin's colors: eight contrast requirements added before the color tokens existed, all failing in both schemes.
+- Browser: after the strings changed, 2 failed of 131 on names I had missed in the tests ("rizal answered" for "piso answered"); corrected, and all pass.
+
+### Green
+
+- 77 files, 915 unit tests pass (coverage 97.01, 93.55, 96.59, 98.01); typecheck and lint clean. The whole browser suite on the Turbopack dev server: 131 passed, 79 skipped, none failed.
+- I looked at the button on /works and over the navy band of /life, at 390 by 844 with touch and at 1280 by 800, in English light and Tagalog dark, and at the open window: the coin reads as a coin with a profile at 56px on paper and on navy, and there is no error in the console. The Talk page's tab says "Talk to Piso | RizalAI".
+
+### As built
+
+- components/talk/PisoCoin.tsx: the drawing, an SVG of about one kilobyte, in the files fetched with the chat. The round button is now the coin itself: the coin's rim is its edge, so the button lost its navy fill, its ink border and its inner gold line. The focus ring kept its two tones.
+- Colors: the project allows no color written in a component (lib/theme/no-hardcoded-colors.test.ts), so the coin's seven silvers are tokens in app/globals.css (--coin and six more), the same in both schemes, and declared in the dark sets too because the token test asks for that. This is the one part every visitor downloads: seven lines of the stylesheet, three times.
+- Strings: talkTitle, talkAbout, talkLabel, talkEmpty and talkBoxHint changed; talkRizal became talkPiso ("Piso, AI guide"). In the conversation's markup the speaker's mark is data-says="piso".
+- The stand-in's sample answer did not change: it never spoke as Rizal.
+
+### Scope check
+
+One thing more than planned: the color tokens, because the project's rule required them. One thing asked about and left out: Piso's picture beside each answer and on the Talk page. The coin is on the button only.
+
+### An obstacle worth knowing
+
+The dev server stopped starting in the middle of this ("EMFILE: too many open files, watch"): other work on the same machine had used up the system's file watchers. Starting it with WATCHPACK_POLLING=true, which watches by polling, worked.

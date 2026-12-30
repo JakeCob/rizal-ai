@@ -1,8 +1,8 @@
 /**
  * Behaviors (plan 023): the chat window, in its two forms on one handle.
  * - 5: once mounted it tells the round button that a press will be heard, and takes that back when it goes
- * - 13: on a phone a sheet: a dialog named "Talk to Rizal", described by the line that says this is
- *   an AI character, with a close button of 44px named "Close the chat" and a backdrop behind it
+ * - 13: on a phone a sheet: a dialog named "Talk to Piso", described by the line that says
+ *   Piso is an AI guide, with a close button of 44px named "Close the chat" and a backdrop behind it
  * - 15: from 768px wide and 480px tall a small window with no backdrop, which leaves the page usable;
  *   a phone on its side (844 by 390) still gets the sheet
  * - 13, 15: Escape, the close button, and in the small window the round button itself each close it
@@ -89,8 +89,8 @@ const LAPTOP = [1280, 800] as const;
 
 // The whole text, not a part of it: "not ready" would pass a search for "ready".
 const marks = () => screen.getByTestId("marks").textContent;
-const roundButton = () => screen.getByRole("button", { name: "Talk to Rizal" });
-const dialog = () => screen.findByRole("dialog", { name: "Talk to Rizal" });
+const roundButton = () => screen.getByRole("button", { name: "Talk to Piso" });
+const dialog = () => screen.findByRole("dialog", { name: "Talk to Piso" });
 const gone = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 function go(view: ReturnType<typeof render>, path: string) {
@@ -135,16 +135,16 @@ describe("the window's marks", () => {
 });
 
 describe("on a phone, the sheet", () => {
-  it("is a dialog named Talk to Rizal, described by the AI line, with a 44px close button and a backdrop", async () => {
+  it("is a dialog named Talk to Piso, described by the AI line, with a 44px close button and a backdrop", async () => {
     stubMedia(...PHONE);
     const user = userEvent.setup();
     render(<Page />);
     await user.click(roundButton());
     const sheet = await dialog();
     expect(sheet).toHaveAttribute("data-form", "sheet");
-    expect(within(sheet).getByRole("heading", { level: 2, name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("heading", { level: 2, name: "Talk to Piso" })).toBeInTheDocument();
     expect(sheet).toHaveAttribute("aria-describedby", "talk-label");
-    expect(sheet).toHaveAccessibleDescription(/^You are talking to an AI character, not to Rizal\./);
+    expect(sheet).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
     const close = within(sheet).getByRole("button", { name: "Close the chat" });
     expect(close).toHaveClass("size-11");
     expect(document.querySelector('[data-talk="backdrop"]')).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe("on a phone, the sheet", () => {
         <TalkButton at="from-lg" />
       </Page>,
     );
-    expect(screen.getByRole("dialog", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Talk to Piso" })).toBeInTheDocument();
     expect(marks()).toBe("ready, open");
   });
 
@@ -248,9 +248,9 @@ describe("from 768 by 480px, the small window", () => {
     await user.click(roundButton());
     const corner = await dialog();
     expect(corner).toHaveAttribute("data-form", "corner");
-    expect(within(corner).getByRole("heading", { level: 2, name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(within(corner).getByRole("heading", { level: 2, name: "Talk to Piso" })).toBeInTheDocument();
     expect(corner).toHaveAttribute("aria-describedby", "talk-label");
-    expect(corner).toHaveAccessibleDescription(/^You are talking to an AI character, not to Rizal\./);
+    expect(corner).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
     expect(within(corner).getByRole("button", { name: "Close the chat" })).toHaveClass("size-11");
     expect(document.querySelector('[data-talk="backdrop"]')).toBeNull();
     expect(corner).toHaveClass("print:hidden", "fixed");
@@ -277,7 +277,7 @@ describe("from 768 by 480px, the small window", () => {
     expect(roundButton()).toHaveAttribute("aria-controls", corner.id);
     // A press on the page does not close it.
     await user.click(screen.getByRole("link", { name: "a link of the page" }));
-    expect(screen.getByRole("dialog", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Talk to Piso" })).toBeInTheDocument();
   });
 
   it("closes with one press on the round button, on its close button, or on Escape from anywhere, and focus returns", async () => {
@@ -333,7 +333,7 @@ describe("from 768 by 480px, the small window", () => {
     screen.getByRole("button", { name: "a menu" }).focus();
     await user.keyboard("{Escape}");
     expect(menuOpen).toBe(false);
-    expect(screen.getByRole("dialog", { name: "Talk to Rizal" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Talk to Piso" })).toBeInTheDocument();
     expect(marks()).toBe("ready, open");
     await user.keyboard("{Escape}");
     await gone();
@@ -348,7 +348,7 @@ describe("from 768 by 480px, the small window", () => {
     await user.type(within(corner).getByRole("textbox", { name: "Your question" }), "half a question");
     for (const path of ["/life", "/", "/chapters", "/quiz", "/contact"]) {
       go(view, path);
-      expect(screen.getByRole("dialog", { name: "Talk to Rizal" })).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Talk to Piso" })).toBeInTheDocument();
     }
     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue("half a question");
     expect(roundButton()).toHaveAttribute("aria-expanded", "true");

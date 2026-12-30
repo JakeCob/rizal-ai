@@ -2,11 +2,11 @@
 
 import { useLayoutEffect, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import { MessageCircle } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TALK_BUTTON_ID, talkHandle } from "./handle";
 import { useTalkOpen, useTalkPlace, useTalkReady } from "./marks";
+import { PisoCoin } from "./PisoCoin";
 import { TalkBoundary } from "./TalkBoundary";
 import type { TalkSpotProps } from "./TalkSpot";
 import { FROM_LG, useMedia } from "./useMedia";
@@ -15,16 +15,16 @@ import { FROM_LG, useMedia } from "./useMedia";
 // the screen keeps the button 1rem above the edge, or as far as a phone's safe area (the home indicator) reaches.
 const AT_THE_FOOT = "bottom-[max(0px,calc(env(safe-area-inset-bottom)-1rem))]";
 
-// 56px, round, in the bar's navy with a gold mark in both themes, with the ink border and the thin line inside
-// that the app's buttons have (components/ui/print-button.tsx), and no drop shadow. The focus ring has two tones,
-// a gold line and navy around it: one tone alone vanishes on either the navy bands or the paper. The gold is a
-// real outline, since forced-colors modes keep outlines and drop shadows. The last four classes are for a finger:
-// a long press selects nothing and opens no menu, a double tap does not zoom, and there is no grey flash on a tap.
+// 56px and round, and the whole of it is Piso the coin (PisoCoin.tsx, plan 026): the coin's own rim is the button's
+// edge, so the button has no border, background or shadow of its own. The focus ring has two tones, a gold line
+// and navy around it: one tone alone vanishes on either the navy bands or the paper. The gold is a real outline,
+// since forced-colors modes keep outlines and drop shadows. The last four classes are for a finger: a long press
+// selects nothing and opens no menu, a double tap does not zoom, and there is no grey flash on a tap.
 const BUTTON = cn(
   "pointer-events-auto absolute right-[max(1rem,env(safe-area-inset-right))] bottom-4 flex size-14 items-center justify-center rounded-full",
-  "border border-foreground bg-(--bar) text-(--bar-gold) shadow-[inset_0_0_0_3px_var(--bar),inset_0_0_0_4px_var(--bar-gold)] active:brightness-90",
+  "active:brightness-90",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bar-gold)",
-  "focus-visible:shadow-[inset_0_0_0_3px_var(--bar),inset_0_0_0_4px_var(--bar-gold),0_0_0_6px_var(--bar)]",
+  "focus-visible:shadow-[0_0_0_6px_var(--bar)]",
   "touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]",
 );
 
@@ -99,7 +99,7 @@ function Spot({ where, stick }: Required<Pick<TalkSpotProps, "where">> & Pick<Ta
       <div data-talk="holder" className={cn("pointer-events-none sticky z-20 h-0 print:hidden", stick ?? AT_THE_FOOT, foot ? "[&+footer]:mt-0 [&+footer]:border-t-0" : "-mx-4 md:ml-0 md:-mr-10")}>
         {!away && (
           <Dialog.Trigger handle={talkHandle} id={TALK_BUTTON_ID} aria-label={t.talkTitle} className={BUTTON}>
-            <MessageCircle aria-hidden="true" className="size-6" />
+            <PisoCoin className="size-full" />
           </Dialog.Trigger>
         )}
       </div>

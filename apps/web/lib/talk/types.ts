@@ -1,5 +1,5 @@
 /**
- * What the chat with the AI character of Rizal asks and is told (plan 023,
+ * What the chat with Piso, the AI guide (D51), asks and is told (plan 023,
  * D50). These types are the web's own for now: the API has no contract for
  * the chat yet, against the rule that a contract is written in apps/api
  * first (tech debt 72). Plan 018 writes it; this file and the stand-in then

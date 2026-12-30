@@ -58,7 +58,7 @@ describe("the frame's place for the chat's button", () => {
         </SitePage>
       </TalkHost>,
     );
-    const button = await screen.findByRole("button", { name: "Talk to Rizal" });
+    const button = await screen.findByRole("button", { name: "Talk to Piso" });
     expect(document.querySelectorAll("#talk-button")).toHaveLength(1);
     const main = screen.getByRole("main");
     const foot = screen.getByRole("contentinfo");
@@ -84,7 +84,7 @@ describe("the frame's place for the chat's button", () => {
       await import("./talk/TalkButton");
       await new Promise((done) => setTimeout(done, 20));
     });
-    expect(screen.queryByRole("button", { name: "Talk to Rizal" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Talk to Piso" })).toBeNull();
     expect([...container.firstElementChild!.children].map((el) => el.tagName)).toEqual(["HEADER", "MAIN", "FOOTER"]);
     // talk is the frame's own word, not an attribute of the page's root.
     expect(container.firstElementChild).not.toHaveAttribute("talk");

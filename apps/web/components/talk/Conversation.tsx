@@ -19,7 +19,7 @@ const UNAVAILABLE = "aria-disabled:cursor-not-allowed aria-disabled:opacity-40";
 
 /**
  * The conversation of the chat (plan 023, behaviors 22 to 32): every question
- * with what the AI character said to it, drawn from the turns kept in
+ * with what Piso, the AI guide, said to it, drawn from the turns kept in
  * lib/talk/thread.ts. It reads the turns alone, so typing in the text box
  * does not draw it again.
  *
@@ -28,7 +28,7 @@ const UNAVAILABLE = "aria-disabled:cursor-not-allowed aria-disabled:opacity-40";
  * before a chapter not yet read, "the answer was not shown", "the answer did
  * not arrive" with Try again, or "the chat is resting". Every entry starts
  * with who speaks, in words on the screen, so a reader who cannot see hears
- * "Rizal, AI character" before everything the chat says.
+ * "Piso, AI guide" before everything the chat says.
  *
  * Frontend notes for a reader who knows Python better:
  * - role="log" with aria-live="polite" makes this one element a "live
@@ -95,7 +95,7 @@ export function Conversation({ Body = "div", box }: { Body?: React.ElementType; 
     const asked = turns.length > before.length;
     if (!asked && !wasAtEnd.current) return;
     const changed = asked ? turns[turns.length - 1] : turns.find((turn, i) => turn !== before[i]);
-    const entry = changed && el.querySelector<HTMLElement>(`[data-turn="${changed.id}"][data-says="${asked ? "you" : "rizal"}"]`);
+    const entry = changed && el.querySelector<HTMLElement>(`[data-turn="${changed.id}"][data-says="${asked ? "you" : "piso"}"]`);
     const end = el.scrollHeight - el.clientHeight;
     el.scrollTop = entry ? Math.min(end, Math.max(0, entry.offsetTop - ABOVE)) : end;
     put.current = el.scrollTop;
@@ -158,8 +158,8 @@ const Entries = memo(function Entries({ turn, waiting, toBox }: EntryProps) {
         </p>
       </div>
       {/* The key holds the state: when it changes, this entry is replaced by a new one and not edited (see above). */}
-      <div key={turn.state} data-turn={turn.id} data-says="rizal" data-state={turn.state} className="flex shrink-0 flex-col gap-1">
-        <p className={SPEAKER}>{t.talkRizal}</p>
+      <div key={turn.state} data-turn={turn.id} data-says="piso" data-state={turn.state} className="flex shrink-0 flex-col gap-1">
+        <p className={SPEAKER}>{t.talkPiso}</p>
         <Said turn={turn} waiting={waiting} toBox={toBox} question={question} />
       </div>
     </>

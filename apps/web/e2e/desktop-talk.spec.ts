@@ -32,7 +32,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { roundButton, turnOn, walk } from "./talk";
 
 const PAGES = ["/", "/works", "/life", "/quiz", "/contact", "/chapters"] as const;
-const chat = (page: Page) => page.getByRole("dialog", { name: "Talk to Rizal" });
+const chat = (page: Page) => page.getByRole("dialog", { name: "Talk to Piso" });
 const box = (page: Page) => page.getByRole("textbox", { name: "Your question" });
 
 /**
@@ -170,7 +170,7 @@ test("the window stays open from page to page, the page behind stays usable, and
   await expect(chat(page)).toBeVisible();
   // Opened with a mouse: typing can start at once.
   await expect(box(page)).toBeFocused();
-  await expect(chat(page)).toHaveAccessibleDescription(/^You are talking to an AI character, not to Rizal\./);
+  await expect(chat(page)).toHaveAccessibleDescription(/^Piso is an AI guide, not Rizal\./);
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await box(page).fill("Sino si Maria Clara");
 
@@ -271,7 +271,7 @@ test("entering a lesson closes the window, and so does the Talk page", async ({ 
 
   await page.getByRole("banner").getByRole("link", { name: "Talk" }).click();
   await expect(page).toHaveURL(/\/talk$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Talk to Rizal" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Talk to Piso" })).toBeVisible();
   await expect(chat(page)).toHaveCount(0);
   await expect(page.locator("#talk-button")).toHaveCount(0);
 });
@@ -323,7 +323,7 @@ test("with the window open, Tab goes: the round button, the foot menu, the windo
 
   // Closed: the button comes after the page's content and before the foot menu.
   await page.locator("main a").last().focus();
-  expect(await tab(2)).toEqual([": Talk to Rizal", "foot: Home"]);
+  expect(await tab(2)).toEqual([": Talk to Piso", "foot: Home"]);
 
   await button.focus();
   await page.keyboard.press("Enter");
@@ -340,7 +340,7 @@ test("with the window open, Tab goes: the round button, the foot menu, the windo
     "window: Conversation",
     "window: Your question",
     "window: Send",
-    ": Talk to Rizal",
+    ": Talk to Piso",
   ]);
 });
 
@@ -489,7 +489,7 @@ test("in the small window Enter sends, Shift with Enter makes a new line, and th
   await expect(answer.locator("mark")).toHaveText(QUOTE);
   await expect(answer.locator("mark")).toHaveAttribute("lang", "es");
   await expect(answer.locator("cite").first()).toHaveText("Noli Me Tángere, chapter 1, in the Spanish of 1887");
-  await expect(answer.locator("p").first()).toHaveText("Rizal, AI character");
+  await expect(answer.locator("p").first()).toHaveText("Piso, AI guide");
   await expect(box(page)).toBeFocused();
   // Now it goes.
   await page.keyboard.press("Enter");
@@ -525,7 +525,7 @@ test("the conversation and what is half typed go from page to page, are the Talk
   await expect(log.getByRole("button", { name: "Show the answer" })).toBeVisible();
   await box(page).fill("half typed");
   const entries = () => log.locator("[data-says]").evaluateAll((all) => all.map((entry) => `${(entry as HTMLElement).dataset.says} ${(entry as HTMLElement).dataset.state ?? ""}`.trim()));
-  const before = ["you", "rizal answered", "you", "rizal warning"];
+  const before = ["you", "piso answered", "you", "piso warning"];
   expect(await entries()).toEqual(before);
 
   // Another page of the menu: the window is still open, with the same conversation and the half-typed text.
@@ -554,7 +554,7 @@ test("the conversation and what is half typed go from page to page, are the Talk
   });
   await page.getByRole("banner").getByRole("link", { name: "Talk" }).click();
   await expect(page).toHaveURL(/\/talk$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Talk to Rizal" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Talk to Piso" })).toBeVisible();
   await expect(page.locator("main").getByRole("log", { name: "Conversation" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("log")).toHaveCount(1);
@@ -591,7 +591,7 @@ test("the conversation and what is half typed go from page to page, are the Talk
   await roundButton(page).click();
   await expect(chat(page).getByRole("log")).toBeEmpty();
   await expect(box(page)).toHaveValue("");
-  await expect(chat(page).getByText("Ask about his life, his travels or his two novels.")).toBeVisible();
+  await expect(chat(page).getByText("Ask Piso about Rizal's life, his travels or his two novels.")).toBeVisible();
   await page.goto("/talk");
   await expect(page.getByRole("log", { name: "Conversation" })).toBeEmpty();
   await expect(box(page)).toHaveValue("");
