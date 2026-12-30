@@ -206,6 +206,20 @@ describe("the landing page", () => {
     expect(voices.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("links to the privacy page from the contact band's small print, between the voices note and the credit (plan 033)", () => {
+    open();
+    const contact = screen.getByRole("region", { name: "Contact" });
+    const privacy = within(contact).getByRole("link", { name: "Privacy" });
+    // A page of the site: it opens in this tab, and it is a thumb tall.
+    expect(privacy).toHaveAttribute("href", "/privacy");
+    expect(privacy).not.toHaveAttribute("target");
+    expect(privacy.className).toContain("min-h-11");
+    const voices = within(contact).getByText(en.aiVoicesNote);
+    const photo = within(contact).getByRole("link", { name: /^Photo of the coin/ });
+    expect(voices.compareDocumentPosition(privacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(privacy.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("credits it in Tagalog too", () => {
     setLang("tl");
     open();

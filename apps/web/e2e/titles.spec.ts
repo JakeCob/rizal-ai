@@ -16,6 +16,7 @@ const TITLES = [
   ["/talk", "Talk to Piso | RizalAI"],
   ["/quiz", "Quizzes | RizalAI"],
   ["/contact", "Contact | RizalAI"],
+  ["/privacy", "Privacy | RizalAI"],
   [LESSON, "RizalAI"],
   ["/practice", "RizalAI"],
 ] as const;

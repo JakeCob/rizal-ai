@@ -9,6 +9,7 @@ import { PAGES } from "@/components/SiteNav";
 import { metadata as chapters } from "./chapters/layout";
 import { metadata as contact } from "./contact/layout";
 import { metadata as life } from "./life/layout";
+import { metadata as privacy } from "./privacy/layout";
 import { metadata as quiz } from "./quiz/layout";
 import { metadata as talk } from "./talk/layout";
 import { metadata as works } from "./works/layout";
@@ -20,6 +21,7 @@ const titles: Record<string, unknown> = {
   "/talk": talk.title,
   "/quiz": quiz.title,
   "/contact": contact.title,
+  "/privacy": privacy.title,
 };
 
 describe("page titles", () => {
@@ -37,6 +39,7 @@ describe("page titles", () => {
       "/talk": "Talk to Piso",
       "/quiz": "Quizzes",
       "/contact": "Contact",
+      "/privacy": "Privacy",
     });
   });
 });

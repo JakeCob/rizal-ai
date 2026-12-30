@@ -173,13 +173,19 @@ export function ContactSection({ heading: Heading, className }: SectionProps) {
         <p className={Heading === "h1" ? "mt-4 text-base" : "mt-2 text-sm"}>{t.contactAbout}</p>
         <FeedbackLink />
         <p className="pt-4 text-xs text-balance text-muted-foreground">{t.aiVoicesNote}</p>
+        {/* The way to the privacy page (plan 033). It is here, with the small print, and not in the menu at the
+            foot of every page: a seventh entry there wraps the menu onto another line on a phone, which moves
+            the layout of every page for one link. A page of the site, so it opens in this tab; 44px tall. */}
+        <Link href="/privacy" className={cn(CREDIT, "inline-flex min-h-11 items-center text-xs text-muted-foreground")}>
+          {t.privacyTitle}
+        </Link>
         {/* The credit that the photograph of Piso's coin is used under (public/piso/SOURCE.md, D52): the
             photographer, linked to the picture's page, and the license, linked to its text. It was in the chat
             until plan 032; the owner asked for it out of the chat, and the license asks that it be somewhere a
             reader can find, so it is with the site's small print, on the front page and on the Contact page.
             Each link's name adds "(opens in a new tab)" for a screen reader. The links are plain words in the
             line, so a long credit wraps like a sentence and the comma stays with the words before it. */}
-        <p className="pt-2 text-xs leading-6 text-balance text-muted-foreground">
+        <p className="text-xs leading-6 text-balance text-muted-foreground">
           <a href={COIN_PHOTO} target="_blank" rel="noopener noreferrer" aria-label={`${t.talkCoinCredit} ${t.newTab}`} className={CREDIT}>
             {t.talkCoinCredit}
           </a>

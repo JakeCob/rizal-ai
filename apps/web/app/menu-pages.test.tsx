@@ -316,5 +316,7 @@ describe("the contact page", () => {
     const contact = screen.getByRole("region", { name: "Contact" });
     expect(within(contact).getByRole("link", { name: /Send feedback/ })).toBeInTheDocument();
     expect(within(contact).getByText("A question, a correction or an idea? Send it here.")).toBeInTheDocument();
+    // And the way to the privacy page (plan 033), with the site's small print.
+    expect(within(contact).getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   });
 });
