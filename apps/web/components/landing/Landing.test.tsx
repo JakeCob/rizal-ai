@@ -185,6 +185,34 @@ describe("the landing page", () => {
     expect(within(talk).queryByRole("link")).toBeNull();
   });
 
+  it("credits the coin's photograph in the contact band's small print: whose it is, what was changed, and its license (D52, plan 032)", () => {
+    open();
+    const contact = screen.getByRole("region", { name: "Contact" });
+    // The license asks for the photographer's name, a way to the picture and to the license, and the changes named.
+    const photo = within(contact).getByRole("link", { name: "Photo of the coin by John Alan Elson, cropped and brightened (opens in a new tab)" });
+    expect(photo).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Philngc1pisoobv.jpg");
+    const license = within(contact).getByRole("link", { name: "CC BY-SA 4.0 (opens in a new tab)" });
+    expect(license).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+    for (const link of [photo, license]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    // What is seen is the words alone; "(opens in a new tab)" is in the name a screen reader says.
+    expect(photo).toHaveTextContent(/^Photo of the coin by John Alan Elson, cropped and brightened$/);
+    expect(license).toHaveTextContent(/^CC BY-SA 4.0$/);
+    // One fine line, after the note about the voices.
+    expect(photo.closest("p")).toBe(license.closest("p"));
+    const voices = within(contact).getByText(en.aiVoicesNote);
+    expect(voices.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("credits it in Tagalog too", () => {
+    setLang("tl");
+    open();
+    const contact = screen.getByRole("region", { name: tl.contactTitle });
+    expect(within(contact).getByRole("link", { name: new RegExp(`^${tl.talkCoinCredit}`) })).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Philngc1pisoobv.jpg");
+  });
+
   it("has a contact section with the feedback link", () => {
     open();
     const contact = screen.getByRole("region", { name: "Contact" });

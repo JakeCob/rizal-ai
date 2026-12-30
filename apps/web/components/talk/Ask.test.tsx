@@ -97,8 +97,8 @@ describe("the Send button", () => {
     expect(sendButton()).toHaveAttribute("aria-disabled", "true");
     expect(sendButton()).not.toBeDisabled();
     expect(sendButton()).toHaveAttribute("type", "submit");
-    // In the keyboard's order: the two links of the photograph's credit, the conversation, the text box, Send.
-    for (let stop = 0; stop < 5; stop++) await user.tab();
+    // In the keyboard's order: the conversation, the text box, Send.
+    for (let stop = 0; stop < 3; stop++) await user.tab();
     expect(sendButton()).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(sendButton()).toHaveFocus();

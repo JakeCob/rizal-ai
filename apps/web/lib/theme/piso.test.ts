@@ -49,6 +49,16 @@ describe("the coin's photograph", () => {
     expect(existsSync(path.join(WEB, "public/piso/source.jpg"))).toBe(true);
   });
 
+  it("records where the credit is shown: the contact band's small print, on the front page and the Contact page (plan 032)", () => {
+    const source = read("public/piso/SOURCE.md");
+    expect(source).toContain("components/landing/sections.tsx");
+    expect(source).not.toContain("the line under the chat's label");
+    // And the credit is drawn there, with both links.
+    const sections = read("components/landing/sections.tsx");
+    expect(sections).toContain("t.talkCoinCredit");
+    expect(sections).toContain("t.talkCoinLicense");
+  });
+
   it("renders every size from source.jpg with the committed script", () => {
     const script = read("scripts/render-piso.cjs");
     expect(script).toContain("source.jpg");
