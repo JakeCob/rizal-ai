@@ -210,3 +210,15 @@ Left, each recorded: a quote made of short fragments passes the check letter by 
 
 Not checked by anyone: a real iPhone (its keyboard, Safari's bars, the safe area), a screen reader listened to by a person, Firefox, the installed app, and paper.
 
+### The first run on GitHub, 2026-12-30
+
+After the rebase on main with PR #36: 76 files, 880 unit tests pass (coverage 96.94, 93.23, 96.51, 97.97), typecheck and lint clean, 116 browser tests pass and 75 are skipped. Then the branch was pushed, and GitHub's run failed one browser test of 191: "off, a page holds nothing of the chat and asks for none of its files".
+
+The cause was in the test, not in the chat. Every browser run before the push, the builders' and mine, was against `next dev` with no flag, because `next dev --turbopack` cannot start in a working copy whose node_modules is a link. GitHub runs `pnpm dev`, which is Turbopack. Turbopack gives the Talk page a pointer file of 647 bytes, named after the chat's file, that lists what to fetch once the chat is wanted. The test knew a chat file by its name, so it took the pointer for the chat. With the chat off the chat's own code is still not fetched.
+
+- The test now reads each file it suspects and leaves out a pointer (under 2 kB, and it calls itself an "async loader"). It is also stricter with the chat on: exactly the button and the window on a page, and the page's chat only on /talk. Seen failing on Turbopack before the change (the pointer's address in the list), passing after. Broken two ways to prove it still bites: the Talk page asking for its chat with the chat off, and the host asking for the window with the chat off. Each failed the test, naming the part.
+- On Turbopack one test from plan 022 failed 3 times in 18 under load: "a part's address put in the address bar, with no link clicked". It typed the part's address a few milliseconds after the page arrived, before the page had come alive, which no reader can do. It now waits until the router has put its state on the entry: 42 of 42 passed. The few milliseconds are real and are recorded as tech debt 80.
+- The whole browser suite against the Turbopack dev server, the way GitHub runs it: 116 passed, 75 skipped.
+
+What I take from it: before a push, run the browser suite the way GitHub does, on Turbopack, with a hardlinked copy of node_modules.
+
