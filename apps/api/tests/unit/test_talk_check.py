@@ -8,6 +8,9 @@
   sentence made up and shown as said, and is refused
 - an em dash in Piso's own sentences becomes a comma; one inside a quote of
   Rizal's stays, because his words are not edited
+- the labels the prompt gives its sources (S1, S2) are not for the reader: a
+  bracket of them is taken out of the answer, and a label left standing in a
+  sentence refuses the reply
 """
 
 import uuid
@@ -122,3 +125,33 @@ def test_an_em_dash_of_pisos_becomes_a_comma_and_one_of_rizals_stays():
     )
     assert checked.errors == []
     assert checked.text == f"He greeted them, warmly, and I wrote: «{quote}»"
+
+
+def test_a_bracket_of_source_labels_is_taken_out_of_the_answer():
+    # Seen in the three runs of plan 033: two answers of 150 ended this way.
+    said = "Ibarra wants to carry out his father's plans. (S1, S5, S6)"
+    assert check_answer(said, [], [NOTE]).text == "Ibarra wants to carry out his father's plans."
+    said = "I founded La Liga Filipina in Manila on July 3, 1892. [S1]"
+    assert check_answer(said, [], [NOTE]).text == "I founded La Liga Filipina in Manila on July 3, 1892."
+    said = "In the first chapter (S2 and S14), I describe the house [S3]. It stood by the river (S12)."
+    checked = check_answer(said, [], [NOTE])
+    assert checked.errors == []
+    assert checked.text == "In the first chapter, I describe the house. It stood by the river."
+
+
+def test_brackets_that_hold_no_label_are_left_alone():
+    said = "I was born in Calamba (Laguna) in 1861 [the year is in the notes]."
+    assert check_answer(said, [], [NOTE]).text == said
+
+
+def test_a_label_left_standing_in_a_sentence_refuses_the_reply():
+    checked = check_answer("As S3 says, the house stood by the river.", [], [NOTE])
+    assert checked.errors == ["a source's label in the words of the answer"]
+
+
+def test_a_quote_of_rizals_is_not_searched_for_labels():
+    own = Source(id=uuid.uuid4(), text="Nota (S1) de la casa, como su país.", rizals_own=True, note=False)
+    quote = "Nota (S1) de la casa, como su país"
+    checked = check_answer(f"I wrote: «{quote}». (S2)", [(quote, own)], [own])
+    assert checked.errors == []
+    assert checked.text == f"I wrote: «{quote}»."

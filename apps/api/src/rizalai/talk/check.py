@@ -13,6 +13,12 @@ every reply before it is sent:
    site's notes, which is how a title stands ("The Indolence of the
    Filipino"). Anything else in quotation marks fails the reply.
 
+A third rule keeps the prompt's own names for its sources (S1, S2) away
+from the reader, who sees the sources listed under the answer already. A
+bracket that holds nothing but such names is taken out, as an em dash of
+Piso's is made a comma. A name left standing in a sentence cannot be taken
+out without breaking the sentence, so it fails the reply.
+
 A reply that fails is not repaired here: the caller asks once more, and
 then sends nothing.
 """
@@ -29,6 +35,11 @@ _EDGE = " .,;:!?¡¿…()[]"
 MIN_QUOTED_WORDS = 4
 EM_DASH = "\u2014"
 _DASH = re.compile(rf"\s*{EM_DASH}\s*")
+# What rizalai.talk.service calls the sources in the prompt: S1, S2 and so on.
+_LABEL = r"S\d{1,2}"
+# "(S1, S5, S6)", "[S1]", "(S2 and S14)", with the space before it.
+_LABELS_IN_BRACKETS = re.compile(rf"\s*[(\[]\s*{_LABEL}(?:(?:[\s,;&]|and|at|y)+{_LABEL})*\s*[)\]]")
+_LABEL_ALONE = re.compile(rf"\b{_LABEL}\b")
 
 
 @dataclass(frozen=True)
@@ -53,15 +64,13 @@ def norm(text: str) -> str:
     return _WS.sub(" ", text).strip()
 
 
-def _without_pisos_dashes(text: str, kept: list[str]) -> str:
-    """No em dash in generated sentences (AGENTS.md). Rizal's words are not edited."""
-    if EM_DASH not in text:
-        return text
+def _parts(text: str, kept: list[str]) -> list[tuple[str, bool]]:
+    """The answer cut into Rizal's kept quotes (True) and Piso's own words around them (False).
+    Only Piso's words are ever changed: Rizal's are not edited."""
     if not kept:
-        return _DASH.sub(", ", text)
+        return [(text, False)]
     pattern = "(" + "|".join(re.escape(q) for q in sorted(kept, key=len, reverse=True)) + ")"
-    parts = re.split(pattern, text)
-    return "".join(part if part in kept else _DASH.sub(", ", part) for part in parts)
+    return [(part, part in kept) for part in re.split(pattern, text)]
 
 
 def check_answer(text: str, quotes: list[tuple[str, Source]], shown: list[Source]) -> Checked:
@@ -91,5 +100,12 @@ def check_answer(text: str, quotes: list[tuple[str, Source]], shown: list[Source
             continue
         checked.errors.append("words in quotation marks that are no checked quote")
 
-    checked.text = _without_pisos_dashes(answer, kept)
+    # No source label for the reader, and no em dash in generated sentences (AGENTS.md).
+    parts = [
+        (part if quoted else _LABELS_IN_BRACKETS.sub("", part), quoted)
+        for part, quoted in _parts(answer, kept)
+    ]
+    if any(_LABEL_ALONE.search(part) for part, quoted in parts if not quoted):
+        checked.errors.append("a source's label in the words of the answer")
+    checked.text = "".join(part if quoted else _DASH.sub(", ", part) for part, quoted in parts).strip()
     return checked

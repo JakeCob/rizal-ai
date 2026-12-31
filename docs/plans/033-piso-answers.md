@@ -74,7 +74,7 @@ Server:
 - [x] Three runs of gpt-6-luna on the deployed code: 47, 48 and 48 of 50, the gate passed in 2 of 3, so it may not open
 - [x] Failing test, then the prompt's rule that a reader who asks for his words gets them quoted (talk-v4, D63)
 - [x] Three more runs of gpt-6-luna on the deployed code: 48, 47 and 48 of 50, the gate passed in 3 of 3, so by D62 it may open
-- [ ] Two answers of 150 showed the prompt's own source labels to the reader ("(S1, S5, S6)", "[S1]"): no check catches it yet
+- [x] Two answers of 150 showed the prompt's own source labels to the reader ("(S1, S5, S6)", "[S1]"): failing test, then the check takes a bracket of labels out and refuses a label left in a sentence (D64)
 - [ ] Before it opens: the owner reads the Tagalog of the answers and gives the word; the browser suite with the web switch on against a live API
 - [ ] The owner: the model (from the reports), the Tagalog of the answers read, the word to open it
 
@@ -175,6 +175,7 @@ Self review:
 - quote-01 was quoted in all three runs, word for word from chapter 1. The two requests for words Rizal did not write were declined each time ("I do not find that line in the texts I have").
 - Missed, outside the gate: noli-02 in all three (a right answer without any of the words the test looks for), noli-04 in all three (the search does not bring Don Rafael's death, tech debt 89), and noli-09 in one (it said it could not sum up the novel from the passages it had).
 - Seen while reading, and not caught by any check: two answers of the 150 ended with the prompt's own source labels, "(S1, S5, S6)" and "[S1]". A reader would see them. The sources are listed under an answer already, so a label in the text is noise.
+- Fixed in code, not in the prompt (D64), so the three runs stand: every answer on record (650, over all the runs kept in evals/talk/reports) was read again by the new rule. Two had a bracket of labels, both now taken out. None had a label left standing, so no recorded score changes.
 
 ## Phase 5: Retrospective
 
