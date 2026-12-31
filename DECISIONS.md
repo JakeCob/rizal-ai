@@ -667,3 +667,13 @@ Context: three runs of gpt-6-luna on the code of D62 gave 47, 48 and 48 of 50, a
 Decision: the prompt (talk-v4) adds two sentences to its rule on quotations. Every quotation listed must stand in the text, inside the marks, letter for letter. An answer with no quotation is still fine, unless the reader asks for his own words and a source that may be quoted holds the passage: then it quotes, and does not only describe. If no such source holds it, it says so.
 
 Consequences: nothing else changes. The check in code is as it was: a quotation is kept only when it is a verbatim part of a passage of Rizal's own text. The test set's questions were not changed.
+
+## D64. The prompt's names for its sources are kept from the reader
+
+Status: accepted, 2026-12-31, the owner's word ("yes pls" to building the fix). Adds to D59.
+
+Context: gpt-6-luna passed the gate in three runs of three on the code of D63. Reading the 150 answers showed two that ended with the names the prompt gives its sources: "(S1, S5, S6)" and "[S1]". Those names mean nothing to a reader, who sees the sources listed under the answer already. No check caught it.
+
+Decision: the check every reply passes before it is sent (rizalai.talk.check) gains a third rule. A bracket that holds nothing but such names is taken out of the answer, as an em dash of Piso's is made a comma. A name left standing in a sentence ("as S3 says") cannot be taken out without breaking the sentence, so the reply fails and the model is asked once more. Words inside a kept quote of Rizal's are not searched and not changed.
+
+Consequences: the prompt is unchanged (talk-v4), so the model writes what it wrote before and the three runs stand. Read again by the new rule, the 650 answers on record hold two brackets, both now taken out, and no name left standing: no recorded score changes. A reply refused for a standing name costs one more call, and after two such replies the reader is told Piso cannot answer now.
